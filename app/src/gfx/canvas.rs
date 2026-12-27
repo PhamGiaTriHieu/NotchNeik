@@ -4,6 +4,18 @@ use super::*;
 
 // ---------------------------------------------------------------- Canvas
 
+/// Dải định dạng rich text (Markdown) áp dụng lên `IDWriteTextLayout`.
+#[derive(Clone, Copy, Debug)]
+pub struct RichSpan {
+    pub start_utf16: u32,
+    pub len_utf16: u32,
+    pub bold: bool,
+    pub italic: bool,
+    pub mono: bool,
+    pub underline: bool,
+    pub color: Option<Color>,
+}
+
 /// API vẽ dùng cho các trang và activity. Tọa độ tính bằng DIP.
 pub struct Canvas<'a> {
     pub(super) g: &'a mut Gfx,
@@ -462,6 +474,83 @@ impl<'a> Canvas<'a> {
                 D2D1_DRAW_TEXT_OPTIONS_NO_SNAP
             };
             unsafe { self.g.rt.DrawTextLayout(pt(r.x, r.y), &layout, &self.g.brush, opts) };
+        }
+    }
+
+    /// Vẽ văn bản kèm các dải định dạng rich text (in đậm, nghiêng, mã đơn dòng, màu nhấn, gạch chân).
+    pub fn rich_text(&mut self, s: &str, r: Rect, st: &TextStyle, spans: &[RichSpan]) {
+        if s.is_empty() || r.w <= 0.0 || r.h <= 0.0 {
+            return;
+        }
+        if spans.is_empty() {
+            self.text(s, r, st);
+            return;
+        }
+        if let Ok(layout) = self.g.fresh_layout(s, st, r.w, r.h) {
+            self.apply_rich_spans(&layout, st, spans);
+            self.set_text_brush(st.color);
+            let opts = if self.snap_text {
+                D2D1_DRAW_TEXT_OPTIONS_NONE
+            } else {
+                D2D1_DRAW_TEXT_OPTIONS_NO_SNAP
+            };
+            unsafe { self.g.rt.DrawTextLayout(pt(r.x, r.y), &layout, &self.g.brush, opts) };
+        }
+    }
+
+    /// Đo kích thước văn bản rich text dàn trong `max_w`.
+    pub fn measure_rich(&mut self, s: &str, st: &TextStyle, max_w: f32, spans: &[RichSpan]) -> (f32, f32) {
+        if spans.is_empty() {
+            return self.measure(s, st, max_w);
+        }
+        let mut st = *st;
+        st.align = Align::Left;
+        match self.g.fresh_layout(s, &st, max_w.max(1.0), 10_000.0) {
+            Ok(layout) => {
+                self.apply_rich_spans(&layout, &st, spans);
+                unsafe {
+                    let mut m = DWRITE_TEXT_METRICS::default();
+                    if layout.GetMetrics(&mut m).is_ok() {
+                        (m.widthIncludingTrailingWhitespace, m.height)
+                    } else {
+                        (0.0, st.size * 1.3)
+                    }
+                }
+            }
+            Err(_) => (0.0, st.size * 1.3),
+        }
+    }
+
+    fn apply_rich_spans(&self, layout: &IDWriteTextLayout, st: &TextStyle, spans: &[RichSpan]) {
+        for sp in spans {
+            if sp.len_utf16 == 0 {
+                continue;
+            }
+            let range = DWRITE_TEXT_RANGE {
+                startPosition: sp.start_utf16,
+                length: sp.len_utf16,
+            };
+            unsafe {
+                if sp.bold {
+                    let _ = layout.SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD, range);
+                }
+                if sp.italic {
+                    let _ = layout.SetFontStyle(DWRITE_FONT_STYLE_ITALIC, range);
+                }
+                if sp.mono {
+                    let _ = layout.SetFontFamilyName(w!("Consolas"), range);
+                    let _ = layout.SetFontSize((st.size - 0.5).max(9.0), range);
+                }
+                if sp.underline {
+                    let _ = layout.SetUnderline(true, range);
+                }
+                if let Some(col) = sp.color {
+                    let eff = d2d_color(col.with_alpha(col.a * self.alpha));
+                    if let Ok(brush) = self.g.rt.CreateSolidColorBrush(&eff, None) {
+                        let _ = layout.SetDrawingEffect(&brush, range);
+                    }
+                }
+            }
         }
     }
 

@@ -449,10 +449,10 @@ pub(super) fn about(
         }
     }
 
-    // Thẻ Thông tin phiên bản (lấy từ GitHub Releases, chiều cao vừa phải và cuộn chuột bên trong)
-    use notchneik_core::updater::ReleaseNotesState;
+    // Thẻ Thông tin phiên bản (lấy từ GitHub Releases, hỗ trợ Markdown, chiều cao vừa phải và cuộn chuột bên trong)
+    use notchneik_core::updater::{parse_markdown, MdBlock, MdSpan, MdSpanKind, ReleaseNotesState};
     let pad_x = 14.0;
-    let body_style = TextStyle::new(11.5).color(c.text2).wrap().line_spacing(1.38).top();
+    let body_style = TextStyle::new(11.5).color(c.text2).wrap().line_spacing(1.36).top();
     let card_w = (p.w - 2.0 * super::BENTO_PAD).max(200.0);
     let scrollbar_reserve = 10.0;
     let text_w = (card_w - 2.0 * pad_x - scrollbar_reserve).max(80.0);
@@ -461,13 +461,112 @@ pub(super) fn about(
             let idx = release_view.selected.min(notes.len() - 1);
             release_view.selected = idx;
             let note = &notes[idx];
-            let body_text = if note.body.trim().is_empty() {
-                t!("No release notes for this version.", "Không có mô tả chi tiết cho phiên bản này.").to_string()
+            let blocks = if note.body.trim().is_empty() {
+                parse_markdown(t!(
+                    "No release notes for this version.",
+                    "Không có mô tả chi tiết cho phiên bản này."
+                ))
             } else {
-                note.body.clone()
+                parse_markdown(&note.body)
             };
-            let full_h = ui.c.measure(&body_text, &body_style, text_w).1.max(24.0) + 4.0;
-            let body_h = full_h.clamp(48.0, 172.0);
+
+            let to_rich = |spans: &[MdSpan]| -> Vec<crate::gfx::RichSpan> {
+                spans
+                    .iter()
+                    .map(|sp| match sp.kind {
+                        MdSpanKind::Bold => crate::gfx::RichSpan {
+                            start_utf16: sp.start_utf16,
+                            len_utf16: sp.len_utf16,
+                            bold: true,
+                            italic: false,
+                            mono: false,
+                            underline: false,
+                            color: Some(c.text),
+                        },
+                        MdSpanKind::Italic => crate::gfx::RichSpan {
+                            start_utf16: sp.start_utf16,
+                            len_utf16: sp.len_utf16,
+                            bold: false,
+                            italic: true,
+                            mono: false,
+                            underline: false,
+                            color: None,
+                        },
+                        MdSpanKind::Code => crate::gfx::RichSpan {
+                            start_utf16: sp.start_utf16,
+                            len_utf16: sp.len_utf16,
+                            bold: false,
+                            italic: false,
+                            mono: true,
+                            underline: false,
+                            color: Some(palette::AURORA_CYAN),
+                        },
+                        MdSpanKind::Link => crate::gfx::RichSpan {
+                            start_utf16: sp.start_utf16,
+                            len_utf16: sp.len_utf16,
+                            bold: false,
+                            italic: false,
+                            mono: false,
+                            underline: true,
+                            color: Some(c.selected),
+                        },
+                    })
+                    .collect()
+            };
+
+            // Đo chiều cao thực tế của từng khối Markdown để cuộn chính xác.
+            let mut laid: Vec<(f32, f32, Vec<crate::gfx::RichSpan>)> = Vec::with_capacity(blocks.len());
+            let mut cur_y = 0.0_f32;
+            for (bi, blk) in blocks.iter().enumerate() {
+                match blk {
+                    MdBlock::Heading { level, content } => {
+                        if bi > 0 {
+                            cur_y += 7.0;
+                        }
+                        let h_size = if *level <= 2 { 13.0 } else { 12.0 };
+                        let h_style = TextStyle::new(h_size)
+                            .weight(Weight::Bold)
+                            .color(c.text)
+                            .wrap()
+                            .line_spacing(1.28)
+                            .top();
+                        let spans = to_rich(&content.spans);
+                        let h = ui.c.measure_rich(&content.text, &h_style, text_w, &spans).1.max(17.0);
+                        laid.push((cur_y, h, spans));
+                        cur_y += h + 4.0;
+                    }
+                    MdBlock::Bullet { indent, marker, content } => {
+                        let indent_x = 12.0 + (*indent as f32) * 12.0 + if marker.is_some() { 6.0 } else { 0.0 };
+                        let w = (text_w - indent_x).max(60.0);
+                        let spans = to_rich(&content.spans);
+                        let h = ui.c.measure_rich(&content.text, &body_style, w, &spans).1.max(15.0);
+                        laid.push((cur_y, h, spans));
+                        cur_y += h + 3.0;
+                    }
+                    MdBlock::Quote(content) => {
+                        let w = (text_w - 12.0).max(60.0);
+                        let spans = to_rich(&content.spans);
+                        let h = ui.c.measure_rich(&content.text, &body_style, w, &spans).1.max(15.0);
+                        laid.push((cur_y, h, spans));
+                        cur_y += h + 4.0;
+                    }
+                    MdBlock::Rule => {
+                        if bi > 0 {
+                            cur_y += 4.0;
+                        }
+                        laid.push((cur_y, 7.0, Vec::new()));
+                        cur_y += 9.0;
+                    }
+                    MdBlock::Paragraph(content) => {
+                        let spans = to_rich(&content.spans);
+                        let h = ui.c.measure_rich(&content.text, &body_style, text_w, &spans).1.max(15.0);
+                        laid.push((cur_y, h, spans));
+                        cur_y += h + 4.0;
+                    }
+                }
+            }
+            let full_h = cur_y.max(24.0) + 4.0;
+            let body_h = full_h.clamp(48.0, 176.0);
             let max_scroll = (full_h - body_h).max(0.0);
             release_view.scroll = release_view.scroll.clamp(0.0, max_scroll);
             release_view.content_h = full_h;
@@ -529,11 +628,56 @@ pub(super) fn about(
             release_view.body_rect = Some(body_r);
 
             ui.c.clip(body_r);
-            ui.c.text(
-                &body_text,
-                Rect::new(body_r.x, body_r.y - release_view.scroll, text_w, full_h),
-                &body_style,
-            );
+            for (blk, (by, bh, spans)) in blocks.iter().zip(&laid) {
+                let y = body_r.y + *by - release_view.scroll;
+                if y + *bh < body_r.y - 4.0 || y > body_r.bottom() + 4.0 {
+                    continue;
+                }
+                match blk {
+                    MdBlock::Heading { level, content } => {
+                        let h_size = if *level <= 2 { 13.0 } else { 12.0 };
+                        let h_style = TextStyle::new(h_size)
+                            .weight(Weight::Bold)
+                            .color(c.text)
+                            .wrap()
+                            .line_spacing(1.28)
+                            .top();
+                        ui.c.rich_text(&content.text, Rect::new(body_r.x, y, text_w, *bh + 2.0), &h_style, spans);
+                    }
+                    MdBlock::Bullet { indent, marker, content } => {
+                        let base_x = body_r.x + (*indent as f32) * 12.0;
+                        let indent_x = 12.0 + (*indent as f32) * 12.0 + if marker.is_some() { 6.0 } else { 0.0 };
+                        let w = (text_w - indent_x).max(60.0);
+                        if let Some(m) = marker {
+                            ui.c.text(
+                                m,
+                                Rect::new(base_x, y, 18.0, 16.0),
+                                &TextStyle::new(11.0).weight(Weight::Semibold).color(c.selected).top(),
+                            );
+                        } else if *indent == 0 {
+                            ui.c.fill_circle(Point::new(base_x + 4.0, y + 7.5), 2.2, c.selected);
+                        } else {
+                            ui.c.stroke_circle(Point::new(base_x + 4.0, y + 7.5), 2.0, c.text2.with_alpha(0.75), 1.0);
+                        }
+                        ui.c.rich_text(&content.text, Rect::new(body_r.x + indent_x, y, w, *bh + 2.0), &body_style, spans);
+                    }
+                    MdBlock::Quote(content) => {
+                        ui.c.fill_rrect(
+                            Rect::new(body_r.x + 1.0, y + 1.0, 2.5, (*bh - 2.0).max(12.0)),
+                            1.25,
+                            c.selected.with_alpha(0.65),
+                        );
+                        let w = (text_w - 12.0).max(60.0);
+                        ui.c.rich_text(&content.text, Rect::new(body_r.x + 12.0, y, w, *bh + 2.0), &body_style, spans);
+                    }
+                    MdBlock::Rule => {
+                        ui.c.fill_rect(Rect::new(body_r.x, y + 3.0, text_w, 1.0), c.separator);
+                    }
+                    MdBlock::Paragraph(content) => {
+                        ui.c.rich_text(&content.text, Rect::new(body_r.x, y, text_w, *bh + 2.0), &body_style, spans);
+                    }
+                }
+            }
             ui.c.unclip();
 
             // Thanh cuộn mảnh bên phải vùng nội dung khi bản ghi chú dài hơn khung hiển thị.

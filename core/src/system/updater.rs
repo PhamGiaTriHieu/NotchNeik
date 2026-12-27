@@ -195,48 +195,255 @@ pub fn parse_latest_redirect_url(final_url: &str, arch: &str) -> Result<ReleaseI
     })
 }
 
-/// Làm gọn nội dung Markdown từ GitHub Release thành văn bản dễ đọc trên UI.
-pub fn clean_release_body(raw: &str) -> String {
-    let mut lines: Vec<String> = Vec::new();
-    let mut prev_blank = true;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MdSpanKind {
+    Bold,
+    Italic,
+    Code,
+    Link,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MdSpan {
+    /// Vị trí bắt đầu theo đơn vị UTF-16 (khớp trực tiếp `DWRITE_TEXT_RANGE`).
+    pub start_utf16: u32,
+    /// Độ dài theo đơn vị UTF-16.
+    pub len_utf16: u32,
+    pub kind: MdSpanKind,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MdText {
+    pub text: String,
+    pub spans: Vec<MdSpan>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum MdBlock {
+    Heading {
+        level: u8,
+        content: MdText,
+    },
+    Bullet {
+        indent: u8,
+        marker: Option<String>,
+        content: MdText,
+    },
+    Quote(MdText),
+    Rule,
+    Paragraph(MdText),
+}
+
+fn push_str_u16(out: &mut String, u16_pos: &mut u32, s: &str) {
+    out.push_str(s);
+    *u16_pos += s.encode_utf16().count() as u32;
+}
+
+/// Phân tích định dạng inline Markdown (`**đậm**`, `*nghiêng*`, `` `mã` ``, `[nhãn](url)`)
+/// thành chuỗi phẳng kèm các dải UTF-16 cho DirectWrite.
+pub fn parse_inline(src: &str) -> MdText {
+    let mut text = String::with_capacity(src.len());
+    let mut spans = Vec::new();
+    let mut u16_pos: u32 = 0;
+    let bytes = src.as_bytes();
+    let mut i = 0;
+
+    while i < bytes.len() {
+        // Inline code: `...`
+        if bytes[i] == b'`' {
+            if let Some(end_rel) = src[i + 1..].find('`') {
+                let inner = &src[i + 1..i + 1 + end_rel];
+                if !inner.is_empty() {
+                    let start = u16_pos;
+                    push_str_u16(&mut text, &mut u16_pos, inner);
+                    spans.push(MdSpan {
+                        start_utf16: start,
+                        len_utf16: u16_pos - start,
+                        kind: MdSpanKind::Code,
+                    });
+                }
+                i += end_rel + 2;
+                continue;
+            }
+        }
+        // Bold: **...** hoặc __...__
+        if i + 1 < bytes.len() && ((bytes[i] == b'*' && bytes[i + 1] == b'*') || (bytes[i] == b'_' && bytes[i + 1] == b'_')) {
+            let delim = &src[i..i + 2];
+            if let Some(end_rel) = src[i + 2..].find(delim) {
+                let inner = &src[i + 2..i + 2 + end_rel];
+                if !inner.is_empty() {
+                    let start = u16_pos;
+                    let sub = parse_inline(inner);
+                    push_str_u16(&mut text, &mut u16_pos, &sub.text);
+                    spans.push(MdSpan {
+                        start_utf16: start,
+                        len_utf16: u16_pos - start,
+                        kind: MdSpanKind::Bold,
+                    });
+                    for mut sp in sub.spans {
+                        sp.start_utf16 += start;
+                        spans.push(sp);
+                    }
+                }
+                i += end_rel + 4;
+                continue;
+            }
+        }
+        // Link: [label](url)
+        if bytes[i] == b'[' {
+            if let Some(close_br) = src[i + 1..].find("](") {
+                let after = i + 1 + close_br + 2;
+                if let Some(close_par) = src[after..].find(')') {
+                    let label = &src[i + 1..i + 1 + close_br];
+                    if !label.is_empty() {
+                        let start = u16_pos;
+                        push_str_u16(&mut text, &mut u16_pos, label);
+                        spans.push(MdSpan {
+                            start_utf16: start,
+                            len_utf16: u16_pos - start,
+                            kind: MdSpanKind::Link,
+                        });
+                    }
+                    i = after + close_par + 1;
+                    continue;
+                }
+            }
+        }
+        // Italic: *...* (chỉ khớp khi ký tự sau dấu mở không phải khoảng trắng)
+        if bytes[i] == b'*' && src[i + 1..].chars().next().is_some_and(|c| !c.is_whitespace() && c != '*') {
+            if let Some(end_rel) = src[i + 1..].find('*') {
+                let inner = &src[i + 1..i + 1 + end_rel];
+                if !inner.is_empty() && !inner.ends_with(char::is_whitespace) {
+                    let start = u16_pos;
+                    push_str_u16(&mut text, &mut u16_pos, inner);
+                    spans.push(MdSpan {
+                        start_utf16: start,
+                        len_utf16: u16_pos - start,
+                        kind: MdSpanKind::Italic,
+                    });
+                    i += end_rel + 2;
+                    continue;
+                }
+            }
+        }
+        // Ký tự UTF-8 thông thường.
+        if let Some(ch) = src[i..].chars().next() {
+            text.push(ch);
+            u16_pos += ch.len_utf16() as u32;
+            i += ch.len_utf8();
+        } else {
+            break;
+        }
+    }
+    MdText { text, spans }
+}
+
+fn parse_ordered_marker(s: &str) -> Option<(&str, &str)> {
+    let dot = s.find(". ")?;
+    if dot == 0 || dot > 3 {
+        return None;
+    }
+    let num = &s[..dot];
+    if num.bytes().all(|b| b.is_ascii_digit()) {
+        Some((&s[..=dot], s[dot + 2..].trim()))
+    } else {
+        None
+    }
+}
+
+/// Phân tích nội dung Markdown của GitHub Release thành danh sách khối hiển thị.
+pub fn parse_markdown(raw: &str) -> Vec<MdBlock> {
+    let mut blocks = Vec::new();
+    let mut in_code_fence = false;
+
     for line in raw.replace("\r\n", "\n").lines() {
         let trimmed = line.trim();
+        if trimmed.starts_with("```") {
+            in_code_fence = !in_code_fence;
+            continue;
+        }
         if trimmed.is_empty() {
-            if !prev_blank {
-                lines.push(String::new());
-                prev_blank = true;
-            }
             continue;
         }
-        if trimmed.chars().all(|c| c == '-' || c == '=' || c == '_') && trimmed.len() >= 3 {
+        if in_code_fence {
+            let u16_len = trimmed.encode_utf16().count() as u32;
+            blocks.push(MdBlock::Paragraph(MdText {
+                text: trimmed.to_string(),
+                spans: vec![MdSpan {
+                    start_utf16: 0,
+                    len_utf16: u16_len,
+                    kind: MdSpanKind::Code,
+                }],
+            }));
             continue;
         }
-        let indent = line.len() - line.trim_start().len();
-        let cleaned = if let Some(rest) = trimmed.strip_prefix("### ") {
-            rest.trim().to_string()
-        } else if let Some(rest) = trimmed.strip_prefix("## ") {
-            rest.trim().to_string()
-        } else if let Some(rest) = trimmed.strip_prefix("# ") {
-            rest.trim().to_string()
-        } else if let Some(rest) = trimmed.strip_prefix("- ").or_else(|| trimmed.strip_prefix("* ")) {
-            if indent >= 2 {
-                format!("  ◦ {}", rest.trim())
-            } else {
-                format!("• {}", rest.trim())
-            }
+        if trimmed.len() >= 3 && trimmed.chars().all(|c| c == '-' || c == '*' || c == '_') {
+            blocks.push(MdBlock::Rule);
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix("#### ") {
+            blocks.push(MdBlock::Heading {
+                level: 4,
+                content: parse_inline(rest.trim()),
+            });
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix("### ") {
+            blocks.push(MdBlock::Heading {
+                level: 3,
+                content: parse_inline(rest.trim()),
+            });
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix("## ") {
+            blocks.push(MdBlock::Heading {
+                level: 2,
+                content: parse_inline(rest.trim()),
+            });
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix("# ") {
+            blocks.push(MdBlock::Heading {
+                level: 1,
+                content: parse_inline(rest.trim()),
+            });
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix("> ") {
+            blocks.push(MdBlock::Quote(parse_inline(rest.trim())));
+            continue;
+        }
+        let leading_spaces = line.len() - line.trim_start_matches([' ', '\t']).len();
+        let indent = if leading_spaces >= 4 {
+            2
+        } else if leading_spaces >= 2 {
+            1
         } else {
-            trimmed.to_string()
+            0
         };
-        let plain = cleaned.replace("**", "").replace("__", "").replace('`', "");
-        if !plain.trim().is_empty() {
-            lines.push(plain);
-            prev_blank = false;
+        if let Some(rest) = trimmed
+            .strip_prefix("- ")
+            .or_else(|| trimmed.strip_prefix("* "))
+            .or_else(|| trimmed.strip_prefix("+ "))
+        {
+            blocks.push(MdBlock::Bullet {
+                indent,
+                marker: None,
+                content: parse_inline(rest.trim()),
+            });
+            continue;
         }
+        if let Some((marker, rest)) = parse_ordered_marker(trimmed) {
+            blocks.push(MdBlock::Bullet {
+                indent,
+                marker: Some(marker.to_string()),
+                content: parse_inline(rest),
+            });
+            continue;
+        }
+        blocks.push(MdBlock::Paragraph(parse_inline(trimmed)));
     }
-    while lines.last().is_some_and(|l| l.is_empty()) {
-        lines.pop();
-    }
-    lines.join("\n")
+    blocks
 }
 
 /// Phân tích mảng JSON từ GitHub Releases API (`/releases?per_page=10`) thành danh sách ghi chú phát hành.
@@ -284,7 +491,7 @@ pub fn parse_releases_json(body: &str) -> Result<Vec<ReleaseNote>, String> {
             tag: tag.to_string(),
             name,
             published_at,
-            body: clean_release_body(raw_body),
+            body: raw_body.replace("\r\n", "\n").trim().to_string(),
             html_url,
         });
     }
@@ -401,7 +608,7 @@ mod tests {
     }
 
     #[test]
-    fn parse_releases_json_skips_drafts_and_cleans_markdown() {
+    fn parse_releases_json_skips_drafts_and_parses_markdown() {
         let json = r###"[
             {
                 "tag_name": "v2.2.4",
@@ -416,7 +623,7 @@ mod tests {
                 "draft": false,
                 "published_at": "2026-12-27T10:00:00Z",
                 "html_url": "https://github.com/toolbykien/NotchNeik/releases/tag/v2.2.3",
-                "body": "## Tính năng mới\r\n- **LAN Drop**: lưu vào `Downloads`\r\n  - Hỗ trợ hủy tải lên\r\n---\r\n### Sửa lỗi\r\n* Sửa phím tắt"
+                "body": "## Tính năng mới\r\n- **LAN Drop**: lưu vào `Downloads`\r\n  - Hỗ trợ *hủy* tải lên\r\n---\r\n### Sửa lỗi\r\n* Xem [chi tiết](https://example.com)"
             },
             {
                 "tag_name": "v2.2.2",
@@ -429,10 +636,29 @@ mod tests {
         assert_eq!(list.len(), 2);
         assert_eq!(list[0].version, "2.2.3");
         assert_eq!(list[0].published_at, "2026-12-27");
-        assert_eq!(
-            list[0].body,
-            "Tính năng mới\n• LAN Drop: lưu vào Downloads\n  ◦ Hỗ trợ hủy tải lên\nSửa lỗi\n• Sửa phím tắt"
-        );
+        let blocks = parse_markdown(&list[0].body);
+        assert_eq!(blocks.len(), 6);
+        assert!(matches!(&blocks[0], MdBlock::Heading { level: 2, content } if content.text == "Tính năng mới"));
+        match &blocks[1] {
+            MdBlock::Bullet { indent: 0, content, .. } => {
+                assert_eq!(content.text, "LAN Drop: lưu vào Downloads");
+                assert_eq!(content.spans.len(), 2);
+                assert_eq!(content.spans[0].kind, MdSpanKind::Bold);
+                assert_eq!(content.spans[1].kind, MdSpanKind::Code);
+            }
+            other => panic!("unexpected block: {other:?}"),
+        }
+        assert!(matches!(&blocks[2], MdBlock::Bullet { indent: 1, .. }));
+        assert_eq!(blocks[3], MdBlock::Rule);
+        assert!(matches!(&blocks[4], MdBlock::Heading { level: 3, content } if content.text == "Sửa lỗi"));
+        match &blocks[5] {
+            MdBlock::Bullet { content, .. } => {
+                assert_eq!(content.text, "Xem chi tiết");
+                assert_eq!(content.spans.len(), 1);
+                assert_eq!(content.spans[0].kind, MdSpanKind::Link);
+            }
+            other => panic!("unexpected block: {other:?}"),
+        }
         assert_eq!(list[1].version, "2.2.2");
         assert_eq!(list[1].name, "v2.2.2");
         assert_eq!(list[1].body, "");

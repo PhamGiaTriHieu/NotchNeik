@@ -58,7 +58,7 @@ mod targets;
 mod tests;
 mod types;
 
-pub use canvas::{notch_segments, Canvas};
+pub use canvas::{notch_segments, Canvas, RichSpan};
 use targets::{create_d3d_device, GpuTarget, MadeDevice, SoftTarget};
 use types::{d2d_color, pt, rectf, wide};
 pub use types::{ts, Align, Image, ImageData, TextStyle, Weight};
@@ -1262,6 +1262,30 @@ impl Gfx {
         self.layouts.entry(key).or_default().insert(s.to_string(), (layout.clone(), frame));
         self.layout_count += 1;
         Ok(layout)
+    }
+
+    /// Tạo `IDWriteTextLayout` mới (không dùng cache) để áp dụng định dạng rich text theo từng dải.
+    pub(super) fn fresh_layout(&mut self, s: &str, st: &TextStyle, w: f32, h: f32) -> Result<IDWriteTextLayout> {
+        let (w, h) = (w.max(1.0), h.max(1.0));
+        let fmt = self.format(st.size, st.weight, st.wrap)?;
+        let text = wide(s);
+        unsafe {
+            let layout = self.dwrite.CreateTextLayout(&text, &fmt, w, h)?;
+            layout.SetTextAlignment(match st.align {
+                Align::Left => DWRITE_TEXT_ALIGNMENT_LEADING,
+                Align::Center => DWRITE_TEXT_ALIGNMENT_CENTER,
+                Align::Right => DWRITE_TEXT_ALIGNMENT_TRAILING,
+            })?;
+            layout.SetParagraphAlignment(if st.vcenter {
+                DWRITE_PARAGRAPH_ALIGNMENT_CENTER
+            } else {
+                DWRITE_PARAGRAPH_ALIGNMENT_NEAR
+            })?;
+            if st.line > 0.0 {
+                layout.SetLineSpacing(DWRITE_LINE_SPACING_METHOD_UNIFORM, st.line * st.size, 0.8 * st.line * st.size)?;
+            }
+            Ok(layout)
+        }
     }
 
     /// Hit-test chuỗi nhiều dòng có xuống hàng tại `(px, py)` tương đối so với
