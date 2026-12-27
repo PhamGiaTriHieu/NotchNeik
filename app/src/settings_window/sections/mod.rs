@@ -35,8 +35,8 @@ const SLIDER_W: f32 = 176.0;
 const FIELD_W: f32 = 176.0;
 const MOVE_W: f32 = 50.0;
 /// Chiều cao khu vực xem trước.
-const MONITORS_H: f32 = 118.0;
-const STYLE_H: f32 = 98.0;
+const MONITORS_H: f32 = 88.0;
+const STYLE_H: f32 = 76.0;
 /// Khoảng đệm trên bên trong khung nội dung cuộn (bên dưới thanh tiêu đề dính).
 const TOP: f32 = 14.0;
 /// Khoảng đệm ngang bên trong vùng nội dung căn giữa.

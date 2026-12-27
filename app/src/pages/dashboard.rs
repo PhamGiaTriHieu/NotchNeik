@@ -26,6 +26,7 @@ const LOADING: Text = Text::new("Loading…", "Đang tải…");
 const NO_DEVICES: Text = Text::new("No wireless devices", "Không có thiết bị");
 const LUNAR_SUFFIX: Text = Text::new("Lunar", "Âm lịch");
 const HOANG_DAO: Text = Text::new("Auspicious", "Ngày Hoàng Đạo");
+const DETAILS_BTN: Text = Text::new("Details", "Chi tiết");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MiniWidget {
@@ -173,13 +174,26 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
 }
 
 fn draw_weather(ui: &mut Ui, st: &mut AppState, r: Rect, slot: usize) {
-    // Đăng ký vùng nhấp của cả thẻ trước, nút Làm mới đăng ký sau để nút nằm trên cùng.
+    // Đăng ký vùng nhấp của cả thẻ trước, các nút thao tác đăng ký sau để nằm trên cùng.
     let card_resp = ui.interact(wid_n("dash.wx.open", slot as u64), r, CursorKind::Hand);
-    let refresh_r = if st.weather.is_some() {
-        Rect::new(r.right() - 18.0, r.y + 35.0, 18.0, 18.0)
+    let btn_y = if st.weather.is_some() { r.y + 35.0 } else { r.bottom() - 20.0 };
+    let refresh_r = Rect::new(r.right() - 18.0, btn_y, 18.0, 18.0);
+    let detail_w = 54.0;
+    let detail_r = Rect::new(refresh_r.x - detail_w - 4.0, btn_y, detail_w, 18.0);
+
+    let detail_resp = ui.interact(wid_n("dash.wx.detail", slot as u64), detail_r, CursorKind::Hand);
+    let detail_bg = if detail_resp.hovered {
+        palette::AURORA_SKY.with_alpha(0.28)
     } else {
-        Rect::new(r.right() - 18.0, r.bottom() - 20.0, 18.0, 18.0)
+        palette::AURORA_SKY.with_alpha(0.16)
     };
+    ui.c.fill_rrect(detail_r, 9.0, detail_bg);
+    ui.c.text(
+        &DETAILS_BTN,
+        detail_r,
+        &TextStyle::new(9.5).weight(Weight::Semibold).color(palette::AURORA_SKY).center(),
+    );
+
     let refresh_clicked = ui
         .icon_button(
             wid_n("dash.wx.refresh", slot as u64),
@@ -194,7 +208,7 @@ fn draw_weather(ui: &mut Ui, st: &mut AppState, r: Rect, slot: usize) {
         ui.c.text(&LOADING, r, &TextStyle::new(11.5).color(palette::TEXT_DIM).center());
         if refresh_clicked {
             st.cmds.push(Command::RefreshWeather);
-        } else if card_resp.clicked {
+        } else if detail_resp.clicked || card_resp.clicked {
             st.cmds.push(Command::OpenWeather);
         }
         return;
@@ -225,12 +239,12 @@ fn draw_weather(ui: &mut Ui, st: &mut AppState, r: Rect, slot: usize) {
     let city = if w.city.is_empty() { "—" } else { &w.city };
     ui.c.text(
         city,
-        Rect::new(r.x, r.y + 38.0, r.w - 22.0, 14.0),
+        Rect::new(r.x, r.y + 37.0, (detail_r.x - r.x - 6.0).max(40.0), 14.0),
         &TextStyle::new(10.5).color(palette::TEXT_DIM),
     );
     if refresh_clicked {
         st.cmds.push(Command::RefreshWeather);
-    } else if card_resp.clicked {
+    } else if detail_resp.clicked || card_resp.clicked {
         st.cmds.push(Command::OpenWeather);
     }
 }

@@ -5,8 +5,8 @@ use super::*;
 fn shape_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     let c = ctl.c();
     p.header(ui, ctl, t!("Shape & style", "Hình dáng & kiểu dáng"));
-    let area = p.free_card(ui, ctl, 96.0);
-    let inner = area.inset(12.0, 10.0);
+    let area = p.free_card(ui, ctl, 72.0);
+    let inner = area.inset(10.0, 8.0);
     let gap = 10.0;
     let cw = (inner.w - gap) / 2.0;
     let tiles = [
@@ -29,42 +29,37 @@ fn shape_section(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
         if choice_tile(ui, ctl, *id, r, chosen) {
             s.shape = *shape;
         }
-        // Xem trước màn hình thu nhỏ gọn ở bên trái thẻ
-        let screen = Rect::new(r.x + 8.0, r.y + 8.0, 92.0, r.h - 16.0);
+        // Hình minh họa thu nhỏ gọn gàng ở bên trái thẻ
+        let screen = Rect::new(r.x + 7.0, r.y + 7.0, 68.0, r.h - 14.0);
         draw_shape_preview(ui, screen, *shape);
 
         let tx = screen.right() + 10.0;
-        let tw = (r.right() - tx - 14.0).max(40.0);
+        let tw = (r.right() - tx - 10.0).max(40.0);
         let title_col = if chosen { c.text } else { c.text.with_alpha(0.92) };
-        let title_st = TextStyle::new(12.5).weight(Weight::Semibold).color(title_col);
-        let desc_st = TextStyle::new(10.5).color(c.text2).wrap().top();
-        ui.c.text(title, Rect::new(tx, r.y + 18.0, tw, 18.0), &title_st);
-        ui.c.text(desc, Rect::new(tx, r.y + 37.0, tw, 30.0), &desc_st);
-        if chosen {
-            draw_selected_badge(ui, r, c);
-        }
+        let title_st = TextStyle::new(12.0).weight(Weight::Semibold).color(title_col);
+        let desc_st = TextStyle::new(10.0).color(c.text2);
+        ui.c.text(title, Rect::new(tx, r.y + 11.0, tw, 16.0), &title_st);
+        ui.c.text(desc, Rect::new(tx, r.y + 29.0, tw, 15.0), &desc_st);
     }
 }
 
 fn draw_shape_preview(ui: &mut Ui, r: Rect, shape: NotchShape) {
     ui.c.clip(r);
-    ui.c.fill_rrect_gradient(r, 9.0, Color::hex(0x132033), Color::hex(0x281D3D), true);
+    ui.c.fill_rrect_gradient(r, 7.0, Color::hex(0x132033), Color::hex(0x281D3D), true);
     ui.c.fill_circle_glow(
-        Point::new(r.x + r.w * 0.72, r.y + r.h * 0.52),
+        Point::new(r.x + r.w * 0.72, r.y + r.h * 0.62),
         r.w * 0.45,
-        palette::AURORA_CYAN.with_alpha(0.26),
+        palette::AURORA_CYAN.with_alpha(0.24),
     );
-    let dock = Rect::new(r.center().x - r.w * 0.24, r.bottom() - 8.0, r.w * 0.48, 3.5);
-    ui.c.fill_rrect(dock, 1.75, Color::white(0.22));
 
-    let nw = (r.w * 0.56).max(44.0);
-    let nh = 16.0;
+    let nw = (r.w * 0.56).max(34.0);
+    let nh = 12.0;
     match shape {
         NotchShape::Classic => {
             use notchneik_core::svgpath::Seg;
             let (x0, x1, y0, y1) = (r.center().x - nw / 2.0, r.center().x + nw / 2.0, r.y, r.y + nh);
-            let rad = 7.0f32;
-            let sh = 5.0f32;
+            let rad = 5.5f32;
+            let sh = 4.0f32;
             let segs = [
                 Seg::MoveTo(x0 - sh, y0),
                 Seg::ArcTo(sh, sh, 0.0, false, true, x0, y0 + sh),
@@ -78,28 +73,28 @@ fn draw_shape_preview(ui: &mut Ui, r: Rect, shape: NotchShape) {
             ];
             ui.c.path(&segs, Some(Color::hex(0x04060A)), None);
             let ny = y0 + nh * 0.52;
-            ui.c.fill_circle(Point::new(x0 + 9.0, ny), 2.1, palette::AURORA_CYAN);
-            for (k, bh) in [2.6f32, 5.2, 3.4].iter().enumerate() {
-                let bx = x1 - 14.0 + k as f32 * 3.2;
-                ui.c.fill_rrect(Rect::new(bx, ny - bh / 2.0, 1.8, *bh), 0.9, palette::AURORA_CYAN.with_alpha(0.85));
+            ui.c.fill_circle(Point::new(x0 + 7.0, ny), 1.6, palette::AURORA_CYAN);
+            for (k, bh) in [2.2f32, 4.2, 2.8].iter().enumerate() {
+                let bx = x1 - 11.0 + k as f32 * 2.6;
+                ui.c.fill_rrect(Rect::new(bx, ny - bh / 2.0, 1.5, *bh), 0.75, palette::AURORA_CYAN.with_alpha(0.85));
             }
         }
         NotchShape::Floating => {
-            let notch = Rect::new(r.center().x - nw / 2.0, r.y + 7.0, nw, nh);
+            let notch = Rect::new(r.center().x - nw / 2.0, r.y + 5.5, nw, nh);
             let rad = nh / 2.0;
-            ui.c.fill_rrect(notch.offset(0.0, 2.0), rad, Color::black(0.35));
+            ui.c.fill_rrect(notch.offset(0.0, 1.5), rad, Color::black(0.32));
             ui.c.fill_rrect(notch, rad, Color::hex(0x04060A));
-            ui.c.stroke_rrect(notch, rad, Color::white(0.24), 0.9);
+            ui.c.stroke_rrect(notch, rad, Color::white(0.24), 0.8);
             let ny = notch.center().y;
-            ui.c.fill_circle(Point::new(notch.x + 9.0, ny), 2.1, palette::AURORA_CYAN);
-            for (k, bh) in [2.6f32, 5.2, 3.4].iter().enumerate() {
-                let bx = notch.right() - 14.0 + k as f32 * 3.2;
-                ui.c.fill_rrect(Rect::new(bx, ny - bh / 2.0, 1.8, *bh), 0.9, palette::AURORA_CYAN.with_alpha(0.85));
+            ui.c.fill_circle(Point::new(notch.x + 7.0, ny), 1.6, palette::AURORA_CYAN);
+            for (k, bh) in [2.2f32, 4.2, 2.8].iter().enumerate() {
+                let bx = notch.right() - 11.0 + k as f32 * 2.6;
+                ui.c.fill_rrect(Rect::new(bx, ny - bh / 2.0, 1.5, *bh), 0.75, palette::AURORA_CYAN.with_alpha(0.85));
             }
         }
     }
     ui.c.unclip();
-    ui.c.stroke_rrect(r.inset(0.5, 0.5), 8.5, Color::white(0.14), 1.0);
+    ui.c.stroke_rrect(r.inset(0.5, 0.5), 6.5, Color::white(0.14), 1.0);
 }
 
 fn styles(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
@@ -115,16 +110,16 @@ fn styles(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     let addon = crate::addon::layout().is_addon();
     let following = follows_rusty_skin(s);
     let n = STYLES.len() + usize::from(addon);
-    let gap = 10.0;
-    let w = ((area.w - 28.0 - gap * (n - 1) as f32) / n as f32).min(104.0);
-    let h = (w * 0.56).clamp(46.0, 58.0);
+    let gap = 8.0;
+    let w = ((area.w - 22.0 - gap * (n - 1) as f32) / n as f32).min(108.0);
+    let h = 40.0;
     let x0 = area.x + (area.w - (w * n as f32 + gap * (n - 1) as f32)) / 2.0;
-    let tile = |i: usize| Rect::new(x0 + i as f32 * (w + gap), area.y + 11.0, w, h);
+    let tile = |i: usize| Rect::new(x0 + i as f32 * (w + gap), area.y + 9.0, w, h);
     let name_at = |ui: &mut Ui, r: Rect, name: &str, chosen: bool| {
         let weight = if chosen { Weight::Bold } else { Weight::Medium };
         let col = if chosen { c.text } else { c.text2 };
-        let st = TextStyle::new(11.0).weight(weight).color(col).center();
-        ui.c.text(name, Rect::new(r.x - 4.0, r.bottom() + 6.0, r.w + 8.0, 16.0), &st);
+        let st = TextStyle::new(10.5).weight(weight).color(col).center();
+        ui.c.text(name, Rect::new(r.x - 2.0, r.bottom() + 5.0, r.w + 4.0, 15.0), &st);
     };
     if addon {
         let r = tile(0);
@@ -132,9 +127,6 @@ fn styles(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
             s.follow_rusty_skin = true;
         }
         draw_desktop_preview(ui, r, None, s.shape, c.on);
-        if following {
-            draw_selected_badge(ui, r, c);
-        }
         name_at(ui, r, "Rusty Files", following);
     }
     for (i, (style, name)) in STYLES.iter().enumerate() {
@@ -145,9 +137,6 @@ fn styles(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
             s.choose_style(*style);
         }
         draw_desktop_preview(ui, r, Some(*style), s.shape, c.selected);
-        if chosen {
-            draw_selected_badge(ui, r, c);
-        }
         name_at(ui, r, name, chosen);
     }
     if following {
@@ -162,86 +151,67 @@ fn styles(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) {
     }
 }
 
-fn draw_selected_badge(ui: &mut Ui, r: Rect, c: &notchneik_core::settings_theme::SettingsColors) {
-    let dot = Point::new(r.right() - 8.0, r.bottom() - 8.0);
-    ui.c.fill_circle(dot, 4.5, c.selected);
-    ui.c.stroke_circle(dot, 4.5, c.card, 1.2);
-}
-
-/// Màn hình thu nhỏ minh họa hình nền gradient gọn gàng,
-/// thanh tác vụ tối giản ở đáy và notch NotchNeik trực tiếp theo từng kiểu.
+/// Màn hình thu nhỏ gọn gàng minh họa nền gradient và notch theo từng kiểu dáng.
 fn draw_desktop_preview(ui: &mut Ui, r: Rect, style: Option<Style>, shape: NotchShape, accent: Color) {
     ui.c.clip(r);
     match style {
         None => {
-            // Hình nền hai tông màu động kiểu Rusty Files
-            ui.c.fill_rrect_gradient(r, 9.0, Color::hex(0x0F172A), Color::hex(0x1E293B), false);
+            ui.c.fill_rrect_gradient(r, 7.0, Color::hex(0x0F172A), Color::hex(0x1E293B), false);
             ui.c.fill_rect(Rect::new(r.x + r.w * 0.5, r.y, r.w * 0.5, r.h), Color::hex(0xE2E8F0));
         }
         Some(Style::Light) => {
-            // Hình nền sáng thoáng tông trời xanh / trắng sứ
-            ui.c.fill_rrect_gradient(r, 9.0, Color::hex(0xDBEAFE), Color::hex(0xEDE9FE), true);
+            ui.c.fill_rrect_gradient(r, 7.0, Color::hex(0xDBEAFE), Color::hex(0xEDE9FE), true);
             ui.c.fill_circle_glow(
                 Point::new(r.x + r.w * 0.25, r.y + r.h * 0.35),
-                r.w * 0.45,
+                r.w * 0.42,
                 Color::hex(0xFFFFFF).with_alpha(0.75),
             );
         }
         Some(Style::Classic) => {
-            ui.c.fill_rrect_gradient(r, 9.0, Color::hex(0x0C1220), Color::hex(0x1A2238), false);
+            ui.c.fill_rrect_gradient(r, 7.0, Color::hex(0x0C1220), Color::hex(0x1A2238), false);
             ui.c.fill_circle_glow(
                 Point::new(r.x + r.w * 0.78, r.y + r.h * 0.65),
-                r.w * 0.45,
-                palette::AURORA_INDIGO.with_alpha(0.28),
+                r.w * 0.42,
+                palette::AURORA_INDIGO.with_alpha(0.26),
             );
         }
         Some(Style::Smoke) => {
-            ui.c.fill_rrect_gradient(r, 9.0, Color::hex(0x132033), Color::hex(0x281D3D), true);
+            ui.c.fill_rrect_gradient(r, 7.0, Color::hex(0x132033), Color::hex(0x281D3D), true);
             ui.c.fill_circle_glow(
                 Point::new(r.x + r.w * 0.3, r.y + r.h * 0.45),
-                r.w * 0.42,
-                palette::AURORA_CYAN.with_alpha(0.32),
+                r.w * 0.40,
+                palette::AURORA_CYAN.with_alpha(0.30),
             );
         }
         Some(Style::Frost) => {
-            ui.c.fill_rrect_gradient(r, 9.0, Color::hex(0x1E3A5F), Color::hex(0x4C1D95), true);
+            ui.c.fill_rrect_gradient(r, 7.0, Color::hex(0x1E3A5F), Color::hex(0x4C1D95), true);
             ui.c.fill_circle_glow(
                 Point::new(r.x + r.w * 0.7, r.y + r.h * 0.25),
-                r.w * 0.5,
-                Color::hex(0x38BDF8).with_alpha(0.35),
+                r.w * 0.45,
+                Color::hex(0x38BDF8).with_alpha(0.32),
             );
         }
         Some(Style::Liquid) => {
-            ui.c.fill_rrect_gradient(r, 9.0, Color::hex(0x0891B2), Color::hex(0x7C3AED), true);
+            ui.c.fill_rrect_gradient(r, 7.0, Color::hex(0x0891B2), Color::hex(0x7C3AED), true);
             ui.c.fill_circle_glow(
-                Point::new(r.x + r.w * 0.5, r.y + r.h * 0.32),
-                r.w * 0.52,
-                Color::hex(0x67E8F9).with_alpha(0.40),
+                Point::new(r.x + r.w * 0.5, r.y + r.h * 0.35),
+                r.w * 0.48,
+                Color::hex(0x67E8F9).with_alpha(0.38),
             );
         }
     }
 
-    // Thanh tác vụ tối giản ở cạnh dưới
-    let dock = Rect::new(r.center().x - r.w * 0.24, r.bottom() - 7.0, r.w * 0.48, 3.5);
-    let dock_col = if style == Some(Style::Light) {
-        Color::rgba(0.06, 0.09, 0.16, 0.18)
-    } else {
-        Color::white(0.22)
-    };
-    ui.c.fill_rrect(dock, 1.75, dock_col);
-
     // Xem trước notch dính cạnh trên hoặc viên thuốc nổi
-    let nw = (r.w * 0.58).max(40.0);
-    let nh = (r.h * 0.27).max(14.0);
+    let nw = (r.w * 0.56).max(36.0);
+    let nh = 12.0;
     let is_floating = shape == NotchShape::Floating;
     let (notch, rad) = if is_floating {
-        let nh_pill = (nh - 2.0).max(12.0);
-        (Rect::new(r.center().x - nw / 2.0, r.y + 4.5, nw, nh_pill), nh_pill / 2.0)
+        (Rect::new(r.center().x - nw / 2.0, r.y + 4.5, nw, nh), nh / 2.0)
     } else {
-        (Rect::new(r.center().x - nw / 2.0, r.y - 2.0, nw, nh), nh * 0.42)
+        (Rect::new(r.center().x - nw / 2.0, r.y - 2.0, nw, nh + 1.5), (nh + 1.5) * 0.42)
     };
     if is_floating {
-        ui.c.fill_rrect(notch.offset(0.0, 1.5), rad, Color::black(0.28));
+        ui.c.fill_rrect(notch.offset(0.0, 1.2), rad, Color::black(0.28));
     }
     match style {
         None => {
@@ -250,21 +220,21 @@ fn draw_desktop_preview(ui: &mut Ui, r: Rect, style: Option<Style>, shape: Notch
             ui.c.clip(half);
             ui.c.fill_rrect(notch, rad, Color::hex(0xF8FAFC));
             ui.c.unclip();
-            ui.c.stroke_rrect(notch, rad, accent.with_alpha(0.75), 1.0);
+            ui.c.stroke_rrect(notch, rad, accent.with_alpha(0.75), 0.9);
         }
         Some(Style::Classic) => {
             ui.c.fill_rrect(notch, rad, Color::hex(0x020408));
             if is_floating {
-                ui.c.stroke_rrect(notch, rad, Color::white(0.18), 0.8);
+                ui.c.stroke_rrect(notch, rad, Color::white(0.18), 0.75);
             }
         }
         Some(Style::Smoke) => {
             ui.c.fill_rrect(notch, rad, Color::rgba(0.04, 0.06, 0.11, 0.78));
-            ui.c.stroke_rrect(notch, rad, Color::white(0.24), 0.9);
+            ui.c.stroke_rrect(notch, rad, Color::white(0.24), 0.85);
         }
         Some(Style::Frost) => {
             ui.c.fill_rrect(notch, rad, Color::rgba(0.88, 0.92, 1.0, 0.26));
-            ui.c.stroke_rrect(notch, rad, Color::white(0.36), 1.0);
+            ui.c.stroke_rrect(notch, rad, Color::white(0.36), 0.9);
         }
         Some(Style::Liquid) => {
             ui.c.fill_rrect(notch, rad, Color::rgba(1.0, 1.0, 1.0, 0.20));
@@ -273,29 +243,32 @@ fn draw_desktop_preview(ui: &mut Ui, r: Rect, style: Option<Style>, shape: Notch
                 rad,
                 palette::AURORA_CYAN.with_alpha(0.9),
                 palette::AURORA_VIOLET.with_alpha(0.9),
-                1.2,
+                1.1,
             );
         }
         Some(Style::Light) => {
             ui.c.fill_rrect(notch, rad, Color::rgba(0.98, 0.99, 1.0, 0.95));
-            ui.c.stroke_rrect(notch, rad, Color::rgba(0.06, 0.09, 0.16, 0.12), 0.9);
+            ui.c.stroke_rrect(notch, rad, Color::rgba(0.06, 0.09, 0.16, 0.12), 0.85);
         }
     }
 
-    // Chấm trạng thái mini và thanh equalizer trong notch
-    let ny = if is_floating { notch.center().y } else { notch.y + nh * 0.56 };
+    let ny = if is_floating {
+        notch.center().y
+    } else {
+        notch.y + (nh + 1.5) * 0.56
+    };
     let dot_col = if style == Some(Style::Light) {
         palette::AURORA_INDIGO
     } else {
         palette::AURORA_CYAN
     };
-    ui.c.fill_circle(Point::new(notch.x + 8.0, ny), 2.0, dot_col);
-    for (k, bh) in [2.5f32, 5.0, 3.2].iter().enumerate() {
-        let bx = notch.right() - 13.0 + k as f32 * 3.2;
-        ui.c.fill_rrect(Rect::new(bx, ny - bh / 2.0, 1.8, *bh), 0.9, dot_col.with_alpha(0.85));
+    ui.c.fill_circle(Point::new(notch.x + 6.5, ny), 1.6, dot_col);
+    for (k, bh) in [2.0f32, 4.0, 2.6].iter().enumerate() {
+        let bx = notch.right() - 10.5 + k as f32 * 2.5;
+        ui.c.fill_rrect(Rect::new(bx, ny - bh / 2.0, 1.4, *bh), 0.7, dot_col.with_alpha(0.85));
     }
     ui.c.unclip();
-    ui.c.stroke_rrect(r.inset(0.5, 0.5), 8.5, Color::white(0.14), 1.0);
+    ui.c.stroke_rrect(r.inset(0.5, 0.5), 6.5, Color::white(0.14), 1.0);
 }
 
 fn follows_rusty_skin(s: &Settings) -> bool {
@@ -316,48 +289,49 @@ fn display_and_position(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Setti
         .iter()
         .map(|d| (d.rect.left, d.rect.top, d.rect.right, d.rect.bottom))
         .collect();
-    for (i, (m, d)) in fit_monitors(&rects, area.inset(24.0, 14.0)).iter().zip(displays).enumerate() {
-        let screen = m.inset(4.0, 4.0);
+    for (i, (m, d)) in fit_monitors(&rects, area.inset(20.0, 9.0)).iter().zip(displays).enumerate() {
+        let screen = m.inset(3.0, 3.0);
         let resp = ui.interact(wid_n("set.monitor", i as u64), screen, CursorKind::Hand);
         let on = chosen.as_deref() == Some(d.id.as_str());
 
         // Chân đế và cổ màn hình tối giản phía dưới
-        let neck_w = (screen.w * 0.14).clamp(10.0, 22.0);
-        let neck = Rect::new(screen.center().x - neck_w / 2.0, screen.bottom(), neck_w, 5.0);
-        let base_w = (screen.w * 0.34).clamp(24.0, 50.0);
-        let base = Rect::new(screen.center().x - base_w / 2.0, neck.bottom(), base_w, 2.5);
+        let neck_w = (screen.w * 0.14).clamp(8.0, 18.0);
+        let neck = Rect::new(screen.center().x - neck_w / 2.0, screen.bottom(), neck_w, 4.0);
+        let base_w = (screen.w * 0.32).clamp(22.0, 42.0);
+        let base = Rect::new(screen.center().x - base_w / 2.0, neck.bottom(), base_w, 2.0);
         let stand_col = if on { c.selected.with_alpha(0.65) } else { c.off.with_alpha(0.45) };
         ui.c.fill_rect(neck, stand_col);
-        ui.c.fill_rrect(base, 1.25, stand_col);
+        ui.c.fill_rrect(base, 1.0, stand_col);
 
         // Viền màn hình và bề mặt hiển thị
         if on {
-            ui.c.stroke_rrect(screen.inset(-3.0, -3.0), 11.0, c.selected.with_alpha(0.16), 2.5);
-            ui.c.fill_rrect_gradient(screen, 8.0, Color::hex(0x1E2533), Color::hex(0x171C28), true);
-            ui.c.stroke_rrect(screen, 8.0, c.selected, 1.8);
+            ui.c.stroke_rrect(screen.inset(-2.5, -2.5), 9.5, c.selected.with_alpha(0.14), 2.0);
+            ui.c.fill_rrect_gradient(screen, 7.0, Color::hex(0x1E2533), Color::hex(0x171C28), true);
+            ui.c.stroke_rrect(screen, 7.0, c.selected, 1.5);
         } else {
             let fill = if resp.hovered { c.hover } else { c.window };
-            ui.c.fill_rrect(screen, 8.0, fill);
-            ui.c.stroke_rrect(screen.inset(0.5, 0.5), 7.5, c.border, 1.2);
+            ui.c.fill_rrect(screen, 7.0, fill);
+            ui.c.stroke_rrect(screen.inset(0.5, 0.5), 6.5, c.border, 1.0);
         }
 
-        // Viên notch NotchNeik phát sáng ở chính giữa cạnh trên màn hình đang chọn
-        let nw = (screen.w * 0.36).clamp(22.0, 44.0);
-        let notch = Rect::new(screen.center().x - nw / 2.0, screen.y + 1.0, nw, 5.5);
-        ui.c.fill_rrect(notch, 2.75, if on { c.selected } else { c.off.with_alpha(0.35) });
+        // Viên notch NotchNeik ở cạnh trên màn hình đang chọn
+        let nw = (screen.w * 0.34).clamp(20.0, 38.0);
+        let notch = Rect::new(screen.center().x - nw / 2.0, screen.y + 1.0, nw, 4.5);
+        ui.c.fill_rrect(notch, 2.25, if on { c.selected } else { c.off.with_alpha(0.35) });
 
         let txt_col = if on { Color::hex(0xFFFFFF) } else { c.text };
-        let num = TextStyle::new(16.0).weight(Weight::Bold).color(txt_col).center();
-        ui.c.text(
-            &(i + 1).to_string(),
-            Rect::new(screen.x, screen.center().y - 13.0, screen.w, 20.0),
-            &num,
-        );
+        let num = TextStyle::new(14.0).weight(Weight::Bold).color(txt_col).center();
+        let num_y = if d.primary {
+            screen.center().y - 12.0
+        } else {
+            screen.center().y - 8.0
+        };
+        ui.c.text(&(i + 1).to_string(), Rect::new(screen.x, num_y, screen.w, 18.0), &num);
         if d.primary {
-            let pill_w = 46.0;
-            let badge = Rect::new(screen.center().x - pill_w / 2.0, screen.center().y + 7.0, pill_w, 13.0);
-            ui.c.fill_rrect(badge, 6.5, if on { Color::white(0.18) } else { c.hover });
-            let st = TextStyle::new(9.5).weight(Weight::Semibold).color(txt_col).center();
+            let pill_w = 42.0;
+            let badge = Rect::new(screen.center().x - pill_w / 2.0, screen.center().y + 5.0, pill_w, 12.0);
+            ui.c.fill_rrect(badge, 6.0, if on { Color::white(0.16) } else { c.hover });
+            let st = TextStyle::new(9.0).weight(Weight::Semibold).color(txt_col).center();
             ui.c.text(t!("Main", "Chính"), badge, &st);
         }
         if resp.clicked {

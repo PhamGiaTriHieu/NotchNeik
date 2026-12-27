@@ -465,7 +465,7 @@ pub(super) fn about(
             } else {
                 note.body.clone()
             };
-            let body_h = ui.c.measure(&body_text, &body_style, text_w).1.clamp(28.0, 260.0);
+            let body_h = ui.c.measure(&body_text, &body_style, text_w).1.max(28.0) + 4.0;
             let header_h = 54.0;
             let footer_h = 26.0;
             let card = p.free_card(ui, ctl, header_h + 1.0 + 10.0 + body_h + 8.0 + footer_h);
