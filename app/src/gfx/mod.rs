@@ -52,7 +52,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
     ShowWindow, UpdateLayeredWindowIndirect, SW_HIDE, SW_SHOWNOACTIVATE, ULW_ALPHA, UPDATELAYEREDWINDOWINFO,
 };
 
-pub mod backdrop_native;
 mod canvas;
 mod targets;
 #[cfg(test)]

@@ -655,8 +655,6 @@ pub struct App {
     art_morph: Option<ArtMorph>,
     /// Kéo thả tự do cửa sổ Notch khi giữ phím Alt (`(start_cursor_px, orig_offset_x, orig_offset_y)`).
     drag_island: Option<(POINT, i32, i32)>,
-    /// Trạng thái gần nhất của Kính mờ DWM gốc `(enabled, tint_alpha)` để không gọi lặp.
-    native_frost_state: Option<(bool, u8)>,
     /// Phiên quay video MP4 màn hình đang chạy.
     recorder: Option<services::recorder::RecorderHandle>,
     /// Khung viền đỏ báo vùng đang quay (ẩn khỏi video bằng `WDA_EXCLUDEFROMCAPTURE`).
@@ -801,7 +799,6 @@ impl App {
             tray_open_due: None,
             art_morph: None,
             drag_island: None,
-            native_frost_state: None,
             recorder: None,
             record_border: None,
             recording_region: None,

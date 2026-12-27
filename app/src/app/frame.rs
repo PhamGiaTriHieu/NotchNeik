@@ -217,24 +217,7 @@ impl App {
             // dừng sao chép màn hình; vẫn hiển thị được, kể cả khi vẽ bằng phần mềm.
             self.gfx.freeze_glass(canvas_px);
         }
-        let use_native_frost = style == notchneik_core::settings::Style::Frost
-            && (self.st.settings.frost_native_backdrop || !self.st.settings.hide_in_capture)
-            && !self.fullscreen
-            && !self.locked;
-        let copy_on = !use_native_frost && glass_live && self.gfx.renderer() == Renderer::Gpu { warp: false } && !self.gfx.software_gpu();
-        let wanted_frost = if use_native_frost {
-            Some((
-                true,
-                ((1.0 - prefs.see_through.clamp(0.0, 1.0)) * 190.0).round().clamp(40.0, 220.0) as u8,
-            ))
-        } else {
-            Some((false, 0))
-        };
-        if self.native_frost_state != wanted_frost {
-            self.native_frost_state = wanted_frost;
-            let (en, alpha) = wanted_frost.unwrap_or((false, 0));
-            crate::gfx::backdrop_native::apply_native_frost(self.hwnd, en, !self.glass_dark_ink, alpha);
-        }
+        let copy_on = glass_live && self.gfx.renderer() == Renderer::Gpu { warp: false } && !self.gfx.software_gpu();
         let window_px = RECT {
             left: self.surface.x,
             top: self.surface.y,
@@ -919,10 +902,11 @@ impl App {
         }
     }
 
-    /// Kính cần hoạt động: đang chọn kiểu kính và notch đang hiển thị (D113).
+    /// Kính cần hoạt động: đang chọn kiểu kính (Mờ / Lỏng) và notch đang hiển thị (D113).
+    /// `Glass::sync` tự động đặt `GLASS_WANTS` (`WDA_EXCLUDEFROMCAPTURE`) trong thời gian kính chạy
+    /// và gỡ ra khi chuyển sang kiểu khác, không phụ thuộc tùy chọn `hide_in_capture`.
     pub(super) fn glass_wanted(&self) -> bool {
-        let s = &self.st.settings;
-        notchneik_core::glass::glass_wanted(self.style(), !self.fullscreen && !self.locked, s.hide_in_capture)
+        notchneik_core::glass::glass_wanted(self.style(), !self.fullscreen && !self.locked, true)
     }
 
     /// Kính có thể vẽ thật sự: kiểu hiện tại yêu cầu, không bị vô hiệu hóa
