@@ -3,7 +3,7 @@
 //! dấu kiểm. Hàng công việc (`entry_row`) được dùng chung với trình lập kế hoạch.
 
 use crate::commands::{Command, TodoCmd};
-use crate::gfx::TextStyle;
+use crate::gfx::{TextStyle, Weight};
 use crate::icons::Icon;
 use crate::state::AppState;
 use crate::ui::{wid, wid_in, PillStyle, Ui, WidgetId};
@@ -19,6 +19,7 @@ const ADD_PLACEHOLDER: Text = Text::new("Add a task…", "Thêm công việc…"
 const NOTHING: Text = Text::new("Nothing for today", "Không có việc hôm nay");
 const FULL: Text = Text::new("Full", "Đầy");
 const PLANNER: Text = Text::new("Calendar", "Lịch");
+const DONE_TAG: Text = Text::new("Done", "Xong");
 
 /// Bộ đếm, ô nhập và các hàng (dp, tương đối theo phần thân 460×156).
 const COUNTER: (f32, f32, f32, f32) = (40.0, 42.0, 64.0, 22.0);
@@ -87,12 +88,28 @@ pub fn entry_row(ui: &mut Ui, key: WidgetId, e: &DayEntry, r: Rect, today: Date,
         ui.button(wid_in(key, ".check", id), check_r)
     };
     let color = e.color.color();
-    let icon = if done { Icon::CheckCircle } else { Icon::Circle };
-    let icon_color = if check.hovered { color } else { color.mul_alpha(0.85 * fade) };
-    ui.c.icon(icon, Rect::from_center(check_r.center(), CHECK_ICON, CHECK_ICON), icon_color);
+    if done {
+        let fill = if check.hovered {
+            palette::GREEN
+        } else {
+            palette::GREEN.with_alpha(0.85)
+        };
+        ui.c.fill_circle(check_r.center(), 6.5, fill);
+        ui.c.icon(Icon::Check, Rect::from_center(check_r.center(), 9.0, 9.0), palette::ON_ACCENT_DARK);
+    } else {
+        let icon_color = if check.hovered { color } else { color.mul_alpha(0.92 * fade) };
+        ui.c.icon(
+            Icon::Circle,
+            Rect::from_center(check_r.center(), CHECK_ICON, CHECK_ICON),
+            icon_color,
+        );
+    }
 
-    let text = if done { palette::TEXT_DIM } else { palette::TEXT.mul_alpha(fade) };
-    let st = TextStyle::new(size).color(text);
+    let st = if done {
+        TextStyle::new(size).color(palette::TEXT_FAINT.with_alpha(0.75))
+    } else {
+        TextStyle::new(size).weight(Weight::Medium).color(palette::TEXT.mul_alpha(fade))
+    };
     let text_r = Rect::new(title_r.x + 2.0, title_r.y, (title_r.w - 4.0).max(0.0), title_r.h);
     ui.c.text(e.title, text_r, &st);
     if done {
@@ -101,13 +118,17 @@ pub fn entry_row(ui: &mut Ui, key: WidgetId, e: &DayEntry, r: Rect, today: Date,
         ui.c.line(
             Point::new(text_r.x, y),
             Point::new(text_r.x + w.min(text_r.w), y),
-            palette::TEXT_DIM,
-            1.0,
+            palette::TEXT_FAINT.with_alpha(0.85),
+            1.2,
         );
     }
 
     let (label, label_color) = match e.state {
         EntryState::Overdue(d) => (fmt_due(d, today), palette::RED),
+        EntryState::Done => match e.time {
+            Some(t) => (fmt_time(t), palette::TEXT_FAINT.with_alpha(0.65)),
+            None => (DONE_TAG.to_string(), palette::GREEN.with_alpha(0.72)),
+        },
         _ => (e.time.map(fmt_time).unwrap_or_default(), palette::TEXT_DIM.mul_alpha(fade)),
     };
     if !label.is_empty() {

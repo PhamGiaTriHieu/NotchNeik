@@ -1461,6 +1461,7 @@ impl App {
             let settings = shown_settings(&self.st.settings, self.st.autostart);
             win.set_devices(self.st.devices.all());
             win.set_update_status(self.st.update.clone());
+            win.set_release_notes(self.st.release_notes.clone());
             win.set_ocr_download(self.st.ocr_download.clone());
             win.set_capture_helper_state(self.st.capture_helper_state);
             let new = win.paint(&settings, clock::mono());
@@ -1482,6 +1483,20 @@ impl App {
                         ) {
                             self.st.update = UpdateStatus::Checking;
                             services::updater::check_for_updates(self.sink.clone(), false);
+                            if matches!(
+                                self.st.release_notes,
+                                notchneik_core::updater::ReleaseNotesState::Idle | notchneik_core::updater::ReleaseNotesState::Error(_)
+                            ) {
+                                self.st.release_notes = notchneik_core::updater::ReleaseNotesState::Loading;
+                                services::updater::fetch_release_notes(self.sink.clone());
+                            }
+                            self.refresh_settings_window();
+                        }
+                    }
+                    SettingsAction::FetchReleaseNotes => {
+                        if !matches!(self.st.release_notes, notchneik_core::updater::ReleaseNotesState::Loading) {
+                            self.st.release_notes = notchneik_core::updater::ReleaseNotesState::Loading;
+                            services::updater::fetch_release_notes(self.sink.clone());
                             self.refresh_settings_window();
                         }
                     }

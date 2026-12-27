@@ -918,6 +918,10 @@ impl App {
                     self.quit(0);
                 }
             }
+            AppEvent::ReleaseNotes(notes) => {
+                self.st.release_notes = notes;
+                self.refresh_settings_window();
+            }
             AppEvent::StartCapture { hide_notch } => self.begin_capture(hide_notch),
             AppEvent::RecordHotkey(combo) => {
                 if let Some(win) = self.settings_win.as_mut() {

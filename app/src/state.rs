@@ -373,6 +373,8 @@ pub struct AppState {
     pub pinned: bool,
     /// Trạng thái kiểm tra / tải bản cập nhật từ GitHub.
     pub update: notchneik_core::updater::UpdateStatus,
+    /// Danh sách ghi chú phát hành tải từ GitHub Releases.
+    pub release_notes: notchneik_core::updater::ReleaseNotesState,
     /// Phiên LAN Drop đang chạy (mã QR và địa chỉ cục bộ).
     pub landrop: Option<LanDropUi>,
     /// Trạng thái giữ tên bài và crossfade mượt trên notch đóng.
@@ -437,6 +439,7 @@ impl AppState {
             hide_music_art: false,
             pinned: false,
             update: Default::default(),
+            release_notes: Default::default(),
             landrop: None,
             closed_title: ClosedTitleState::default(),
             ocr_download: None,

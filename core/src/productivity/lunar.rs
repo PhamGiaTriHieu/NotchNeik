@@ -149,6 +149,20 @@ pub fn format_short(l: LunarDate) -> String {
     format!("{}/{}{}", l.day, l.month, if l.leap { "N" } else { "" })
 }
 
+/// Kiểm tra ngày Dương lịch `d` (kèm ngày Âm lịch `l` tương ứng) có phải
+/// **Ngày Hoàng Đạo** theo bảng 12 Kiến Trừ / Ngọc Hạp Thông Thư hay không.
+///
+/// Mỗi tháng Âm lịch có 6 Địa Chi Hoàng Đạo (Thanh Long, Minh Đường, Kim Quỹ,
+/// Kim Đường, Ngọc Đường, Tư Mệnh) ứng với các độ lệch `0, 1, 4, 5, 7, 10`
+/// tính từ Địa Chi khởi đầu của Thanh Long theo tháng (`((m - 1) % 6) * 2`).
+pub fn is_hoang_dao(d: Date, l: LunarDate) -> bool {
+    let jd = jd_from_date(d.day as i32, d.month as i32, d.year);
+    let day_chi = (jd + 1).rem_euclid(12) as usize;
+    let start_chi = ((l.month.saturating_sub(1) as usize) % 6) * 2;
+    let offset = (day_chi + 12 - start_chi) % 12;
+    matches!(offset, 0 | 1 | 4 | 5 | 7 | 10)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -224,5 +238,27 @@ mod tests {
         };
         assert_eq!(format_cell(l2), "15");
         assert_eq!(format_short(l2), "15/8");
+    }
+
+    #[test]
+    fn computes_hoang_dao_days_accurately() {
+        // 2024-02-10 là mùng 1 tháng 1 năm 2024, ngày Giáp Thìn (chi = 4, Kim Quỹ -> Hoàng Đạo).
+        let tet_2024 = d(2024, 2, 10);
+        let l_tet = solar_to_lunar(tet_2024);
+        assert!(is_hoang_dao(tet_2024, l_tet));
+
+        // 2024-02-12 là mùng 3 tháng 1 năm 2024, ngày Bính Ngọ (chi = 6, Bạch Hổ -> Hắc Đạo).
+        let m3 = d(2024, 2, 12);
+        assert!(!is_hoang_dao(m3, solar_to_lunar(m3)));
+
+        // Trong 12 ngày liên tiếp cùng 1 tháng âm lịch phải có đúng 6 ngày Hoàng Đạo và 6 ngày Hắc Đạo.
+        let mut count = 0;
+        for day in 10..22 {
+            let cur = d(2024, 2, day);
+            if is_hoang_dao(cur, solar_to_lunar(cur)) {
+                count += 1;
+            }
+        }
+        assert_eq!(count, 6);
     }
 }

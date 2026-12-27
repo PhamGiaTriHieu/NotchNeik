@@ -278,7 +278,14 @@ fn shorten_path_start(path: &str, max_chars: usize) -> String {
     format!("…{tail}")
 }
 
-pub(super) fn about(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, update: &notchneik_core::updater::UpdateStatus) {
+pub(super) fn about(
+    ui: &mut Ui,
+    ctl: &mut Ctl,
+    p: &mut Panel,
+    update: &notchneik_core::updater::UpdateStatus,
+    release_notes: &notchneik_core::updater::ReleaseNotesState,
+    selected_release: &mut usize,
+) {
     let c = ctl.c();
     let dark = c.card.luminance() < 0.5;
 
@@ -438,6 +445,133 @@ pub(super) fn about(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, update: &notchnei
         if let (Some(lbl), Some(act)) = (btn_label, action) {
             if link_button(ui, ctl, wid("set.about.update"), upd_slot, lbl) {
                 ctl.action = Some(act);
+            }
+        }
+    }
+
+    // Thẻ Thông tin phiên bản (lấy từ GitHub Releases, cho phép chọn xem các phiên bản cũ hơn)
+    use notchneik_core::updater::ReleaseNotesState;
+    let pad_x = 14.0;
+    let body_style = TextStyle::new(11.5).color(c.text2).wrap().line_spacing(1.38).top();
+    let card_w = (p.w - 2.0 * super::BENTO_PAD).max(200.0);
+    let text_w = (card_w - 2.0 * pad_x).max(80.0);
+    match release_notes {
+        ReleaseNotesState::Loaded(notes) if !notes.is_empty() => {
+            let idx = (*selected_release).min(notes.len() - 1);
+            *selected_release = idx;
+            let note = &notes[idx];
+            let body_text = if note.body.trim().is_empty() {
+                t!("No release notes for this version.", "Không có mô tả chi tiết cho phiên bản này.").to_string()
+            } else {
+                note.body.clone()
+            };
+            let body_h = ui.c.measure(&body_text, &body_style, text_w).1.clamp(28.0, 260.0);
+            let header_h = 54.0;
+            let footer_h = 26.0;
+            let card = p.free_card(ui, ctl, header_h + 1.0 + 10.0 + body_h + 8.0 + footer_h);
+
+            let badge = Rect::new(card.x + pad_x, card.y + 13.0, 28.0, 28.0);
+            ui.c.fill_rrect(badge, 8.0, palette::AURORA_CYAN.with_alpha(0.15));
+            ui.c.stroke_rrect(badge.inset(0.5, 0.5), 7.5, palette::AURORA_CYAN.with_alpha(0.30), 1.0);
+            ui.c.icon(
+                Icon::ListChecks,
+                Rect::from_center(badge.center(), 14.0, 14.0),
+                palette::AURORA_CYAN,
+            );
+
+            let drop_w = 156.0_f32.min((card.w * 0.42).max(112.0));
+            let title_x = card.x + 52.0;
+            let title_w = (card.right() - pad_x - drop_w - 8.0 - title_x).max(60.0);
+            ui.c.text(
+                t!("Release notes", "Thông tin phiên bản"),
+                Rect::new(title_x, card.y + 10.0, title_w, 18.0),
+                &TextStyle::new(12.5).weight(Weight::Semibold).color(c.text),
+            );
+            let sub = if note.published_at.is_empty() {
+                format!("v{}", note.version)
+            } else {
+                format!("v{} · {}", note.version, note.published_at)
+            };
+            ui.c.text(
+                &sub,
+                Rect::new(title_x, card.y + 29.0, title_w, 15.0),
+                &TextStyle::new(11.0).color(c.text2),
+            );
+
+            let labels: Vec<String> = notes
+                .iter()
+                .enumerate()
+                .map(|(i, n)| {
+                    if i == 0 {
+                        notchneik_core::tf!("v{} (Latest)", "v{} (Mới nhất)", n.version)
+                    } else {
+                        format!("v{}", n.version)
+                    }
+                })
+                .collect();
+            let label_refs: Vec<&str> = labels.iter().map(String::as_str).collect();
+            let drop_slot = Rect::new(card.right() - pad_x - drop_w, card.y + 13.0, drop_w, 28.0);
+            if let Some(next_idx) = dropdown(ui, ctl, wid("set.about.relver"), drop_slot, &label_refs, idx) {
+                *selected_release = next_idx;
+            }
+
+            let div_y = card.y + header_h;
+            ui.c.fill_rect(Rect::new(card.x + pad_x, div_y, card.w - 2.0 * pad_x, 1.0), c.separator);
+
+            let body_r = Rect::new(card.x + pad_x, div_y + 11.0, text_w, body_h);
+            ui.c.clip(body_r);
+            ui.c.text(&body_text, body_r, &body_style);
+            ui.c.unclip();
+
+            let link_r = Rect::new(card.right() - pad_x - 122.0, card.bottom() - footer_h, 122.0, 20.0);
+            if link_button(ui, ctl, wid("set.about.relopen"), link_r, t!("View on GitHub", "Xem trên GitHub")) {
+                crate::shell::open_url(&note.html_url);
+            }
+        }
+        ReleaseNotesState::Loading => {
+            let rn_rows = p.card(ui, ctl, &[RowKind::TwoLine]);
+            row(
+                ui,
+                rn_rows[0],
+                Some((Icon::ListChecks, palette::AURORA_CYAN)),
+                t!("Release notes", "Thông tin phiên bản"),
+                Some(t!("Loading release notes from GitHub…", "Đang tải thông tin phiên bản từ GitHub…")),
+                0.0,
+                c,
+            );
+        }
+        ReleaseNotesState::Error(err) => {
+            let rn_rows = p.card(ui, ctl, &[RowKind::TwoLine]);
+            let sub = notchneik_core::tf!("Could not load release notes ({})", "Không tải được thông tin phiên bản ({})", err);
+            let slot = row(
+                ui,
+                rn_rows[0],
+                Some((Icon::ListChecks, palette::RED)),
+                t!("Release notes", "Thông tin phiên bản"),
+                Some(&sub),
+                90.0,
+                c,
+            );
+            if link_button(ui, ctl, wid("set.about.relretry"), slot, t!("Retry", "Thử lại")) {
+                ctl.action = Some(SettingsAction::FetchReleaseNotes);
+            }
+        }
+        ReleaseNotesState::Idle | ReleaseNotesState::Loaded(_) => {
+            let rn_rows = p.card(ui, ctl, &[RowKind::TwoLine]);
+            let slot = row(
+                ui,
+                rn_rows[0],
+                Some((Icon::ListChecks, palette::AURORA_CYAN)),
+                t!("Release notes", "Thông tin phiên bản"),
+                Some(t!(
+                    "Load release notes for latest & older versions",
+                    "Tải nội dung cập nhật bản mới nhất và các phiên bản cũ"
+                )),
+                90.0,
+                c,
+            );
+            if link_button(ui, ctl, wid("set.about.relload"), slot, t!("Load", "Tải")) {
+                ctl.action = Some(SettingsAction::FetchReleaseNotes);
             }
         }
     }

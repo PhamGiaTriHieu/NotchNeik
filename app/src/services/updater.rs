@@ -7,7 +7,8 @@
 use crate::events::{AppEvent, EventSink};
 use crate::services::http;
 use notchneik_core::updater::{
-    is_newer, parse_latest_redirect_url, parse_release_json, ReleaseInfo, UpdateStatus, LATEST_RELEASE_API, RELEASES_URL,
+    is_newer, parse_latest_redirect_url, parse_release_json, parse_releases_json, ReleaseInfo, ReleaseNote, ReleaseNotesState,
+    UpdateStatus, LATEST_RELEASE_API, RELEASES_API, RELEASES_URL,
 };
 use std::fs;
 use std::os::windows::process::CommandExt;
@@ -183,6 +184,60 @@ pub fn check_for_updates(sink: EventSink, silent: bool) {
             sink.send(AppEvent::Update(status));
         }
     });
+}
+
+/// Tải danh sách ghi chú phát hành gần nhất từ GitHub Releases trên luồng nền.
+pub fn fetch_release_notes(sink: EventSink) {
+    let _ = std::thread::Builder::new().name("notchneik-release-notes".into()).spawn(move || {
+        crate::services::background_thread();
+        let _com = http::MtaGuard::new();
+        let state = match fetch_releases_list() {
+            Ok(notes) => ReleaseNotesState::Loaded(notes),
+            Err(err) => {
+                crate::pdebug!("update: release notes fetch failed ({err})");
+                ReleaseNotesState::Error(err)
+            }
+        };
+        sink.send(AppEvent::ReleaseNotes(state));
+    });
+}
+
+fn fetch_releases_list() -> Result<Vec<ReleaseNote>, String> {
+    let curl = system_curl();
+    let mut last_err: Option<String> = None;
+    let response = if let Some(ref curl_path) = curl {
+        match curl_get_text(curl_path, RELEASES_API, false, 8, 15) {
+            Ok(r) => Some(r),
+            Err(e) => {
+                last_err = Some(e);
+                match curl_get_text(curl_path, RELEASES_API, true, 10, 20) {
+                    Ok(r) => Some(r),
+                    Err(e2) => {
+                        last_err = Some(e2);
+                        None
+                    }
+                }
+            }
+        }
+    } else {
+        None
+    };
+
+    let (status, body) = match response {
+        Some(pair) => pair,
+        None => {
+            let client = http::Client::new(USER_AGENT).map_err(|e| e.to_string())?;
+            match client.get(RELEASES_API, Duration::from_secs(15)) {
+                Ok(resp) => (resp.status, resp.body),
+                Err(e) => return Err(last_err.unwrap_or_else(|| e.to_string())),
+            }
+        }
+    };
+
+    match status {
+        200 => parse_releases_json(&body),
+        other => Err(format!("HTTP {other}")),
+    }
 }
 
 fn fetch_latest() -> Result<Option<ReleaseInfo>, String> {

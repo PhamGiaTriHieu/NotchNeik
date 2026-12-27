@@ -87,6 +87,8 @@ pub enum AppEvent {
     },
     /// Trạng thái kiểm tra / tải bản cập nhật từ GitHub.
     Update(notchneik_core::updater::UpdateStatus),
+    /// Danh sách ghi chú phát hành (changelog) tải từ GitHub Releases.
+    ReleaseNotes(notchneik_core::updater::ReleaseNotesState),
     /// Yêu cầu bắt đầu chụp màn hình (`hide_notch = true` ẩn tạm Notch trước khi chụp).
     StartCapture {
         hide_notch: bool,

@@ -227,30 +227,53 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
 fn lists(ui: &mut Ui, st: &mut AppState, l: &PlannerLayout, body: Rect, today: Date, cmds: &mut Vec<Command>) {
     let at = |r: Rect| r.offset(body.x, body.y);
     let p = &mut st.ui.planner;
-    let heading_text = if st.settings.lunar_planner {
-        let l = notchneik_core::lunar::solar_to_lunar(p.selected);
-        format!(
-            "{} · {} {}",
-            fmt_heading(p.selected),
-            notchneik_core::lunar::format_short(l),
-            notchneik_core::t!("Lunar", "ÂL")
-        )
-    } else {
-        fmt_heading(p.selected)
-    };
+    let title_r = at(l.day_title);
+    let day_text = fmt_heading(p.selected);
     let heading = TextStyle::new(TITLE_SIZE).weight(Weight::Bold);
-    ui.c.text(&heading_text, at(l.day_title), &heading);
+    ui.c.text(&day_text, title_r, &heading);
+    let mut next_x = title_r.x + ui.c.measure(&day_text, &heading, title_r.w).0;
+    if st.settings.lunar_planner {
+        let lunar = notchneik_core::lunar::solar_to_lunar(p.selected);
+        let sep = " · ";
+        let sep_style = TextStyle::new(13.0).weight(Weight::Semibold).color(palette::TEXT_DIM);
+        let sep_w = ui.c.measure(sep, &sep_style, (title_r.right() - next_x).max(0.0)).0;
+        ui.c.text(
+            sep,
+            Rect::new(next_x, title_r.y, sep_w.min((title_r.right() - next_x).max(0.0)), title_r.h),
+            &sep_style,
+        );
+        next_x += sep_w;
+
+        let lunar_text = if notchneik_core::lunar::is_hoang_dao(p.selected, lunar) {
+            format!(
+                "{} {} · {}",
+                notchneik_core::lunar::format_short(lunar),
+                notchneik_core::t!("Lunar", "ÂL"),
+                notchneik_core::t!("Auspicious", "Hoàng Đạo")
+            )
+        } else {
+            format!(
+                "{} {}",
+                notchneik_core::lunar::format_short(lunar),
+                notchneik_core::t!("Lunar", "ÂL")
+            )
+        };
+        let lunar_style = TextStyle::new(13.0).weight(Weight::Semibold).color(palette::AURORA_CYAN);
+        let rem_w = (title_r.right() - next_x).max(0.0);
+        let lunar_w = ui.c.measure(&lunar_text, &lunar_style, rem_w).0;
+        ui.c.text(
+            &lunar_text,
+            Rect::new(next_x, title_r.y, lunar_w.min(rem_w), title_r.h),
+            &lunar_style,
+        );
+        next_x += lunar_w;
+    }
     let entries = st.store.todo.day_view(p.selected, today);
     if !entries.is_empty() {
-        let hw = ui.c.measure(&heading_text, &heading, l.day_title.w).0;
-        let count_text = entries.len().to_string();
-        let badge_w = (count_text.len() as f32 * 7.5 + 12.0).max(20.0);
-        let badge = Rect::new(
-            body.x + l.day_title.x + hw + 8.0,
-            body.y + l.day_title.center().y - 9.0,
-            badge_w,
-            18.0,
-        );
+        let done_count = entries.iter().filter(|e| e.state == EntryState::Done).count();
+        let count_text = format!("{done_count}/{}", entries.len());
+        let badge_w = (count_text.len() as f32 * 7.2 + 12.0).max(28.0);
+        let badge = Rect::new(next_x + 8.0, title_r.center().y - 9.0, badge_w, 18.0);
         ui.c.fill_rrect(badge, 9.0, palette::AURORA_CYAN.with_alpha(0.16));
         ui.c.stroke_rrect(badge.inset(0.5, 0.5), 8.5, palette::AURORA_CYAN.with_alpha(0.32), 1.0);
         ui.c.text(
@@ -816,7 +839,42 @@ fn overlays(ui: &mut Ui, st: &mut AppState, e: &EditorRects, l: &PlannerLayout, 
 /// quá hạn) đến 6 ngày tới, có tiêu đề theo từng ngày và bỏ qua ngày
 /// trống; con lăn cuộn từng mục một.
 fn week(ui: &mut Ui, st: &mut AppState, l: &PlannerLayout, body: Rect, today: Date, cmds: &mut Vec<Command>) {
-    let r = l.agenda.offset(body.x, body.y);
+    let title_r = l.day_title.offset(body.x, body.y);
+    let heading_style = TextStyle::new(TITLE_SIZE).weight(Weight::Bold);
+    let title_text = NEXT_7_DAYS.to_string();
+    ui.c.text(&title_text, title_r, &heading_style);
+    let mut next_x = title_r.x + ui.c.measure(&title_text, &heading_style, title_r.w).0;
+
+    let sep = " · ";
+    let sep_style = TextStyle::new(13.0).weight(Weight::Semibold).color(palette::TEXT_DIM);
+    let sep_w = ui.c.measure(sep, &sep_style, (title_r.right() - next_x).max(0.0)).0;
+    ui.c.text(
+        sep,
+        Rect::new(next_x, title_r.y, sep_w.min((title_r.right() - next_x).max(0.0)), title_r.h),
+        &sep_style,
+    );
+    next_x += sep_w;
+
+    let end = today.add_days(6);
+    let range_text = if st.settings.lunar_planner {
+        format!(
+            "{:02}/{:02} – {:02}/{:02} ({})",
+            today.day,
+            today.month,
+            end.day,
+            end.month,
+            notchneik_core::t!("Lunar", "Âm lịch")
+        )
+    } else {
+        format!("{:02}/{:02} – {:02}/{:02}", today.day, today.month, end.day, end.month)
+    };
+    let range_style = TextStyle::new(13.0).weight(Weight::Semibold).color(palette::AURORA_CYAN);
+    let rem_w = (title_r.right() - next_x).max(0.0);
+    ui.c.text(&range_text, Rect::new(next_x, title_r.y, rem_w, title_r.h), &range_style);
+
+    let full = l.agenda.offset(body.x, body.y);
+    let list_y = title_r.bottom() + 4.0;
+    let r = Rect::new(full.x, list_y, full.w, (full.bottom() - list_y).max(0.0));
     let days = st.store.todo.agenda(today, 7);
     let p = &mut st.ui.planner;
     if days.is_empty() {
@@ -1196,8 +1254,18 @@ fn list(
     }
     *scroll = (*scroll).min(max_scroll);
     let mut out = ListResp::default();
+    let mut prev_open = false;
     for (i, e) in entries.iter().skip(*scroll).take(fit).enumerate() {
         let row = Rect::new(r.x, r.y + i as f32 * ROW_H, r.w, ROW_H);
+        if e.state == EntryState::Done && prev_open {
+            ui.c.line(
+                Point::new(row.x + 2.0, row.y),
+                Point::new(row.right() - 2.0, row.y),
+                Color::white(0.08),
+                1.0,
+            );
+        }
+        prev_open = matches!(e.state, EntryState::Open | EntryState::Overdue(_));
         let resp = entry_row(ui, wid(key), e, row, today, ROW_SIZE);
         let EntrySource::Task(id) = e.source;
         if resp.toggled {

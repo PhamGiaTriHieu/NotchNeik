@@ -4,6 +4,7 @@ use serde_json::Value;
 
 pub const GITHUB_REPO: &str = "toolbykien/NotchNeik";
 pub const LATEST_RELEASE_API: &str = "https://api.github.com/repos/toolbykien/NotchNeik/releases/latest";
+pub const RELEASES_API: &str = "https://api.github.com/repos/toolbykien/NotchNeik/releases?per_page=10";
 pub const RELEASES_URL: &str = "https://github.com/toolbykien/NotchNeik/releases/latest";
 
 /// Chu kỳ tự động kiểm tra bản cập nhật (mỗi ngày 1 lần).
@@ -18,6 +19,27 @@ pub struct ReleaseInfo {
     pub asset_url: Option<String>,
     pub asset_name: Option<String>,
     pub asset_size: Option<u64>,
+}
+
+/// Ghi chú phát hành (changelog) của một phiên bản trên GitHub Releases.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReleaseNote {
+    pub version: String,
+    pub tag: String,
+    pub name: String,
+    pub published_at: String,
+    pub body: String,
+    pub html_url: String,
+}
+
+/// Trạng thái tải danh sách ghi chú phát hành từ GitHub Releases.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum ReleaseNotesState {
+    #[default]
+    Idle,
+    Loading,
+    Loaded(Vec<ReleaseNote>),
+    Error(String),
 }
 
 /// Trạng thái hiện tại của trình cập nhật.
@@ -173,6 +195,102 @@ pub fn parse_latest_redirect_url(final_url: &str, arch: &str) -> Result<ReleaseI
     })
 }
 
+/// Làm gọn nội dung Markdown từ GitHub Release thành văn bản dễ đọc trên UI.
+pub fn clean_release_body(raw: &str) -> String {
+    let mut lines: Vec<String> = Vec::new();
+    let mut prev_blank = true;
+    for line in raw.replace("\r\n", "\n").lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            if !prev_blank {
+                lines.push(String::new());
+                prev_blank = true;
+            }
+            continue;
+        }
+        if trimmed.chars().all(|c| c == '-' || c == '=' || c == '_') && trimmed.len() >= 3 {
+            continue;
+        }
+        let indent = line.len() - line.trim_start().len();
+        let cleaned = if let Some(rest) = trimmed.strip_prefix("### ") {
+            rest.trim().to_string()
+        } else if let Some(rest) = trimmed.strip_prefix("## ") {
+            rest.trim().to_string()
+        } else if let Some(rest) = trimmed.strip_prefix("# ") {
+            rest.trim().to_string()
+        } else if let Some(rest) = trimmed.strip_prefix("- ").or_else(|| trimmed.strip_prefix("* ")) {
+            if indent >= 2 {
+                format!("  ◦ {}", rest.trim())
+            } else {
+                format!("• {}", rest.trim())
+            }
+        } else {
+            trimmed.to_string()
+        };
+        let plain = cleaned.replace("**", "").replace("__", "").replace('`', "");
+        if !plain.trim().is_empty() {
+            lines.push(plain);
+            prev_blank = false;
+        }
+    }
+    while lines.last().is_some_and(|l| l.is_empty()) {
+        lines.pop();
+    }
+    lines.join("\n")
+}
+
+/// Phân tích mảng JSON từ GitHub Releases API (`/releases?per_page=10`) thành danh sách ghi chú phát hành.
+pub fn parse_releases_json(body: &str) -> Result<Vec<ReleaseNote>, String> {
+    let arr = serde_json::from_str::<Value>(body)
+        .map_err(|e| format!("invalid JSON: {e}"))?
+        .as_array()
+        .cloned()
+        .ok_or_else(|| "expected JSON array".to_string())?;
+    let mut out = Vec::new();
+    for item in arr {
+        if item.get("draft").and_then(Value::as_bool) == Some(true) {
+            continue;
+        }
+        let Some(tag) = item
+            .get("tag_name")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        else {
+            continue;
+        };
+        let version = tag.trim_start_matches(['v', 'V']).to_string();
+        let name = item
+            .get("name")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(tag)
+            .to_string();
+        let published_at = item
+            .get("published_at")
+            .and_then(Value::as_str)
+            .map(|s| s.chars().take(10).collect::<String>())
+            .unwrap_or_default();
+        let raw_body = item.get("body").and_then(Value::as_str).unwrap_or("");
+        let html_url = item
+            .get("html_url")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(RELEASES_URL)
+            .to_string();
+        out.push(ReleaseNote {
+            version,
+            tag: tag.to_string(),
+            name,
+            published_at,
+            body: clean_release_body(raw_body),
+            html_url,
+        });
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -280,5 +398,43 @@ mod tests {
         assert_eq!(format_bytes(512), "512 B");
         assert_eq!(format_bytes(1536), "1.5 KB");
         assert_eq!(format_bytes(4 * 1024 * 1024 + 204_800), "4.2 MB");
+    }
+
+    #[test]
+    fn parse_releases_json_skips_drafts_and_cleans_markdown() {
+        let json = r###"[
+            {
+                "tag_name": "v2.2.4",
+                "name": "NotchNeik 2.2.4",
+                "draft": true,
+                "published_at": "2026-12-28T00:00:00Z",
+                "body": "draft"
+            },
+            {
+                "tag_name": "v2.2.3",
+                "name": "NotchNeik 2.2.3",
+                "draft": false,
+                "published_at": "2026-12-27T10:00:00Z",
+                "html_url": "https://github.com/toolbykien/NotchNeik/releases/tag/v2.2.3",
+                "body": "## Tính năng mới\r\n- **LAN Drop**: lưu vào `Downloads`\r\n  - Hỗ trợ hủy tải lên\r\n---\r\n### Sửa lỗi\r\n* Sửa phím tắt"
+            },
+            {
+                "tag_name": "v2.2.2",
+                "name": "",
+                "published_at": "2026-12-26T10:00:00Z",
+                "body": ""
+            }
+        ]"###;
+        let list = parse_releases_json(json).unwrap();
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0].version, "2.2.3");
+        assert_eq!(list[0].published_at, "2026-12-27");
+        assert_eq!(
+            list[0].body,
+            "Tính năng mới\n• LAN Drop: lưu vào Downloads\n  ◦ Hỗ trợ hủy tải lên\nSửa lỗi\n• Sửa phím tắt"
+        );
+        assert_eq!(list[1].version, "2.2.2");
+        assert_eq!(list[1].name, "v2.2.2");
+        assert_eq!(list[1].body, "");
     }
 }

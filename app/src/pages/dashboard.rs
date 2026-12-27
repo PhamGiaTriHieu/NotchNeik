@@ -24,7 +24,8 @@ const CAL_TITLE: Text = Text::new("Calendar", "Lịch");
 const DEV_TITLE: Text = Text::new("Devices", "Thiết bị");
 const LOADING: Text = Text::new("Loading…", "Đang tải…");
 const NO_DEVICES: Text = Text::new("No wireless devices", "Không có thiết bị");
-const LUNAR_SUFFIX: Text = Text::new("Lunar", "ÂL");
+const LUNAR_SUFFIX: Text = Text::new("Lunar", "Âm lịch");
+const HOANG_DAO: Text = Text::new("Auspicious", "Ngày Hoàng Đạo");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MiniWidget {
@@ -345,15 +346,19 @@ fn draw_calendar(ui: &mut Ui, st: &mut AppState, r: Rect, slot: usize) {
     );
     if st.settings.lunar_dashboard {
         let l = lunar::solar_to_lunar(today);
-        let ltxt = format!("{} {LUNAR_SUFFIX}", lunar::format_short(l));
+        let ltxt = if lunar::is_hoang_dao(today, l) {
+            format!("{} {LUNAR_SUFFIX} · {HOANG_DAO}", lunar::format_short(l))
+        } else {
+            format!("{} {LUNAR_SUFFIX}", lunar::format_short(l))
+        };
         ui.c.text(
             &ltxt,
             Rect::new(r.x, r.y + 27.0, r.w, 14.0),
             &TextStyle::new(11.0).color(palette::AURORA_CYAN),
         );
     }
-    let count = st.store.todo.day_view(today, today).len();
-    let tasks = notchneik_core::tf!("{count} task(s) today", "{count} việc hôm nay");
+    let (done, total) = st.store.todo.counter(today);
+    let tasks = notchneik_core::tf!("{done}/{total} tasks completed", "{done}/{total} công việc đã hoàn thành");
     let tasks_y = if st.settings.lunar_dashboard { r.y + 41.0 } else { r.y + 30.0 };
     ui.c.text(
         &tasks,

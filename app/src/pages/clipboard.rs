@@ -44,6 +44,7 @@ const NOTE_ROW_GAP: f32 = 1.0;
 const VISIBLE: usize = 3;
 const NOTES_VISIBLE: usize = 2;
 const AGE_W: f32 = 40.0;
+const COPIED_W: f32 = 84.0;
 const BTN: f32 = 18.0;
 const ICON: f32 = 11.0;
 const EMPTY_ICON: f32 = 20.0;
@@ -51,9 +52,9 @@ const TEXT_SIZE: f32 = 11.5;
 const AGE_SIZE: f32 = 9.5;
 const PILL_H: f32 = 22.0;
 const ADD_W: f32 = 26.0;
-/// Thời gian chờ xác nhận Xóa tất cả và thời gian hiển thị "Đã sao chép".
+/// Thời gian chờ xác nhận Xóa tất cả và thời lượng nháy xanh khi sao chép.
 const CLEAR_ARM_S: f64 = 3.0;
-const COPIED_S: f64 = 1.5;
+const COPIED_S: f64 = 1.25;
 
 /// Màu xanh của trang (giống màu nút gạt trong Cài đặt).
 pub const ACCENT: Color = Color::hex(0x0A84FF);
@@ -75,14 +76,29 @@ pub struct ClipUi {
     pub scroll: usize,
     /// Thời điểm hết hạn xác nhận xóa khi nhấp Xóa tất cả (0: chưa kích hoạt).
     pub clear_armed_until: f64,
-    /// Thời điểm hết hạn hiển thị "Đã sao chép" ở hàng trên cùng.
-    pub copied_until: f64,
+    /// Id mục bộ nhớ tạm vừa sao chép và thời điểm bắt đầu hiệu ứng nháy xanh.
+    pub copied_row: Option<(u64, f64)>,
     /// Nội dung nháp đang gõ ở ô thêm ghi chú.
     pub note_draft: String,
     /// Hàng đầu tiên đang hiển thị ở danh sách ghi chú.
     pub note_scroll: usize,
-    /// Id ghi chú vừa sao chép và thời điểm hết hạn nháy chữ "Đã sao chép".
+    /// Id ghi chú vừa sao chép và thời điểm bắt đầu hiệu ứng nháy xanh.
     pub note_copied: Option<(u64, f64)>,
+}
+
+/// Cường độ hiệu ứng nháy xanh (0..=1) cho dòng vừa sao chép, hoặc `None` khi đã hết.
+fn copy_flash(started_at: f64, now: f64) -> Option<f32> {
+    let dt = now - started_at;
+    if !(0.0..COPIED_S).contains(&dt) {
+        return None;
+    }
+    let fade_start = COPIED_S * 0.58;
+    let k = if dt < fade_start {
+        1.0
+    } else {
+        1.0 - ((dt - fade_start) / (COPIED_S - fade_start)) as f32
+    };
+    Some(k.clamp(0.0, 1.0))
 }
 
 /// Hàng đầu tiên hiển thị sau khi cuộn chuột `wheel` (dương: cuộn lên) với `n` hàng và số dòng `visible`.
@@ -186,6 +202,10 @@ fn draw_history(ui: &mut Ui, st: &mut AppState, body: Rect, row: Rect, after_tab
     if cu.clear_armed_until != 0.0 && now > cu.clear_armed_until {
         cu.clear_armed_until = 0.0;
     }
+    if cu.copied_row.is_some_and(|(_, at)| copy_flash(at, now).is_none()) {
+        cu.copied_row = None;
+    }
+    let copied_row = cu.copied_row;
 
     let n = st.clips.items.len();
     let list = at(LIST);
@@ -219,7 +239,12 @@ fn draw_history(ui: &mut Ui, st: &mut AppState, body: Rect, row: Rect, after_tab
         let pin_r = Rect::new(r.x + 4.0, r.center().y - BTN / 2.0, BTN, BTN);
         let close_r = Rect::new(r.right() - BTN - 4.0, r.center().y - BTN / 2.0, BTN, BTN);
         let over = resp.hovered || ui.hovered(pin_r) || ui.hovered(close_r);
-        if over {
+        let flash = copied_row.filter(|(cid, _)| *cid == id).and_then(|(_, at)| copy_flash(at, now));
+        if let Some(k) = flash {
+            ui.c.fill_rrect(r, 8.0, palette::GREEN.with_alpha(0.18 * k));
+            ui.c.stroke_rrect(r.inset(0.5, 0.5), 7.5, palette::GREEN.with_alpha(0.55 * k), 1.0);
+            ui.request_anim();
+        } else if over {
             ui.c.fill_rrect(r, 8.0, Color::white(0.08));
             ui.c.stroke_rrect(r.inset(0.5, 0.5), 7.5, Color::white(0.10), 1.0);
         }
@@ -234,8 +259,13 @@ fn draw_history(ui: &mut Ui, st: &mut AppState, body: Rect, row: Rect, after_tab
             }
         }
         let text_x = pin_r.right() + 4.0;
-        let right = if over { close_r.x - 4.0 } else { r.right() - 6.0 };
-        let age_r = Rect::new(right - AGE_W, r.y, AGE_W, r.h);
+        let right = if over && flash.is_none() {
+            close_r.x - 4.0
+        } else {
+            r.right() - 8.0
+        };
+        let meta_w = if flash.is_some() { COPIED_W } else { AGE_W };
+        let age_r = Rect::new(right - meta_w, r.y, meta_w, r.h);
         if let Some(meta) = clip.image {
             let thumb_r = Rect::new(text_x, r.center().y - THUMB_H / 2.0, THUMB_W, THUMB_H);
             match st.clip_images.get(&id) {
@@ -254,18 +284,27 @@ fn draw_history(ui: &mut Ui, st: &mut AppState, body: Rect, row: Rect, after_tab
             let text_r = Rect::new(text_x, r.y, (age_r.x - 6.0 - text_x).max(0.0), r.h);
             ui.c.text(&clip.line, text_r, &TextStyle::new(TEXT_SIZE).color(palette::TEXT));
         }
-        ui.c.text(
-            &age_label(wall, clip.at),
-            age_r,
-            &TextStyle::new(AGE_SIZE).color(palette::TEXT_FAINT).right(),
-        );
+        if let Some(k) = flash {
+            ui.c.text(
+                &format!("✓ {COPIED}"),
+                age_r,
+                &TextStyle::new(AGE_SIZE).color(palette::GREEN.with_alpha(0.35 + 0.65 * k)).right(),
+            );
+        } else {
+            ui.c.text(
+                &age_label(wall, clip.at),
+                age_r,
+                &TextStyle::new(AGE_SIZE).color(palette::TEXT_FAINT).right(),
+            );
+        }
         if let Some((dx, dy)) = resp.drag {
             if dx * dx + dy * dy >= DRAG_START * DRAG_START {
                 cmds.push(Command::Clip(ClipCmd::DragOut(id)));
             }
         }
-        let on_btn = ui.hovered(pin_r) || ui.hovered(close_r);
+        let on_btn = ui.hovered(pin_r) || (flash.is_none() && ui.hovered(close_r));
         if over
+            && flash.is_none()
             && ui
                 .icon_button(wid_n("clip.close", id), close_r, Icon::Close, palette::TEXT_DIM, 8.0)
                 .clicked
@@ -273,7 +312,7 @@ fn draw_history(ui: &mut Ui, st: &mut AppState, body: Rect, row: Rect, after_tab
             cmds.push(Command::Clip(ClipCmd::Remove(id)));
         } else if resp.clicked && !on_btn {
             cmds.push(Command::Clip(ClipCmd::Copy(id)));
-            st.ui.clipboard.copied_until = now + COPIED_S;
+            st.ui.clipboard.copied_row = Some((id, now));
         }
     }
 
@@ -301,11 +340,7 @@ fn draw_history(ui: &mut Ui, st: &mut AppState, body: Rect, row: Rect, after_tab
         right_limit = r.x - 6.0;
     }
     let label_r = Rect::new(after_tabs_x, row.y, (right_limit - after_tabs_x).max(0.0), row.h);
-    if now < cu.copied_until {
-        ui.c.text(&COPIED, label_r, &TextStyle::new(10.5).color(ACCENT).right());
-    } else {
-        ui.c.text(&count_label(n), label_r, &TextStyle::new(10.5).color(palette::TEXT_DIM).right());
-    }
+    ui.c.text(&count_label(n), label_r, &TextStyle::new(10.5).color(palette::TEXT_DIM).right());
 
     st.cmds.extend(cmds);
 }
@@ -315,7 +350,7 @@ fn draw_notes(ui: &mut Ui, st: &mut AppState, body: Rect, row: Rect, after_tabs_
     let now = ui.now;
     let mut cmds = Vec::new();
     let cu = &mut st.ui.clipboard;
-    if cu.note_copied.is_some_and(|(_, until)| now >= until) {
+    if cu.note_copied.is_some_and(|(_, at)| copy_flash(at, now).is_none()) {
         cu.note_copied = None;
     }
 
@@ -373,7 +408,7 @@ fn draw_notes(ui: &mut Ui, st: &mut AppState, body: Rect, row: Rect, after_tabs_
     cu.note_scroll = cu.note_scroll.min(n.saturating_sub(NOTES_VISIBLE));
     let first = cu.note_scroll;
 
-    let copied_id = cu.note_copied.map(|(id, _)| id);
+    let note_copied = cu.note_copied;
     let ordered: Vec<_> = st
         .store
         .notes
@@ -392,8 +427,13 @@ fn draw_notes(ui: &mut Ui, st: &mut AppState, body: Rect, row: Rect, after_tabs_
         let close_r = Rect::new(r.right() - BTN - 4.0, r.center().y - BTN / 2.0, BTN, BTN);
         let copy_r = Rect::new(close_r.x - BTN - 2.0, r.center().y - BTN / 2.0, BTN, BTN);
         let over = row_resp.hovered || ui.hovered(pin_r) || ui.hovered(close_r) || (is_url && ui.hovered(copy_r));
+        let flash = note_copied.filter(|(nid, _)| *nid == id).and_then(|(_, at)| copy_flash(at, now));
 
-        if over {
+        if let Some(k) = flash {
+            ui.c.fill_rrect(r, 8.0, palette::GREEN.with_alpha(0.18 * k));
+            ui.c.stroke_rrect(r.inset(0.5, 0.5), 7.5, palette::GREEN.with_alpha(0.55 * k), 1.0);
+            ui.request_anim();
+        } else if over {
             ui.c.fill_rrect(r, 8.0, Color::white(0.08));
             ui.c.stroke_rrect(r.inset(0.5, 0.5), 7.5, Color::white(0.10), 1.0);
         } else if is_url {
@@ -419,7 +459,15 @@ fn draw_notes(ui: &mut Ui, st: &mut AppState, body: Rect, row: Rect, after_tabs_
         }
 
         let text_x = pin_r.right() + 4.0;
-        let right = if over {
+        let right = if let Some(k) = flash {
+            let badge_r = Rect::new(r.right() - 8.0 - COPIED_W, r.y, COPIED_W, r.h);
+            ui.c.text(
+                &format!("✓ {COPIED}"),
+                badge_r,
+                &TextStyle::new(AGE_SIZE).color(palette::GREEN.with_alpha(0.35 + 0.65 * k)).right(),
+            );
+            badge_r.x - 6.0
+        } else if over {
             if is_url {
                 copy_r.x - 4.0
             } else {
@@ -429,23 +477,19 @@ fn draw_notes(ui: &mut Ui, st: &mut AppState, body: Rect, row: Rect, after_tabs_
             r.right() - 8.0
         };
         let text_r = Rect::new(text_x, r.y, (right - text_x).max(0.0), r.h);
-        if copied_id == Some(id) {
-            ui.c.text(&COPIED, text_r, &TextStyle::new(TEXT_SIZE).color(palette::AURORA_CYAN));
-        } else {
-            let tc = if is_url { palette::AURORA_CYAN } else { palette::TEXT };
-            let one_line = item.text.replace(['\r', '\n'], " ");
-            ui.c.text(&one_line, text_r, &TextStyle::new(TEXT_SIZE).color(tc));
-        }
+        let tc = if is_url { palette::AURORA_CYAN } else { palette::TEXT };
+        let one_line = item.text.replace(['\r', '\n'], " ");
+        ui.c.text(&one_line, text_r, &TextStyle::new(TEXT_SIZE).color(tc));
 
         let mut action_hit = false;
-        if over {
+        if over && flash.is_none() {
             if is_url
                 && ui
                     .icon_button(wid_n("note.copy", id), copy_r, Icon::Copy, palette::TEXT_DIM, 10.0)
                     .clicked
             {
                 cmds.push(Command::Note(NoteCmd::Copy(item.text.clone())));
-                st.ui.clipboard.note_copied = Some((id, now + COPIED_S));
+                st.ui.clipboard.note_copied = Some((id, now));
                 action_hit = true;
             }
             if ui
@@ -461,13 +505,13 @@ fn draw_notes(ui: &mut Ui, st: &mut AppState, body: Rect, row: Rect, after_tabs_
                 cmds.push(Command::Note(NoteCmd::DragOut(item.text.clone())));
             }
         }
-        let on_btn = ui.hovered(pin_r) || ui.hovered(close_r) || (is_url && ui.hovered(copy_r));
+        let on_btn = ui.hovered(pin_r) || (flash.is_none() && (ui.hovered(close_r) || (is_url && ui.hovered(copy_r))));
         if row_resp.clicked && !action_hit && !on_btn {
             if is_url {
                 cmds.push(Command::Note(NoteCmd::OpenUrl(item.text.clone())));
             } else {
                 cmds.push(Command::Note(NoteCmd::Copy(item.text.clone())));
-                st.ui.clipboard.note_copied = Some((id, now + COPIED_S));
+                st.ui.clipboard.note_copied = Some((id, now));
             }
         }
     }

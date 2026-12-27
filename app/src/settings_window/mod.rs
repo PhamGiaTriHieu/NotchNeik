@@ -170,6 +170,7 @@ pub fn windows_dark(simulate: bool) -> bool {
 #[derive(Clone, Debug)]
 pub enum SettingsAction {
     CheckUpdate,
+    FetchReleaseNotes,
     InstallUpdate(notchneik_core::updater::ReleaseInfo),
     StartCaptureNow,
     SetHotkeyRecording(bool),
@@ -212,6 +213,9 @@ pub struct SettingsWindow {
     keyboard: bool,
     /// Trạng thái cập nhật từ GitHub hiện tại.
     update: notchneik_core::updater::UpdateStatus,
+    /// Danh sách ghi chú phát hành tải từ GitHub Releases và chỉ số phiên bản đang xem.
+    release_notes: notchneik_core::updater::ReleaseNotesState,
+    selected_release: usize,
     /// Hành động vừa được nhấn trong lần vẽ gần nhất.
     action: Option<SettingsAction>,
     /// Tiến trình tải mô hình OCR hiện tại.
@@ -271,6 +275,8 @@ impl SettingsWindow {
             focus_moved: false,
             keyboard: false,
             update: Default::default(),
+            release_notes: Default::default(),
+            selected_release: 0,
             action: None,
             ocr_download: None,
             capture_helper_state: crate::services::capture_helper::CaptureHelperState::Off,
@@ -618,6 +624,15 @@ impl SettingsWindow {
         self.update = status;
     }
 
+    pub fn set_release_notes(&mut self, notes: notchneik_core::updater::ReleaseNotesState) {
+        if let notchneik_core::updater::ReleaseNotesState::Loaded(ref list) = notes {
+            if self.selected_release >= list.len() {
+                self.selected_release = 0;
+            }
+        }
+        self.release_notes = notes;
+    }
+
     pub fn set_ocr_download(&mut self, progress: Option<crate::services::ocr::OcrDownloadProgress>) {
         self.ocr_download = progress;
     }
@@ -721,6 +736,8 @@ impl SettingsWindow {
                         &self.displays,
                         &self.devices,
                         &self.update,
+                        &self.release_notes,
+                        &mut self.selected_release,
                         &self.ocr_download,
                         self.capture_helper_state,
                         &mut self.recording_hotkey,
@@ -743,6 +760,14 @@ impl SettingsWindow {
                     let frac = (self.scroll / max_scroll).clamp(0.0, 1.0);
                     let thumb_y = TOP_BAR_H + 4.0 + frac * (track_h - thumb_h);
                     ui.c.fill_rrect(Rect::new(size.0 - 7.0, thumb_y, 4.0, thumb_h), 2.0, c.text2.with_alpha(0.28));
+                }
+                if section == Section::About
+                    && !self.simulate
+                    && self.action.is_none()
+                    && self.ctl.action.is_none()
+                    && matches!(self.release_notes, notchneik_core::updater::ReleaseNotesState::Idle)
+                {
+                    self.action = Some(SettingsAction::FetchReleaseNotes);
                 }
                 self.ctl.finish(&mut ui);
                 // Thanh trượt hiệu ứng kính đang kéo: ứng dụng hiển thị ngay (D133).
