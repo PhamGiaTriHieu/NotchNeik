@@ -856,18 +856,7 @@ fn week(ui: &mut Ui, st: &mut AppState, l: &PlannerLayout, body: Rect, today: Da
     next_x += sep_w;
 
     let end = today.add_days(6);
-    let range_text = if st.settings.lunar_planner {
-        format!(
-            "{:02}/{:02} – {:02}/{:02} ({})",
-            today.day,
-            today.month,
-            end.day,
-            end.month,
-            notchneik_core::t!("Lunar", "Âm lịch")
-        )
-    } else {
-        format!("{:02}/{:02} – {:02}/{:02}", today.day, today.month, end.day, end.month)
-    };
+    let range_text = format!("{:02}/{:02} – {:02}/{:02}", today.day, today.month, end.day, end.month);
     let range_style = TextStyle::new(13.0).weight(Weight::Semibold).color(palette::AURORA_CYAN);
     let rem_w = (title_r.right() - next_x).max(0.0);
     ui.c.text(&range_text, Rect::new(next_x, title_r.y, rem_w, title_r.h), &range_style);
