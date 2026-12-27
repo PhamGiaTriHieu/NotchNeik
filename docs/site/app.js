@@ -256,7 +256,8 @@
       feat_title: 'Mọi tiện ích hằng ngày, gói gọn ngay cạnh trên màn hình',
       feat_desc: 'Từ nghe nhạc, ghi chú, hẹn giờ tập trung cho đến chụp và quay màn hình — tất cả đều nằm ngay tầm tay mà không làm vướng không gian làm việc của bạn.',
 
-      pv1_l1: 'Trên đỉnh màn hình tĩnh lặng', pv1_l2: 'Ánh sáng cực quang khẽ chạm', pv1_trans: 'Aurora light gently touches the screen', pv1_l3: 'Từng giai điệu ngân vang dịu dàng', pv1_recog: 'Aurora Night — NotchNeik OST',
+      pv1_l1: 'Phố đã lên đèn từ bao giờ', pv1_l2: 'Gió khẽ lùa qua ô cửa nhỏ', pv1_trans: 'A gentle breeze slips through the pane', pv1_l3: 'Mình ngồi nghe mưa rơi thật khẽ', pv1_recog: 'Mưa Khuya — Hải Đăng',
+      sim_song_title: 'Mưa Khuya', sim_song_artist: 'Hải Đăng · Indie Chill',
       pv2_annot: 'Chú thích tiếng Việt', pv2_ocr: 'Đọc chữ', pv2_mosaic: 'Ô vuông', pv2_blur: 'Mờ mịn',
       pv3_closed: 'CN, 27 Thg 12 (19/11 ÂL) · 08:49', pv3_cond: 'Ít mây', pv3_date: '27 Thg 12', pv3_city: 'TP. Hồ Chí Minh',
       pv4_img: 'Ảnh · 1420×800', pv4_txt: 'Họp nhóm thiết kế lúc 15:00',
@@ -329,7 +330,7 @@
       footer_built: 'Thiết kế dành riêng cho người dùng Windows 10 & 11',
 
       // Simulator dynamic text
-      sim_shazam_listening: 'Đang nghe…', sim_shazam_found: 'Aurora Night — NotchNeik OST',
+      sim_shazam_listening: 'Đang nghe…', sim_shazam_found: 'Mưa Khuya — Hải Đăng',
       sim_w_weather: 'Thời tiết', sim_w_sys: 'Hệ thống', sim_w_pomo: 'Pomodoro', sim_w_water: 'Nước', sim_w_calendar: 'Lịch', sim_w_devices: 'Thiết bị',
       sim_w_lunar_val: '19/11 ÂL', sim_w_lunar_sub: 'Bính Ngọ · Đông Chí', sim_w_cond: 'Ít mây', sim_w_city: 'TP. Hồ Chí Minh', sim_w_date_cal: '27 Thg 12',
       pomo_focus: 'Tập trung', pomo_short: 'Nghỉ ngắn', pomo_of: 'trên',
@@ -365,7 +366,8 @@
       feat_title: 'Every daily utility, nestled neatly at the top edge',
       feat_desc: 'From listening to music, jotting notes, and focus timers to capturing and recording your screen — everything sits right within reach without cluttering your workspace.',
 
-      pv1_l1: 'On a quiet desktop edge', pv1_l2: 'Aurora light gently touches', pv1_trans: 'Ánh sáng cực quang khẽ chạm màn hình', pv1_l3: 'Every melody drifting soft and clear', pv1_recog: 'Aurora Night — NotchNeik OST',
+      pv1_l1: 'City lights are fading slow', pv1_l2: 'Raindrops tapping on the glass', pv1_trans: 'Từng giọt mưa khẽ gõ khung cửa', pv1_l3: 'We got nowhere left to go', pv1_recog: 'Midnight Rain — Velvet Echo',
+      sim_song_title: 'Midnight Rain', sim_song_artist: 'Velvet Echo · Single',
       pv2_annot: 'Vietnamese annotation', pv2_ocr: 'Read text', pv2_mosaic: 'Mosaic', pv2_blur: 'Blur',
       pv3_closed: 'Sun, 27 Dec (19/11 Lunar) · 08:49', pv3_cond: 'Partly Cloudy', pv3_date: '27 Dec', pv3_city: 'Ho Chi Minh City',
       pv4_img: 'Image · 1420×800', pv4_txt: 'Design sync meeting at 3:00 PM',
@@ -438,7 +440,7 @@
       footer_built: 'Crafted for Windows 10 & 11 users',
 
       // Simulator dynamic text
-      sim_shazam_listening: 'Listening…', sim_shazam_found: 'Aurora Night — NotchNeik OST',
+      sim_shazam_listening: 'Listening…', sim_shazam_found: 'Midnight Rain — Velvet Echo',
       sim_w_weather: 'Weather', sim_w_sys: 'System', sim_w_pomo: 'Pomodoro', sim_w_water: 'Water', sim_w_calendar: 'Calendar', sim_w_devices: 'Devices',
       sim_w_lunar_val: '19/11 Lunar', sim_w_lunar_sub: 'Year of Horse · Solstice', sim_w_cond: 'Partly Cloudy', sim_w_city: 'Ho Chi Minh City', sim_w_date_cal: '27 Dec',
       pomo_focus: 'Focus', pomo_short: 'Short break', pomo_of: 'of',
@@ -458,20 +460,20 @@
   const LRC_DURATION = 24.0;
   const LRC_LINES = {
     vi: [
-      { start: 0.0, end: 4.0, words: ['Trên', 'đỉnh', 'màn', 'hình', 'tĩnh', 'lặng'], trans: 'Above the quiet desktop edge' },
-      { start: 4.0, end: 8.0, words: ['Ánh', 'sáng', 'cực', 'quang', 'khẽ', 'chạm'], trans: 'Aurora light gently touches down' },
-      { start: 8.0, end: 12.0, words: ['Từng', 'giai', 'điệu', 'ngân', 'vang', 'dịu', 'dàng'], trans: 'Every melody drifting soft and clear' },
-      { start: 12.0, end: 16.0, words: ['Gói', 'trọn', 'tiện', 'ích', 'trong', 'tầm', 'tay'], trans: 'Everyday tools within easy reach' },
-      { start: 16.0, end: 20.0, words: ['Kính', 'lỏng', 'trong', 'suốt', 'đầy', 'tinh', 'tế'], trans: 'Liquid glass gleaming softly' },
-      { start: 20.0, end: 24.0, words: ['NotchNeik', 'đồng', 'hành', 'mỗi', 'ngày'], trans: 'NotchNeik beside you every day' }
+      { start: 0.0, end: 4.0, words: ['Phố', 'đã', 'lên', 'đèn', 'từ', 'bao', 'giờ'], trans: 'Streetlights came on before we knew' },
+      { start: 4.0, end: 8.0, words: ['Gió', 'khẽ', 'lùa', 'qua', 'ô', 'cửa', 'nhỏ'], trans: 'A gentle breeze slips through the pane' },
+      { start: 8.0, end: 12.0, words: ['Mình', 'ngồi', 'nghe', 'mưa', 'rơi', 'thật', 'khẽ'], trans: 'We sit and watch the quiet rain' },
+      { start: 12.0, end: 16.0, words: ['Chẳng', 'cần', 'đi', 'đâu', 'vội', 'đêm', 'nay'], trans: 'No need to rush anywhere tonight' },
+      { start: 16.0, end: 20.0, words: ['Cứ', 'để', 'giai', 'điệu', 'trôi', 'êm', 'ái'], trans: 'Just let the melody drift slow' },
+      { start: 20.0, end: 24.0, words: ['Gửi', 'hết', 'muộn', 'phiền', 'theo', 'gió', 'bay'], trans: 'And let the evening carry it away' }
     ],
     en: [
-      { start: 0.0, end: 4.0, words: ['Above', 'the', 'quiet', 'desktop', 'edge'], trans: 'Trên đỉnh màn hình tĩnh lặng' },
-      { start: 4.0, end: 8.0, words: ['Aurora', 'light', 'gently', 'touches', 'down'], trans: 'Ánh sáng cực quang khẽ chạm' },
-      { start: 8.0, end: 12.0, words: ['Every', 'melody', 'drifting', 'soft', 'and', 'clear'], trans: 'Từng giai điệu ngân vang dịu dàng' },
-      { start: 12.0, end: 16.0, words: ['Everyday', 'tools', 'within', 'easy', 'reach'], trans: 'Gói trọn tiện ích trong tầm tay' },
-      { start: 16.0, end: 20.0, words: ['Liquid', 'glass', 'gleaming', 'so', 'softly'], trans: 'Kính lỏng trong suốt đầy tinh tế' },
-      { start: 20.0, end: 24.0, words: ['NotchNeik', 'beside', 'you', 'every', 'day'], trans: 'NotchNeik đồng hành mỗi ngày' }
+      { start: 0.0, end: 4.0, words: ['City', 'lights', 'are', 'fading', 'slow'], trans: 'Ánh đèn phố đang dần phai nhẹ' },
+      { start: 4.0, end: 8.0, words: ['Raindrops', 'tapping', 'on', 'the', 'glass'], trans: 'Từng giọt mưa khẽ gõ khung cửa' },
+      { start: 8.0, end: 12.0, words: ['We', 'got', 'nowhere', 'left', 'to', 'go'], trans: 'Chẳng cần phải vội đi đâu cả' },
+      { start: 12.0, end: 16.0, words: ['Watch', 'the', 'quiet', 'midnight', 'pass'], trans: 'Ngồi ngắm đêm khuya lặng lẽ trôi' },
+      { start: 16.0, end: 20.0, words: ['Turn', 'the', 'volume', 'up', 'a', 'bit'], trans: 'Vặn thêm một chút giai điệu quen' },
+      { start: 20.0, end: 24.0, words: ['Let', 'this', 'song', 'stay', 'through', 'the', 'night'], trans: 'Để bản nhạc này ở lại đêm nay' }
     ]
   };
 
@@ -982,10 +984,10 @@
               <div class="pg-art${state.playing ? '' : ' paused'}"></div>
               <div class="pg-m-meta">
                 <div class="pg-m-title-row">
-                  <span class="pg-m-title">Aurora Night</span>
+                  <span class="pg-m-title">${t('sim_song_title')}</span>
                   <span class="eq-bars-5${state.playing ? '' : ' paused'}" style="color:#22D3EE"><i></i><i></i><i></i><i></i><i></i></span>
                 </div>
-                <div class="pg-m-artist">NotchNeik - Single</div>
+                <div class="pg-m-artist">${t('sim_song_artist')}</div>
               </div>
             </div>
             <div class="pg-prog-row">
