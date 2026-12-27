@@ -394,8 +394,6 @@ fn run_helper() -> i32 {
         }
         crate::pinfo!("capture_helper: connected to main pid={}", ep.pid);
         hotkey::set_suspended(false);
-        hotkey::set_delegated(false);
-        hotkey::reload(ep.hide_combo, ep.with_combo);
 
         let mut quit = false;
         let reader = BufReader::new(read_stream);
@@ -408,6 +406,7 @@ fn run_helper() -> i32 {
             };
             match cmd {
                 MainToHelper::Reload { hide_combo, with_combo } => {
+                    hotkey::set_delegated(false);
                     hotkey::reload(hide_combo, with_combo);
                 }
                 MainToHelper::Suspend { on } => {
@@ -525,6 +524,9 @@ impl CaptureHelperHost {
                 let Ok(mut writer) = stream.try_clone() else {
                     continue;
                 };
+                // Hủy đăng ký phím tắt cục bộ đồng bộ TRƯỚC khi lệnh cho helper đăng ký
+                // để tránh xung đột `RegisterHotKey` khiến cả hai bên đều mất phím tắt.
+                set_delegated(true);
                 let (hc, wc) = combos_t.lock().unwrap_or_else(|e| e.into_inner()).clone();
                 let susp = suspended_t.load(Ordering::Relaxed);
                 if write_json_line(
@@ -537,6 +539,7 @@ impl CaptureHelperHost {
                 .is_err()
                     || write_json_line(&mut writer, &MainToHelper::Suspend { on: susp }).is_err()
                 {
+                    set_delegated(false);
                     continue;
                 }
                 {
@@ -547,7 +550,6 @@ impl CaptureHelperHost {
                     *g = Some(writer);
                 }
                 crate::pinfo!("capture_helper: helper connected (pid={helper_pid}, elevated={elevated})");
-                set_delegated(true);
                 let state = if elevated {
                     CaptureHelperState::Connected
                 } else {

@@ -3,7 +3,8 @@
 use crate::events::{AppEvent, EventSink};
 use notchneik_core::capture::hotkey::{normalize_combo, parse_hotkey_combo, HotkeyStatus, ParsedHotkey};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU8, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Condvar, Mutex, OnceLock};
+use std::time::Duration;
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -48,13 +49,25 @@ static HIDE_STATE: AtomicU8 = AtomicU8::new(0);
 static WITH_STATE: AtomicU8 = AtomicU8::new(0);
 static PRTSC_HIDE_MASK: AtomicU32 = AtomicU32::new(0);
 static PRTSC_WITH_MASK: AtomicU32 = AtomicU32::new(0);
-static LAST_TRIGGER_MS: AtomicI64 = AtomicI64::new(0);
+static LAST_TRIGGER_MS: AtomicI64 = AtomicI64::new(-1000);
 static HOTKEY_TID: AtomicU32 = AtomicU32::new(0);
 
 static CURRENT_COMBOS: OnceLock<Mutex<(String, String)>> = OnceLock::new();
+static RELOAD_SYNC: OnceLock<(Mutex<u64>, Condvar)> = OnceLock::new();
 
 fn combos_store() -> &'static Mutex<(String, String)> {
     CURRENT_COMBOS.get_or_init(|| Mutex::new((String::new(), String::new())))
+}
+
+fn reload_sync() -> &'static (Mutex<u64>, Condvar) {
+    RELOAD_SYNC.get_or_init(|| (Mutex::new(0), Condvar::new()))
+}
+
+fn mark_reload_done() {
+    let (lock, cv) = reload_sync();
+    let mut gen = lock.lock().unwrap_or_else(|e| e.into_inner());
+    *gen = gen.wrapping_add(1);
+    cv.notify_all();
 }
 
 /// Khởi động luồng lắng nghe phím tắt toàn hệ thống (gọi 1 lần).
@@ -138,9 +151,34 @@ where
 }
 
 /// Ủy quyền việc đăng ký phím tắt cho tiến trình khác (vd tiến trình phụ quyền Admin).
+/// Chờ luồng phím tắt hoàn tất hủy/đăng ký lại (tối đa 500 ms) để tiến trình phụ không bị xung đột.
 pub fn set_delegated(delegated: bool) {
-    if DELEGATED.swap(delegated, Ordering::SeqCst) != delegated {
+    if DELEGATED.swap(delegated, Ordering::SeqCst) == delegated {
+        return;
+    }
+    let tid = HOTKEY_TID.load(Ordering::SeqCst);
+    if tid == 0 {
+        return;
+    }
+    let cur_tid = unsafe { GetCurrentThreadId() };
+    if cur_tid == tid {
         notify_reload();
+        return;
+    }
+    let (lock, cv) = reload_sync();
+    let before = *lock.lock().unwrap_or_else(|e| e.into_inner());
+    notify_reload();
+    let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+    let deadline = std::time::Instant::now() + Duration::from_millis(500);
+    while *guard == before {
+        let Some(rem) = deadline.checked_duration_since(std::time::Instant::now()) else {
+            break;
+        };
+        let (g, res) = cv.wait_timeout(guard, rem).unwrap_or_else(|e| e.into_inner());
+        guard = g;
+        if res.timed_out() {
+            break;
+        }
     }
 }
 
@@ -437,6 +475,7 @@ unsafe fn register_current<F: Fn(HotkeyEvent)>(hook: &mut HHOOK, handler: &F) {
     PRTSC_WITH_MASK.store(0, Ordering::SeqCst);
     if DELEGATED.load(Ordering::SeqCst) {
         sync_prtsc_hook(hook, false);
+        mark_reload_done();
         return;
     }
     HIDE_STATE.store(0, Ordering::Relaxed);
@@ -448,6 +487,7 @@ unsafe fn register_current<F: Fn(HotkeyEvent)>(hook: &mut HHOOK, handler: &F) {
         let _ = RegisterHotKey(None, HOTKEY_ID_REC_CTRL_PRTSC, MOD_CONTROL, u32::from(VK_SNAPSHOT.0));
         let _ = RegisterHotKey(None, HOTKEY_ID_REC_ALT_PRTSC, MOD_ALT, u32::from(VK_SNAPSHOT.0));
         let _ = RegisterHotKey(None, HOTKEY_ID_REC_SHIFT_PRTSC, MOD_SHIFT, u32::from(VK_SNAPSHOT.0));
+        mark_reload_done();
         return;
     }
 
@@ -475,7 +515,12 @@ unsafe fn register_current<F: Fn(HotkeyEvent)>(hook: &mut HHOOK, handler: &F) {
                         PRTSC_WITH_MASK.store(mask, Ordering::SeqCst);
                     }
                 }
-                if RegisterHotKey(None, id, mods, vk).is_ok() {
+                let mut reg_ok = RegisterHotKey(None, id, mods, vk).is_ok();
+                if !reg_ok && !is_prtsc {
+                    std::thread::sleep(Duration::from_millis(40));
+                    reg_ok = RegisterHotKey(None, id, mods, vk).is_ok();
+                }
+                if reg_ok {
                     slot_atomic.store(1, Ordering::Relaxed);
                     crate::pinfo!("hotkeys: registered {label} = {combo}");
                 } else if is_prtsc {
@@ -489,6 +534,7 @@ unsafe fn register_current<F: Fn(HotkeyEvent)>(hook: &mut HHOOK, handler: &F) {
         }
     }
     sync_prtsc_hook(hook, need_prtsc_hook);
+    mark_reload_done();
     handler(HotkeyEvent::Status {
         hide_state: HIDE_STATE.load(Ordering::Relaxed),
         with_state: WITH_STATE.load(Ordering::Relaxed),

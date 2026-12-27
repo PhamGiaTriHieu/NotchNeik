@@ -1278,7 +1278,10 @@ impl App {
         if self.capture_win.is_some() {
             return;
         }
-        if hide_notch {
+        if hide_notch && self.shown && !self.fullscreen {
+            if self.capture_restore_notch {
+                return;
+            }
             self.capture_restore_notch = true;
             self.clock.set_active(false);
             unsafe {

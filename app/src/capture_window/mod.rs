@@ -108,19 +108,13 @@ impl CaptureWindow {
             (screen.width as f32 * 0.5, screen.height as f32 * 0.5)
         };
         state.cursor_img = (cx, cy);
-        unsafe {
-            let _ = SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
-            let _ = ShowWindow(hwnd, SW_SHOW);
-            let _ = BringWindowToTop(hwnd);
-            let _ = SetForegroundWindow(hwnd);
-        }
         ocr::prewarm_async(&ocr_lang_setting);
         let s = (dpi / 96.0).max(0.5);
         let input = Input {
             mouse: Some(Point::new(cx / s, cy / s)),
             ..Default::default()
         };
-        let win = Self {
+        let mut win = Self {
             hwnd,
             gfx,
             input,
@@ -153,7 +147,14 @@ impl CaptureWindow {
             pending_action: None,
             ocr_seq: 1,
         };
-        win.invalidate();
+        // Vẽ khung hình đầu tiên trước khi hiện cửa sổ để không bị bỏ lỡ `WM_PAINT` đầu tiên.
+        win.paint();
+        unsafe {
+            let _ = SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+            let _ = ShowWindow(hwnd, SW_SHOW);
+            let _ = BringWindowToTop(hwnd);
+            let _ = SetForegroundWindow(hwnd);
+        }
         Ok(win)
     }
 
