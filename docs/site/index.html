@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NotchNeik — Thanh Notch sống động, siêu nhẹ và đa năng cho Windows 10/11</title>
+  <meta name="description" content="NotchNeik biến cạnh trên màn hình Windows 10/11 thành thanh Notch thông minh viết thuần bằng Rust trên nền đồ họa gốc Direct2D / DirectComposition. Lời bài hát karaoke, quay MP4, chụp ảnh OCR ngoại tuyến, kệ tệp LAN Drop và hơn thế nữa.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NotchNeik — Thanh Notch sống động cho Windows 10/11">
+  <meta property="og:description" content="Viết thuần bằng Rust, siêu nhẹ, 8 trang tiện ích + quay màn hình MP4 + OCR ngoại tuyến + 5 phong cách kính & 5 linh vật tương tác.">
+  <meta property="og:image" content="./assets/notchneik-brand-preview.png">
+  <meta name="theme-color" content="#0B1120">
+  <link rel="icon" type="image/svg+xml" href="./assets/notchneik-icon.svg">
+  <link rel="icon" type="image/png" sizes="256x256" href="./assets/notchneik-icon-256.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Ambient Aurora Background -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-blob blob-cyan"></div>
+    <div class="aurora-blob blob-violet"></div>
+    <div class="aurora-blob blob-indigo"></div>
+    <div class="aurora-grid"></div>
+  </div>
+
+  <!-- 1. Sticky Glass Navbar -->
+  <header class="navbar" id="top">
+    <div class="container nav-inner">
+      <a class="brand-link" href="#top" aria-label="NotchNeik">
+        <img src="./assets/notchneik-icon.svg" alt="NotchNeik" class="brand-icon" width="32" height="32">
+        <span class="brand-text">Notch<span class="brand-grad">Neik</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#simulator" data-i18n="nav_sim">Mô phỏng</a>
+        <a href="#features" data-i18n="nav_features">Tính năng</a>
+        <a href="#shortcuts" data-i18n="nav_shortcuts">Phím tắt</a>
+        <a href="#privacy" data-i18n="nav_privacy">Quyền riêng tư</a>
+        <a href="#download" data-i18n="nav_download">Tải xuống</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="lang-toggle" id="langToggle" aria-label="Chuyển ngôn ngữ / Switch language">
+          <span class="lang-opt active" data-lang="vi">VI</span>
+          <span class="lang-sep">/</span>
+          <span class="lang-opt" data-lang="en">EN</span>
+        </button>
+        <a class="btn-icon-link" href="https://github.com/toolbykien/NotchNeik" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+          </svg>
+        </a>
+        <a class="btn btn-primary btn-sm" href="#download" data-i18n="nav_cta">Tải miễn phí</a>
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"/>
+            <line x1="4" y1="12" x2="20" y2="12"/>
+            <line x1="4" y1="17" x2="20" y2="17"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="mobile-nav" id="mobileNav" hidden>
+      <a href="#simulator" data-i18n="nav_sim">Mô phỏng</a>
+      <a href="#features" data-i18n="nav_features">Tính năng</a>
+      <a href="#shortcuts" data-i18n="nav_shortcuts">Phím tắt</a>
+      <a href="#privacy" data-i18n="nav_privacy">Quyền riêng tư</a>
+      <a href="#download" data-i18n="nav_download">Tải xuống</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- 2. Hero Section & Interactive Notch Simulator -->
+    <section class="hero" id="simulator">
+      <div class="container">
+        <div class="hero-copy">
+          <div class="hero-badge">
+            <span class="pulse-dot"></span>
+            <span id="heroVersionBadge">v2.2.2</span>
+            <span class="badge-sep">·</span>
+            <span data-i18n="hero_badge_rest">Pure Rust · Windows 10/11 (x64 &amp; ARM64) · MIT License</span>
+          </div>
+
+          <h1 class="hero-title" data-i18n="hero_title">
+            Thanh Notch sống động, siêu nhẹ và đa năng cho Windows
+          </h1>
+
+          <p class="hero-subtitle" data-i18n="hero_subtitle">
+            Được viết thuần bằng Rust trên nền đồ họa gốc Direct2D, DirectComposition và DWM HostBackdrop — không Electron, không WebView. Hiển thị lời bài hát karaoke, quay MP4, OCR ngoại tuyến và hàng loạt tiện ích hằng ngày; tự ẩn hoàn toàn khi chơi game hay xem phim toàn màn hình.
+          </p>
+
+          <div class="hero-ctas">
+            <a class="btn btn-primary btn-lg" id="heroBtnX64" href="https://github.com/toolbykien/NotchNeik/releases/latest" target="_blank" rel="noopener noreferrer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M3 5.5L10.5 4.4V11.5H3V5.5ZM11.5 4.2L21 2.8V11.5H11.5V4.2ZM3 12.5H10.5V19.6L3 18.5V12.5ZM11.5 12.5H21V21.2L11.5 19.8V12.5Z"/>
+              </svg>
+              <span data-i18n="hero_cta_x64">Tải bản Windows x64</span>
+            </a>
+            <a class="btn btn-secondary btn-lg" id="heroBtnArm64" href="https://github.com/toolbykien/NotchNeik/releases/latest" target="_blank" rel="noopener noreferrer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="2"/>
+                <rect x="9" y="9" width="6" height="6"/>
+                <line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/>
+                <line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/>
+                <line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/>
+                <line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>
+              </svg>
+              <span data-i18n="hero_cta_arm64">Tải bản Windows ARM64</span>
+            </a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/toolbykien/NotchNeik" target="_blank" rel="noopener noreferrer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+              </svg>
+              <span data-i18n="hero_cta_github">Mã nguồn GitHub</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Interactive Windows 11 Desktop & Faithful Notch Simulator -->
+        <div class="playground-wrap">
+          <div class="sim-controls" role="toolbar" aria-label="Notch simulator controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label" data-i18n="ctrl_state">Trạng thái</span>
+              <div class="seg-ctrl" data-group="state">
+                <button type="button" class="seg-btn active" data-state="expanded" data-i18n="ctrl_expanded">Mở rộng</button>
+                <button type="button" class="seg-btn" data-state="closed" data-i18n="ctrl_closed">Thu gọn</button>
+                <button type="button" class="seg-btn" data-state="rest" data-i18n="ctrl_rest">Nghỉ · Linh vật</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <span class="ctrl-label" data-i18n="ctrl_shape">Hình dáng</span>
+              <div class="seg-ctrl" data-group="shape">
+                <button type="button" class="seg-btn active" data-shape="notch" data-i18n="ctrl_notch">Notch cổ điển</button>
+                <button type="button" class="seg-btn" data-shape="pill" data-i18n="ctrl_pill">Viên thuốc nổi</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <span class="ctrl-label" data-i18n="ctrl_look">Phong cách kính</span>
+              <div class="seg-ctrl" data-group="look">
+                <button type="button" class="seg-btn active" data-look="classic" data-i18n="look_classic">Cổ điển</button>
+                <button type="button" class="seg-btn" data-look="smoke" data-i18n="look_smoke">Khói</button>
+                <button type="button" class="seg-btn" data-look="frost" data-i18n="look_frost">Kính mờ</button>
+                <button type="button" class="seg-btn" data-look="liquid" data-i18n="look_liquid">Kính lỏng</button>
+                <button type="button" class="seg-btn" data-look="light" data-i18n="look_light">Sáng</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <span class="ctrl-label" data-i18n="ctrl_mascot">Linh vật</span>
+              <div class="seg-ctrl" data-group="mascot">
+                <button type="button" class="seg-btn" data-mascot="bolitas">Bolitas</button>
+                <button type="button" class="seg-btn active" data-mascot="neko">Neko</button>
+                <button type="button" class="seg-btn" data-mascot="pixel">Pixel</button>
+                <button type="button" class="seg-btn" data-mascot="kitsune">Kitsune</button>
+                <button type="button" class="seg-btn" data-mascot="mochi">Mochi</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <button type="button" class="seg-btn rec-sim-toggle" id="simRecToggle">
+                <span class="rec-dot-mini"></span>
+                <span data-i18n="ctrl_rec_toggle">Đang quay MP4</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="desktop-frame">
+            <!-- Mock Windows 11 Wallpaper -->
+            <div class="wallpaper" aria-hidden="true">
+              <div class="wp-orb wp-orb-1"></div>
+              <div class="wp-orb wp-orb-2"></div>
+              <div class="wp-orb wp-orb-3"></div>
+              <div class="wp-wave"></div>
+            </div>
+
+            <!-- Simulated Living Notch + Detached Dock (island.rs + header.rs) -->
+            <div class="notch-stage">
+              <div class="notch-assembly" id="notchAssembly">
+                <div class="notch-shell shape-notch look-classic is-expanded" id="notchShell">
+                  <!-- Concave side shoulders (island.rs: shoulder_for(radius)) -->
+                  <span class="notch-ear ear-left" aria-hidden="true"></span>
+                  <span class="notch-ear ear-right" aria-hidden="true"></span>
+
+                  <!-- MODE::REST (150x30 dp) — Mascot lives INSIDE the resting Notch (mascot.rs) -->
+                  <div class="notch-rest-view" id="notchRestView" role="button" tabindex="0" aria-label="Vuốt ve linh vật / Pet mascot">
+                    <div class="rest-mascot-face" id="restMascotFace"></div>
+                  </div>
+
+                  <!-- MODE::CLOSED (30 dp high) — activities.rs: draw_closed -->
+                  <div class="notch-closed-bar" id="notchClosedBar" role="button" tabindex="0" aria-label="Mở thanh Notch">
+                    <div class="nc-left-slot" id="ncLeftSlot"></div>
+                    <div class="nc-center-text" id="ncCenterText">08:49</div>
+                    <div class="nc-right-slot" id="ncRightSlot"></div>
+                  </div>
+
+                  <!-- MODE::OPEN (460x156 dp) / MODE::LYRICS (560x156 dp) -->
+                  <div class="notch-expanded-panel" id="notchExpandedPanel">
+                    <!-- Shared status header (header.rs: draw_status, TOP_Y=18) -->
+                    <div class="ne-status-bar" id="neStatusBar">
+                      <div class="ns-devices" id="nsDevices"></div>
+                      <div class="ns-pc-ring" id="nsPcRing"></div>
+                      <span class="ns-date" id="nsDate">27/12</span>
+                      <span class="ns-time" id="nsTime">08:49</span>
+                    </div>
+
+                    <!-- Dynamic Page Body (all 9 pages + Lyrics split mode) -->
+                    <div class="ne-body" id="notchPageBody"></div>
+
+                    <!-- Subtle bottom grab indicator inside notch (header.rs: 30x2.5) -->
+                    <div class="ne-dock-handle" aria-hidden="true"></div>
+                  </div>
+                </div>
+
+                <!-- DETACHED DOCK floating 7dp below the Notch (header.rs: draw_dock) -->
+                <div class="detached-dock-row" id="detachedDockRow">
+                  <!-- Left detached circular REC button (only visible & blinking red when recording) -->
+                  <button type="button" class="dock-circle dock-rec-btn" id="dockRecBtn" title="Quay màn hình / Screen recording" aria-label="Screen recording" hidden>
+                    <span class="dock-ico" data-icon="Video" data-size="13"></span>
+                  </button>
+
+                  <!-- Main dock pill: 8 PageKind::ALL tabs + vertical divider + Settings Gear -->
+                  <div class="dock-pill" id="dockPill" role="tablist" aria-label="NotchNeik pages">
+                    <!-- Populated from exact PageKind::ALL order in app.js -->
+                  </div>
+
+                  <!-- Right detached circular Pin button -->
+                  <button type="button" class="dock-circle dock-pin-btn" id="dockPinBtn" title="Ghim notch / Pin notch" aria-label="Pin notch">
+                    <span class="dock-ico" id="dockPinIcon" data-icon="Pin" data-size="13"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subtle Desktop Hint -->
+            <div class="desktop-hint" id="simHint" data-i18n="sim_hint">
+              Mô phỏng theo đúng kích thước tỷ lệ thực tế: Notch mở 460×156 dp (560×156 ở chế độ Lời bài hát), Notch đóng/nghỉ cao 30 dp và thanh dock nổi tách rời 7 dp phía dưới.
+            </div>
+
+            <!-- Mock Windows 11 Taskbar -->
+            <div class="mock-taskbar" aria-hidden="true">
+              <div class="tb-icons">
+                <span class="tb-win"><i></i><i></i><i></i><i></i></span>
+                <span class="tb-icon tb-search"></span>
+                <span class="tb-icon tb-exp"></span>
+                <span class="tb-icon tb-term"></span>
+                <span class="tb-icon tb-edge"></span>
+                <span class="tb-icon tb-nn active">
+                  <img src="./assets/notchneik-icon.svg" alt="" width="18" height="18">
+                </span>
+              </div>
+              <div class="tb-tray">
+                <span class="tb-clock" id="taskbarClock">08:49</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Technical Metrics Strip -->
+    <section class="metrics-strip">
+      <div class="container metrics-grid">
+        <div class="metric-card">
+          <div class="metric-value grad-text" data-i18n="metric1_val">100% Rust</div>
+          <div class="metric-label" data-i18n="metric1_lbl">Direct2D · DirectComposition · HLSL Shader</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value grad-text" data-i18n="metric2_val">8 Trang + MP4</div>
+          <div class="metric-label" data-i18n="metric2_lbl">Quay 30/60 FPS, WASAPI loopback &amp; micro</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value grad-text" data-i18n="metric3_val">OCR Ngoại tuyến</div>
+          <div class="metric-label" data-i18n="metric3_lbl">ONNX chạy nội bộ, hỗ trợ tiếng Việt</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value grad-text" data-i18n="metric4_val">0 Quyền Admin</div>
+          <div class="metric-label" data-i18n="metric4_lbl">Local-first, bảo vệ trình quản lý mật khẩu</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Bento Features Grid with Source-Accurate Previews -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="feat_eyebrow">TÍNH NĂNG NỔI BẬT</span>
+          <h2 class="section-title" data-i18n="feat_title">Mọi tiện ích hằng ngày, gói gọn ngay cạnh trên màn hình</h2>
+          <p class="section-desc" data-i18n="feat_desc">Mỗi hình xem trước dưới đây được dựng trực tiếp theo bố cục, biểu tượng SVG (`app/src/icons.rs`), màu sắc (`core/src/ui/geom.rs`) và hình học thực tế của mã nguồn.</p>
+        </div>
+
+        <div class="bento-grid">
+          <!-- Feature 1: Split Lyrics Mode (560x156) + Recognize Strip -->
+          <article class="bento-card">
+            <div class="bento-preview pv-lyrics-wrap">
+              <div class="pv-notch-split">
+                <div class="pv-split-top">
+                  <div class="pv-split-left">
+                    <div class="pv-split-hdr">
+                      <span class="pv-ring-sm"></span>
+                      <span class="pv-dim">27/12</span>
+                      <strong>08:49</strong>
+                      <span class="pv-ico-right" data-icon="Search" data-size="11"></span>
+                    </div>
+                    <div class="pv-music-row">
+                      <div class="pv-art-sq"></div>
+                      <div class="pv-m-info">
+                        <div class="pv-m-title">Aurora Night <span class="pv-mini-eq"><i></i><i></i><i></i><i></i><i></i></span></div>
+                        <div class="pv-m-sub">NotchNeik - Single</div>
+                      </div>
+                    </div>
+                    <div class="pv-prog-row">
+                      <span>1:24</span>
+                      <div class="pv-bar"><div class="pv-bar-fill" style="width:38%"></div></div>
+                      <span>-2:18</span>
+                    </div>
+                    <div class="pv-ctrl-row">
+                      <span class="pv-pill-sq pv-pill-cyan" data-icon="Lyrics" data-size="11"></span>
+                      <span class="pv-pill-sq" data-icon="Prev" data-size="11"></span>
+                      <span class="pv-pill-play" data-icon="Pause" data-size="11"></span>
+                      <span class="pv-pill-sq" data-icon="Next" data-size="11"></span>
+                      <span class="pv-pill-sq" data-icon="Open" data-size="11"></span>
+                    </div>
+                  </div>
+                  <div class="pv-split-div"></div>
+                  <div class="pv-split-right">
+                    <div class="pv-ly-line pv-ly-dim" data-i18n="pv1_l1">Trên đỉnh màn hình tĩnh lặng</div>
+                    <div class="pv-ly-line pv-ly-cur"><span class="pv-ly-lit" data-i18n="pv1_l2a">Ánh sáng cực quang</span> <span data-i18n="pv1_l2b">khẽ chạm</span></div>
+                    <div class="pv-ly-trans" data-i18n="pv1_trans">Aurora light gently touches the screen</div>
+                    <div class="pv-ly-line pv-ly-dim" data-i18n="pv1_l3">Từng nhịp Rust mượt mà</div>
+                  </div>
+                </div>
+                <div class="pv-recog-strip">
+                  <span class="pv-recog-dot"></span>
+                  <span class="pv-recog-txt" data-i18n="pv1_recog">Aurora Night — NotchNeik OST</span>
+                  <span class="pv-recog-acts">
+                    <span data-icon="Copy" data-size="10"></span>
+                    <span data-icon="Close" data-size="10"></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="bento-head-row">
+              <div class="bento-icon icon-cyan"><span data-icon="Music" data-size="22"></span></div>
+              <h3 data-i18n="f1_title">Nhạc, Video, Karaoke &amp; Nhận diện Shazam</h3>
+            </div>
+            <p data-i18n="f1_desc">Điều khiển Spotify, YouTube, trình duyệt và mọi trình phát hỗ trợ Windows Media (SMTC). Mở rộng lên 560 dp chia 2 cột lời bài hát khớp từng từ kiểu karaoke (LRCLIB / NetEase), bản dịch song ngữ, căn intro MV YouTube qua SponsorBlock, bù độ trễ ±5 giây và nhận diện bài hát qua Shazam.</p>
+            <div class="bento-tags">
+              <span>560×156 Split Lyrics</span>
+              <span>Karaoke Word-Sync</span>
+              <span>SponsorBlock</span>
+              <span data-i18n="f1_tag_shazam">Shazam (không cần API key)</span>
+            </div>
+          </article>
+
+          <!-- Feature 2: Capture Overlay + toolbar.rs (2-row dock + MP4 + OCR pills) -->
+          <article class="bento-card">
+            <div class="bento-preview pv-capture-wrap">
+              <div class="pv-cap-scene">
+                <!-- Selection box with Vietnamese annotation & Mosaic blur -->
+                <div class="pv-cap-sel">
+                  <div class="pv-cap-annot" data-i18n="pv2_annot">Chú thích tiếng Việt</div>
+                  <div class="pv-cap-mosaic" aria-label="Mosaic blur preview"></div>
+                  <span class="pv-cap-dim">420 × 180</span>
+                </div>
+
+                <!-- Top-right floating [MP4] + [Đọc chữ] pills (toolbar.rs: 1 & 1b) -->
+                <div class="pv-cap-top-pills">
+                  <span class="pv-cap-mp4"><span class="ico-red" data-icon="Video" data-size="11"></span> MP4</span>
+                  <span class="pv-cap-ocr"><span class="ico-cyan" data-icon="ScanText" data-size="11"></span> <span data-i18n="pv2_ocr">Đọc chữ</span></span>
+                </div>
+
+                <!-- Bottom-right 2-row dark glass toolbar (toolbar.rs: BAR_W=448) -->
+                <div class="pv-cap-tb">
+                  <div class="pv-tb-row1">
+                    <span class="pv-tb-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                    <span class="pv-tb-btn" data-icon="Cursor" data-size="11"></span>
+                    <span class="pv-tb-sep"></span>
+                    <span class="pv-tb-btn active" data-icon="Square" data-size="11"></span>
+                    <span class="pv-tb-btn" data-icon="Circle" data-size="11"></span>
+                    <span class="pv-tb-btn" data-icon="ArrowUpRight" data-size="11"></span>
+                    <span class="pv-tb-btn" data-icon="Slash" data-size="11"></span>
+                    <span class="pv-tb-sep"></span>
+                    <span class="pv-tb-btn" data-icon="Pen" data-size="11"></span>
+                    <span class="pv-tb-btn" data-icon="Highlighter" data-size="11"></span>
+                    <span class="pv-tb-sep"></span>
+                    <span class="pv-tb-btn" data-icon="Type" data-size="11"></span>
+                    <span class="pv-tb-btn" data-icon="Bubble" data-size="11"></span>
+                    <span class="pv-tb-btn" data-icon="Hash" data-size="11"></span>
+                    <span class="pv-tb-btn" data-icon="Blur" data-size="11"></span>
+                    <span class="pv-tb-sep"></span>
+                    <span class="pv-tb-btn" data-icon="Undo" data-size="11"></span>
+                    <span class="pv-tb-btn" data-icon="Redo" data-size="11"></span>
+                    <span class="pv-tb-btn" data-icon="Trash" data-size="11"></span>
+                  </div>
+                  <div class="pv-tb-tray">
+                    <div class="pv-tb-colors">
+                      <i style="background:#ef4444" class="active"></i>
+                      <i style="background:#f97316"></i>
+                      <i style="background:#facc15"></i>
+                      <i style="background:#22c55e"></i>
+                      <i style="background:#0ea5e9"></i>
+                      <i style="background:#a855f7"></i>
+                      <i style="background:#ffffff"></i>
+                      <i style="background:#111827"></i>
+                    </div>
+                    <span class="pv-tb-sep"></span>
+                    <div class="pv-tb-sizes"><span>S</span><span class="active">M</span><span>L</span><span>XL</span></div>
+                    <span class="pv-tb-sep"></span>
+                    <div class="pv-tb-blur">
+                      <span class="active" data-i18n="pv2_mosaic">Ô vuông</span>
+                      <span data-i18n="pv2_blur">Mờ mịn</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="bento-head-row">
+              <div class="bento-icon icon-violet"><span data-icon="Video" data-size="22"></span></div>
+              <h3 data-i18n="f2_title">Quay màn hình MP4, Chụp ảnh &amp; OCR ngoại tuyến</h3>
+            </div>
+            <p data-i18n="f2_desc">Quay video MP4 không giới hạn thời lượng ở 30 / 60 FPS kèm âm thanh hệ thống và micro; khung đỏ chỉ báo tự ẩn khỏi video và tự đưa tệp lên Kệ tệp. Thanh công cụ chụp kính tối 2 tầng đầy đủ công cụ vẽ, chèn chữ tiếng Việt (BeVietnamPro), làm mờ Ô vuông / Mờ mịn, kính lúp và OCR ONNX hoàn toàn ngoại tuyến.</p>
+            <div class="bento-tags">
+              <span>MP4 30/60 FPS</span>
+              <span>WASAPI Audio</span>
+              <span>OCR ONNX Offline</span>
+              <span data-i18n="f2_tag_vn">Chú thích tiếng Việt</span>
+            </div>
+          </article>
+
+          <!-- Feature 3: Dashboard 2-col Carousel & Vietnamese Lunar Calendar -->
+          <article class="bento-card">
+            <div class="bento-preview pv-dash-wrap">
+              <div class="pv-closed-lunar">
+                <span class="pv-ring-sm"></span>
+                <span data-i18n="pv3_closed">CN, 27 Thg 12 (19/11 ÂL) · 08:49</span>
+              </div>
+              <div class="pv-dash-pair">
+                <div class="pv-dash-card">
+                  <div class="pv-dc-hdr">
+                    <span class="ico-sky" data-icon="Cloud" data-size="11"></span>
+                    <span data-i18n="sim_w_weather">Thời tiết</span>
+                    <span class="pv-dc-chev">&lt; &gt;</span>
+                  </div>
+                  <div class="pv-dc-wx">
+                    <strong>28°</strong>
+                    <div>
+                      <div class="pv-wx-cond" data-i18n="pv3_cond">Ít mây</div>
+                      <div class="pv-dim">H:32°  L:24°</div>
+                    </div>
+                  </div>
+                  <div class="pv-dim" style="font-size:0.64rem">TP. Hồ Chí Minh</div>
+                  <div class="pv-dc-dots"><i class="on" style="background:#38BDF8"></i><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
+                <div class="pv-dash-card">
+                  <div class="pv-dc-hdr">
+                    <span class="ico-violet" data-icon="Calendar" data-size="11"></span>
+                    <span data-i18n="sim_w_calendar">Lịch</span>
+                    <span class="pv-dc-chev">&lt; &gt;</span>
+                  </div>
+                  <div class="pv-dc-cal">
+                    <strong data-i18n="pv3_date">27 Thg 12</strong>
+                    <div class="pv-lunar-pill" data-i18n="sim_w_lunar_val">19/11 ÂL</div>
+                    <div class="pv-dim" style="font-size:0.63rem" data-i18n="sim_w_lunar_sub">Bính Ngọ · Đông Chí</div>
+                  </div>
+                  <div class="pv-dc-dots"><i></i><i></i><i></i><i></i><i class="on" style="background:#A855F7"></i><i></i></div>
+                </div>
+              </div>
+            </div>
+            <div class="bento-head-row">
+              <div class="bento-icon icon-sky"><span data-icon="Grid" data-size="22"></span></div>
+              <h3 data-i18n="f3_title">Tổng quan 6 Widget &amp; Lịch Âm Việt Nam</h3>
+            </div>
+            <p data-i18n="f3_desc">Lưới 2 cột Carousel xoay vòng độc lập Thời tiết, Hệ thống (CPU/RAM/GPU/Mạng), Pomodoro, Uống nước, Lịch &amp; Thiết bị. Lịch Âm có 3 công tắc bật/tắt riêng cho Lịch biểu, Tổng quan và cạnh ngày ở Notch đóng.</p>
+            <div class="bento-tags">
+              <span data-i18n="f3_tag_lunar">Lịch Âm VN</span>
+              <span>Open-Meteo</span>
+              <span>6 Mini-Widgets</span>
+            </div>
+          </article>
+
+          <!-- Feature 4: Clipboard + Notes & Shelf LAN Drop QR -->
+          <article class="bento-card">
+            <div class="bento-preview pv-clip-shelf-wrap">
+              <div class="pv-mini-notch">
+                <div class="pv-seg-tabs">
+                  <span class="on-blue" data-i18n="clip_tab_hist">Nhớ tạm</span>
+                  <span data-i18n="clip_tab_notes">Ghi chú</span>
+                </div>
+                <div class="pv-clip-row">
+                  <span class="ico-blue" data-icon="PinFill" data-size="10"></span>
+                  <span class="pv-thumb-img"></span>
+                  <span data-i18n="pv4_img">Ảnh · 1420×800</span>
+                  <span class="pv-dim pv-ml-auto">2m</span>
+                </div>
+                <div class="pv-clip-row">
+                  <span class="pv-dim" data-icon="Pin" data-size="10"></span>
+                  <span>cargo build --release</span>
+                  <span class="pv-dim pv-ml-auto">14m</span>
+                </div>
+              </div>
+              <div class="pv-mini-notch pv-lan-box">
+                <div class="pv-lan-top">
+                  <span class="ico-cyan" style="font-weight:700">LAN Drop</span>
+                  <span class="pv-lan-stop" data-i18n="sim_shelf_stop">Dừng</span>
+                </div>
+                <div class="pv-lan-body">
+                  <div class="pv-qr-white" id="bentoQrSlot"></div>
+                  <div class="pv-lan-info">
+                    <div data-i18n="sim_shelf_qr_cap">Quét bằng điện thoại</div>
+                    <div class="pv-lan-url">192.168.1.24:54321</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="bento-head-row">
+              <div class="bento-icon icon-indigo"><span data-icon="Clipboard" data-size="22"></span></div>
+              <h3 data-i18n="f4_title">Bộ nhớ tạm, Ghi chú nhanh &amp; Kệ tệp LAN Drop</h3>
+            </div>
+            <p data-i18n="f4_desc">Lưu lịch sử sao chép cả văn bản lẫn ảnh xem trước, kéo thả OLE thẳng sang ứng dụng khác. Chuyển nhanh sang tab Ghi chú ghim/đường dẫn. Kệ tệp giữ tạm tệp an toàn (gỡ không xóa tệp gốc) kèm LAN Drop chia sẻ qua Wi-Fi bằng mã QR.</p>
+            <div class="bento-tags">
+              <span>OLE Drag &amp; Drop</span>
+              <span>QR LAN Drop</span>
+              <span data-i18n="f4_tag_notes">Ghi chú ghim</span>
+            </div>
+          </article>
+
+          <!-- Feature 5: Exact System HUDs (220x36) & System Peek (310x60) -->
+          <article class="bento-card">
+            <div class="bento-preview pv-hud-wrap">
+              <div class="pv-hud-stack">
+                <div class="pv-hud-pill">
+                  <span class="pv-hud-ico" data-icon="Volume" data-size="13"></span>
+                  <div class="pv-hud-track"><div class="pv-hud-fill-vol" style="width:72%"></div></div>
+                  <strong>72</strong>
+                </div>
+                <div class="pv-hud-pill">
+                  <span class="pv-hud-ico" data-icon="Sun" data-size="13"></span>
+                  <div class="pv-hud-track"><div class="pv-hud-fill-bri" style="width:85%"></div></div>
+                  <strong>85</strong>
+                </div>
+                <div class="pv-hud-pill pv-hud-center">
+                  <span class="pv-caps-badge" data-icon="CapsLock" data-size="11"></span>
+                  <strong data-i18n="pv5_caps">Đã bật Caps Lock</strong>
+                </div>
+              </div>
+              <div class="pv-peek-card">
+                <div class="pv-peek-badge"><span data-icon="Headphones" data-size="15"></span></div>
+                <div class="pv-peek-txt">
+                  <strong>WH-1000XM5</strong>
+                  <span data-i18n="pv5_connected">Đã kết nối</span>
+                </div>
+                <div class="pv-peek-bat">
+                  <span class="pv-ring-lg"></span>
+                  <strong>85%</strong>
+                </div>
+              </div>
+            </div>
+            <div class="bento-head-row">
+              <div class="bento-icon icon-orchid"><span data-icon="Bell" data-size="22"></span></div>
+              <h3 data-i18n="f5_title">Năng suất, Thiết bị Bluetooth &amp; HUD Windows</h3>
+            </div>
+            <p data-i18n="f5_desc">Pomodoro theo chu kỳ, nhắc uống nước kèm biểu đồ 24 giờ, Lịch biểu tháng/7 ngày kéo đổi ngày &amp; lặp lại. Theo dõi pin tai nghe, chuột Bluetooth, tay cầm Xbox và gom gọn HUD sạc, âm lượng, độ sáng, Caps Lock, bộ gõ &amp; thông báo Windows.</p>
+            <div class="bento-tags">
+              <span>HUD 220×36 dp</span>
+              <span>Peek 310×60 dp</span>
+              <span>Bluetooth Battery</span>
+            </div>
+          </article>
+
+          <!-- Feature 6: All 5 Real Mascots (mascot.rs, 150x30) + Settings Sidebar -->
+          <article class="bento-card">
+            <div class="bento-preview pv-mascots-wrap">
+              <div class="pv-mascot-strip" id="bentoMascotStrip"></div>
+              <div class="pv-settings-mini">
+                <div class="pv-st-search"><span data-icon="Search" data-size="10"></span> <span data-i18n="pv6_search">Tìm cài đặt… (Ctrl+F)</span></div>
+                <div class="pv-st-items">
+                  <span><span data-icon="Gear" data-size="10"></span> <span data-i18n="pv6_s1">Chung</span></span>
+                  <span class="on"><span data-icon="Palette" data-size="10"></span> <span data-i18n="pv6_s2">Giao diện</span></span>
+                  <span><span data-icon="Face" data-size="10"></span> <span data-i18n="pv6_s3">Linh vật</span></span>
+                  <span><span data-icon="Camera" data-size="10"></span> <span data-i18n="pv6_s4">Quay/Chụp</span></span>
+                </div>
+              </div>
+            </div>
+            <div class="bento-head-row">
+              <div class="bento-icon icon-cyan"><span data-icon="Palette" data-size="22"></span></div>
+              <h3 data-i18n="f6_title">Giao diện Kính lỏng &amp; 5 Linh vật tương tác</h3>
+            </div>
+            <p data-i18n="f6_desc">Chọn kiểu Notch cổ điển hoặc Viên thuốc nổi; 5 phong cách nền (Cổ điển, Khói không blur, Kính mờ, Kính lỏng, Sáng). Khi nghỉ (150×30 dp), khuôn mặt Bolitas, Neko, Pixel, Kitsune hoặc Mochi sống ngay bên trong Notch; nhấp vào để vuốt ve.</p>
+            <div class="bento-tags">
+              <span>5 Glass Styles</span>
+              <span>5 Resting Mascots</span>
+              <span>Ctrl+F Settings</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Shortcuts & Quick Actions -->
+    <section class="section section-alt" id="shortcuts">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="sc_eyebrow">THAO TÁC &amp; PHÍM TẮT</span>
+          <h2 class="section-title" data-i18n="sc_title">Làm chủ mọi tiện ích chỉ trong một giây</h2>
+          <p class="section-desc" data-i18n="sc_desc">Tất cả thao tác chuột và phím tắt đều được thiết kế trực quan, có thể tùy chỉnh lại trong cửa sổ Cài đặt.</p>
+        </div>
+
+        <div class="shortcuts-grid">
+          <div class="sc-item">
+            <div class="sc-keys"><kbd data-i18n="sc1_k">Rê chuột / Nhấp</kbd></div>
+            <div class="sc-desc" data-i18n="sc1_v">Mở thanh điều khiển từ Notch đóng.</div>
+          </div>
+          <div class="sc-item">
+            <div class="sc-keys"><kbd data-i18n="sc2_k">Rê cạnh dưới Notch mở</kbd></div>
+            <div class="sc-desc" data-i18n="sc2_v">Hiện thanh dock nổi tách rời (8 tab, Cài đặt, Ghim &amp; nút Quay).</div>
+          </div>
+          <div class="sc-item">
+            <div class="sc-keys"><kbd data-i18n="sc3_k">Nhấp đơn / Nhấp đúp</kbd></div>
+            <div class="sc-desc" data-i18n="sc3_v">Đóng Notch hoặc ghim/bỏ ghim giữ Notch luôn mở tại khoảng trống.</div>
+          </div>
+          <div class="sc-item">
+            <div class="sc-keys"><kbd class="kbd-rec">●</kbd> <kbd data-i18n="sc4_k">Nút tròn đỏ nhấp nháy</kbd></div>
+            <div class="sc-desc" data-i18n="sc4_v">Điều khiển dừng/lưu video MP4 trong khi vẫn dùng được các tab khác.</div>
+          </div>
+          <div class="sc-item">
+            <div class="sc-keys"><kbd data-i18n="sc5_k">Chuột phải lên Notch</kbd></div>
+            <div class="sc-desc" data-i18n="sc5_v">Bật/tắt chế độ tối giản hoặc chuyển sang tab tiếp theo (tùy chọn).</div>
+          </div>
+          <div class="sc-item">
+            <div class="sc-keys"><kbd>Alt</kbd> + <kbd data-i18n="sc6_k">Kéo chuột trái</kbd></div>
+            <div class="sc-desc" data-i18n="sc6_v">Di chuyển tự do vị trí Notch ở bất kỳ đâu trên màn hình.</div>
+          </div>
+          <div class="sc-item">
+            <div class="sc-keys"><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>A</kbd></div>
+            <div class="sc-desc" data-i18n="sc7_v">Chụp màn hình (ẩn Notch) — phím tắt mặc định.</div>
+          </div>
+          <div class="sc-item">
+            <div class="sc-keys"><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd></div>
+            <div class="sc-desc" data-i18n="sc8_v">Chụp màn hình (kèm Notch) — phím tắt mặc định.</div>
+          </div>
+          <div class="sc-item">
+            <div class="sc-keys"><kbd>Ctrl</kbd> + <kbd>F</kbd></div>
+            <div class="sc-desc" data-i18n="sc9_v">Tìm kiếm nhanh tùy chọn trong cửa sổ Cài đặt.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Architecture & Transparent Privacy -->
+    <section class="section" id="privacy">
+      <div class="container">
+        <div class="two-col-grid">
+          <div class="panel-card">
+            <span class="eyebrow" data-i18n="arch_eyebrow">KIẾN TRÚC MÃ NGUỒN</span>
+            <h2 class="panel-title" data-i18n="arch_title">Hai tầng tách bạch, biên dịch tối ưu bằng Rust</h2>
+            <p class="panel-desc" data-i18n="arch_desc">Toàn bộ logic nghiệp vụ, parser lời nhạc, lịch Âm, mã QR và hệ thống theme được đóng gói độc lập OS; tầng ứng dụng chỉ lo tương tác Win32 và đồ họa GPU gốc với cấu hình phát hành <code>opt-level = 3</code> &amp; <code>lto = "fat"</code>.</p>
+
+            <div class="arch-tree" role="region" aria-label="Workspace architecture">
+              <div class="arch-node">
+                <div class="arch-name"><code>core/</code> <span class="arch-tag">notchneik-core</span></div>
+                <div class="arch-info" data-i18n="arch_core">Độc lập hệ điều hành: capture/raster, thiết bị, media/SMTC/LRC/Shazam, năng suất &amp; Lịch Âm, cài đặt, i18n (en/vi), hình học, kính, linh vật &amp; QR.</div>
+              </div>
+              <div class="arch-node">
+                <div class="arch-name"><code>app/</code> <span class="arch-tag">notchneik</span></div>
+                <div class="arch-info" data-i18n="arch_app">Windows native: Direct2D / DirectComposition + shader <code>glass.hlsl</code>, DWM HostBackdrop, kéo-thả OLE, WASAPI recorder, OCR ONNX, UIA notifications &amp; 8 trang Notch.</div>
+              </div>
+              <div class="arch-node">
+                <div class="arch-name"><code>assets/brand/</code> &amp; <code>tools/</code></div>
+                <div class="arch-info" data-i18n="arch_assets">Bộ nhận diện thương hiệu vector SVG/PNG và kịch bản đóng gói phát hành tự động cho x64 &amp; ARM64 qua GitHub Actions.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <span class="eyebrow" data-i18n="priv_eyebrow">QUYỀN RIÊNG TƯ</span>
+            <h2 class="panel-title" data-i18n="priv_title">Hoạt động cục bộ mặc định, minh bạch mọi kết nối</h2>
+            <ul class="priv-list">
+              <li>
+                <span class="priv-check" aria-hidden="true">✓</span>
+                <div>
+                  <strong data-i18n="p1_t">Lưu trữ cục bộ trên máy:</strong>
+                  <span data-i18n="p1_d">công việc, uống nước, kệ tệp, ghi chú và cài đặt chỉ lưu tại <code>%APPDATA%\NotchNeik</code> (cache &amp; log tại <code>%LOCALAPPDATA%\NotchNeik</code>).</span>
+                </div>
+              </li>
+              <li>
+                <span class="priv-check" aria-hidden="true">✓</span>
+                <div>
+                  <strong data-i18n="p2_t">Không cần quyền Administrator:</strong>
+                  <span data-i18n="p2_d">không ghi lại nội dung bạn gõ, không thu thập dữ liệu đo lường hành vi.</span>
+                </div>
+              </li>
+              <li>
+                <span class="priv-check" aria-hidden="true">✓</span>
+                <div>
+                  <strong data-i18n="p3_t">Bảo vệ mật khẩu tự động:</strong>
+                  <span data-i18n="p3_d">tôn trọng cờ riêng tư (<code>ExcludeClipboardContentFromMonitorProcessing</code>, <code>Clipboard Viewer Ignore</code>, <code>CanIncludeInClipboardHistory = 0</code>) từ trình quản lý mật khẩu.</span>
+                </div>
+              </li>
+              <li>
+                <span class="priv-check" aria-hidden="true">✓</span>
+                <div>
+                  <strong data-i18n="p4_t">Mạng tùy chọn &amp; rõ ràng:</strong>
+                  <span data-i18n="p4_d">lời nhạc (LRCLIB, tùy chọn NetEase mặc định tắt, tiền tố SHA-256 4 ký tự gửi SponsorBlock); nhận diện bài hát chỉ gửi chữ ký âm thanh 6 giây tới Shazam khi bạn bấm; thời tiết (ipwho.is / Open-Meteo) mỗi 30 phút khi bật; cập nhật từ GitHub Releases.</span>
+                </div>
+              </li>
+              <li>
+                <span class="priv-check" aria-hidden="true">✓</span>
+                <div>
+                  <strong data-i18n="p5_t">OCR ngoại tuyến &amp; LAN Drop an toàn:</strong>
+                  <span data-i18n="p5_d">nhận dạng chữ chạy trực tiếp trên máy (chỉ tải gói ngôn ngữ khi bạn chọn). Máy chủ LAN Drop chỉ mở trong Wi-Fi nội bộ khi bạn bật và tắt ngay lập tức.</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Download & Build from Source -->
+    <section class="section section-alt" id="download">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="dl_eyebrow">CÀI ĐẶT &amp; CẬP NHẬT</span>
+          <h2 class="section-title" data-i18n="dl_title">Giải nén và chạy ngay trên Windows 10/11</h2>
+          <p class="section-desc" data-i18n="dl_desc">Tải bản dựng sẵn kèm mã kiểm tra SHA-256 từ GitHub Releases, hoặc kiểm tra cập nhật trực tiếp trong <strong>Cài đặt → Giới thiệu</strong>.</p>
+        </div>
+
+        <div class="dl-grid">
+          <div class="dl-card dl-card-featured">
+            <div class="dl-card-top">
+              <span class="dl-arch">x64 · Intel / AMD</span>
+              <span class="dl-badge" id="dlBadgeX64" data-i18n="dl_recommended">Khuyên dùng</span>
+            </div>
+            <h3 data-i18n="dl_x64_title">Windows 10/11 (64-bit)</h3>
+            <p class="dl-file"><code id="dlFileX64">notchneik-2.2.2-x64.zip</code></p>
+            <p class="dl-note" data-i18n="dl_x64_note">Phù hợp với hầu hết PC và laptop Windows Intel / AMD hiện đại. Giải nén và chạy trực tiếp, không cần bộ cài đặt rườm rà.</p>
+            <a class="btn btn-primary btn-block" id="dlBtnX64" href="https://github.com/toolbykien/NotchNeik/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="dl_btn_x64">Tải gói x64 từ Releases</a>
+          </div>
+
+          <div class="dl-card">
+            <div class="dl-card-top">
+              <span class="dl-arch">ARM64 · Snapdragon / ARM</span>
+              <span class="dl-badge dl-badge-muted" id="dlBadgeArm64">Native</span>
+            </div>
+            <h3 data-i18n="dl_arm_title">Windows 10/11 (ARM64)</h3>
+            <p class="dl-file"><code id="dlFileArm64">notchneik-2.2.2-arm64.zip</code></p>
+            <p class="dl-note" data-i18n="dl_arm_note">Biên dịch gốc cho máy tính Windows ARM64 (Copilot+ PC, Surface Pro ARM, Snapdragon X) với hiệu năng tối đa và tiết kiệm pin.</p>
+            <a class="btn btn-secondary btn-block" id="dlBtnArm64" href="https://github.com/toolbykien/NotchNeik/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="dl_btn_arm64">Tải gói ARM64 từ Releases</a>
+          </div>
+        </div>
+
+        <div class="build-box">
+          <div class="build-head">
+            <div>
+              <h3 data-i18n="build_title">Biên dịch từ mã nguồn (Rust 2021)</h3>
+              <p data-i18n="build_desc">Yêu cầu Windows 10/11 và toolchain Rust (<code>rustup.rs</code>). Tệp thực thi sau khi biên dịch nằm tại <code>target\release\notchneik.exe</code>.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm copy-btn" id="copyBuildBtn">
+              <span data-icon="Copy" data-size="14"></span>
+              <span id="copyBuildLabel" data-i18n="copy_btn">Sao chép</span>
+            </button>
+          </div>
+          <pre class="code-block"><code id="buildCommands">git clone https://github.com/toolbykien/NotchNeik.git
+cd NotchNeik
+cargo fmt --check
+cargo clippy --workspace -- -D warnings
+cargo test --workspace --locked
+cargo build -p notchneik --release --locked</code></pre>
+        </div>
+
+        <p class="dl-meta-line">
+          <span data-i18n="dl_checksum_note">Mỗi bản phát hành đều đi kèm tệp</span>
+          <a href="https://github.com/toolbykien/NotchNeik/releases/latest" target="_blank" rel="noopener noreferrer"><code>SHA256SUMS.txt</code></a>
+          <span data-i18n="dl_checksum_tail">để bạn đối chiếu toàn vẹn tệp tải xuống.</span>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 8. Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="./assets/notchneik-wordmark-dark.svg" alt="NotchNeik" class="footer-wordmark" width="190" height="45">
+        <p data-i18n="footer_desc">Thanh Notch sống động, siêu nhẹ và đa năng cho Windows 10/11. Phát hành mã nguồn mở theo giấy phép MIT.</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/toolbykien/NotchNeik" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/toolbykien/NotchNeik/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/toolbykien/NotchNeik/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        <a href="https://github.com/toolbykien/NotchNeik/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© 2026 NotchNeik · toolbykien</span>
+      <span data-i18n="footer_built">Xây dựng thuần bằng Rust · Direct2D · DirectComposition</span>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

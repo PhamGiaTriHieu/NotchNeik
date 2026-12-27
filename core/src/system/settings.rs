@@ -736,7 +736,7 @@ pub struct Settings {
     #[serde(deserialize_with = "or_bool::<_, true>")]
     pub lyrics_sponsorblock: bool,
     /// Dùng NetEase Cloud Music làm nguồn dự phòng (hỗ trợ CJK, tlyric & YRC).
-    #[serde(deserialize_with = "or_bool::<_, false>")]
+    #[serde(deserialize_with = "or_bool::<_, true>")]
     pub lyrics_netease: bool,
     /// Hiển thị bản dịch song ngữ ngay dưới dòng lời chính nếu có.
     #[serde(deserialize_with = "or_bool::<_, true>")]
@@ -858,7 +858,7 @@ impl Default for Settings {
             mascot_always: false,
             lyrics_online: true,
             lyrics_sponsorblock: true,
-            lyrics_netease: false,
+            lyrics_netease: true,
             lyrics_translation: true,
             equalizer: true,
             video_thumb: true,

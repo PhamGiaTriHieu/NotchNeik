@@ -23,6 +23,7 @@ const USER_AGENT: &str = concat!(
 );
 const MAX_ASSET_BYTES: u64 = 128 * 1024 * 1024;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(80);
 /// Mã thoát của curl khi máy chủ không hỗ trợ hoặc từ chối range request (`-C -`).
 const CURL_RANGE_ERROR: i32 = 33;
@@ -259,19 +260,255 @@ pub fn download_and_install(sink: EventSink, info: ReleaseInfo) {
     });
 }
 
+/// Trả về đường dẫn tuyệt đối tới `powershell.exe` tích hợp trong `System32` (dự phòng về `PATH`).
+fn system_powershell() -> PathBuf {
+    let root = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+    let path = PathBuf::from(root)
+        .join("System32")
+        .join("WindowsPowerShell")
+        .join("v1.0")
+        .join("powershell.exe");
+    if path.is_file() {
+        path
+    } else {
+        PathBuf::from("powershell.exe")
+    }
+}
+
 fn ps_quote(s: &str) -> String {
     s.replace('\'', "''")
 }
 
+/// Ghi script `.ps1` theo UTF-8 có BOM để Windows PowerShell 5.1 đọc đúng đường dẫn Unicode/tiếng Việt.
+fn write_ps1_utf8_bom(path: &Path, content: &str) -> std::io::Result<()> {
+    let mut buf = Vec::with_capacity(3 + content.len());
+    buf.extend_from_slice(&[0xEF, 0xBB, 0xBF]);
+    buf.extend_from_slice(content.as_bytes());
+    fs::write(path, buf)
+}
+
 fn find_exe(dir: &Path) -> Option<PathBuf> {
     let entries = fs::read_dir(dir).ok()?;
+    let mut subdirs = Vec::new();
     for entry in entries.flatten() {
         let p = entry.path();
         if p.is_file() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
             return Some(p);
         }
+        if p.is_dir() {
+            subdirs.push(p);
+        }
+    }
+    for sub in subdirs {
+        let Ok(children) = fs::read_dir(sub) else { continue };
+        for entry in children.flatten() {
+            let p = entry.path();
+            if p.is_file() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
+                return Some(p);
+            }
+        }
     }
     None
+}
+
+/// Dọn các tệp sao lưu tạm `<exe>.old*` còn sót lại sau khi cập nhật thành công.
+pub fn cleanup_old_exe() {
+    let Ok(exe) = std::env::current_exe() else { return };
+    let (Some(dir), Some(name)) = (exe.parent(), exe.file_name().and_then(|n| n.to_str())) else {
+        return;
+    };
+    cleanup_old_exe_in(dir, name);
+}
+
+fn cleanup_old_exe_in(dir: &Path, exe_name: &str) {
+    let prefix = format!("{exe_name}.old").to_ascii_lowercase();
+    let Ok(entries) = fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let p = entry.path();
+        if !p.is_file() {
+            continue;
+        }
+        let Some(fname) = p.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        if fname.to_ascii_lowercase().starts_with(&prefix) {
+            let _ = fs::remove_file(p);
+        }
+    }
+}
+
+fn build_apply_scripts(
+    pid: u32,
+    src: &Path,
+    dst: &Path,
+    update_dir: &Path,
+    log_path: &Path,
+    elevated_script: &Path,
+    ps_exe: &Path,
+) -> (String, String) {
+    let src_q = ps_quote(&src.to_string_lossy());
+    let dst_q = ps_quote(&dst.to_string_lossy());
+    let dir_q = ps_quote(&update_dir.to_string_lossy());
+    let log_q = ps_quote(&log_path.to_string_lossy());
+    let elev_q = ps_quote(&elevated_script.to_string_lossy());
+    let ps_q = ps_quote(&ps_exe.to_string_lossy());
+
+    let helpers = r#"function Write-UpdateLog {
+    param([string]$Message)
+    try {
+        $dir = Split-Path -Parent $logPath
+        if ($dir -and -not (Test-Path -LiteralPath $dir)) {
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        }
+        $ts = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
+        Add-Content -LiteralPath $logPath -Value "$ts $Message" -Encoding UTF8 -ErrorAction SilentlyContinue
+    } catch {}
+}
+
+function Replace-File {
+    param([string]$Source, [string]$Dest)
+    try {
+        Copy-Item -LiteralPath $Source -Destination $Dest -Force -ErrorAction Stop
+        return 'ok'
+    } catch {
+        $ex = $_.Exception
+        if ($ex -is [System.UnauthorizedAccessException] -or ($ex.InnerException -is [System.UnauthorizedAccessException])) {
+            Write-UpdateLog "copy denied: $($ex.Message)"
+            return 'denied'
+        }
+        Write-UpdateLog "copy failed: $($ex.Message); trying rename-swap"
+    }
+    $backup = "$Dest.old.$PID"
+    try {
+        if (Test-Path -LiteralPath $backup) {
+            Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue
+        }
+        Move-Item -LiteralPath $Dest -Destination $backup -Force -ErrorAction Stop
+        try {
+            Copy-Item -LiteralPath $Source -Destination $Dest -Force -ErrorAction Stop
+        } catch {
+            $copyErr = $_.Exception.Message
+            Write-UpdateLog "swap copy failed: $copyErr; rolling back"
+            Move-Item -LiteralPath $backup -Destination $Dest -Force -ErrorAction SilentlyContinue
+            return 'retry'
+        }
+        Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue
+        return 'ok'
+    } catch {
+        $ex = $_.Exception
+        if ($ex -is [System.UnauthorizedAccessException] -or ($ex.InnerException -is [System.UnauthorizedAccessException])) {
+            Write-UpdateLog "swap denied: $($ex.Message)"
+            return 'denied'
+        }
+        Write-UpdateLog "swap failed: $($ex.Message)"
+        return 'retry'
+    }
+}"#;
+
+    let main_script = format!(
+        "$targetPid = {pid}\n\
+         $src = '{src_q}'\n\
+         $dst = '{dst_q}'\n\
+         $updateDir = '{dir_q}'\n\
+         $logPath = '{log_q}'\n\
+         $elevatedScript = '{elev_q}'\n\
+         $psExe = '{ps_q}'\n\
+         {helpers}\n\
+         Write-UpdateLog \"apply start pid=$targetPid src=$src dst=$dst\"\n\
+         $deadline = (Get-Date).AddSeconds(20)\n\
+         while ((Get-Date) -lt $deadline) {{\n\
+             if (-not (Get-Process -Id $targetPid -ErrorAction SilentlyContinue)) {{ break }}\n\
+             Start-Sleep -Milliseconds 200\n\
+         }}\n\
+         $copied = $false\n\
+         for ($i = 0; $i -lt 10; $i++) {{\n\
+             $res = Replace-File -Source $src -Dest $dst\n\
+             if ($res -eq 'ok') {{\n\
+                 $copied = $true\n\
+                 Write-UpdateLog \"replaced without elevation (attempt $($i + 1))\"\n\
+                 break\n\
+             }}\n\
+             if ($res -eq 'denied') {{\n\
+                 break\n\
+             }}\n\
+             Start-Sleep -Milliseconds 250\n\
+         }}\n\
+         if (-not $copied) {{\n\
+             Write-UpdateLog 'invoking elevated helper script'\n\
+             try {{\n\
+                 $p = Start-Process -FilePath $psExe -Verb RunAs -WindowStyle Hidden -PassThru -Wait -ArgumentList @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $elevatedScript)\n\
+                 if ($p -and $p.ExitCode -eq 0) {{\n\
+                     $copied = $true\n\
+                     Write-UpdateLog 'elevated replace succeeded'\n\
+                 }} else {{\n\
+                     $code = if ($p) {{ $p.ExitCode }} else {{ 'none' }}\n\
+                     Write-UpdateLog \"elevated replace failed (exit=$code)\"\n\
+                 }}\n\
+             }} catch {{\n\
+                 Write-UpdateLog \"elevated launch cancelled or failed: $($_.Exception.Message)\"\n\
+             }}\n\
+         }}\n\
+         Write-UpdateLog \"apply result copied=$copied; relaunching $dst\"\n\
+         $workDir = Split-Path -Parent $dst\n\
+         if (Test-Path -LiteralPath $dst) {{\n\
+             try {{\n\
+                 if ($workDir) {{\n\
+                     Start-Process -FilePath $dst -WorkingDirectory $workDir | Out-Null\n\
+                 }} else {{\n\
+                     Start-Process -FilePath $dst | Out-Null\n\
+                 }}\n\
+             }} catch {{\n\
+                 Write-UpdateLog \"relaunch failed: $($_.Exception.Message)\"\n\
+             }}\n\
+         }}\n\
+         Remove-Item -LiteralPath $updateDir -Recurse -Force -ErrorAction SilentlyContinue\n"
+    );
+
+    let elevated_script_body = format!(
+        "$src = '{src_q}'\n\
+         $dst = '{dst_q}'\n\
+         $logPath = '{log_q}'\n\
+         {helpers}\n\
+         Write-UpdateLog \"elevated start src=$src dst=$dst\"\n\
+         $stoppedHelper = $false\n\
+         try {{\n\
+             $procs = Get-CimInstance Win32_Process -Filter \"CommandLine LIKE '%--capture-helper%'\" -ErrorAction SilentlyContinue\n\
+             foreach ($proc in $procs) {{\n\
+                 if ($proc.ExecutablePath -and ($proc.ExecutablePath -ieq $dst)) {{\n\
+                     Write-UpdateLog \"stopping capture helper pid=$($proc.ProcessId)\"\n\
+                     Stop-Process -Id $proc.ProcessId -Force -ErrorAction SilentlyContinue\n\
+                     $stoppedHelper = $true\n\
+                 }}\n\
+             }}\n\
+             if ($stoppedHelper) {{\n\
+                 Start-Sleep -Milliseconds 400\n\
+             }}\n\
+         }} catch {{\n\
+             Write-UpdateLog \"stop capture helper failed: $($_.Exception.Message)\"\n\
+         }}\n\
+         $copied = $false\n\
+         for ($i = 0; $i -lt 15; $i++) {{\n\
+             $res = Replace-File -Source $src -Dest $dst\n\
+             if ($res -eq 'ok') {{\n\
+                 $copied = $true\n\
+                 Write-UpdateLog \"elevated replace ok (attempt $($i + 1))\"\n\
+                 break\n\
+             }}\n\
+             Start-Sleep -Milliseconds 250\n\
+         }}\n\
+         if ($copied -and $stoppedHelper) {{\n\
+             try {{\n\
+                 $schtasks = Join-Path $env:SystemRoot 'System32\\schtasks.exe'\n\
+                 & $schtasks /Run /TN NotchNeikCaptureHelper | Out-Null\n\
+                 Write-UpdateLog 'restarted NotchNeikCaptureHelper task'\n\
+             }} catch {{\n\
+                 Write-UpdateLog \"restart NotchNeikCaptureHelper failed: $($_.Exception.Message)\"\n\
+             }}\n\
+         }}\n\
+         if ($copied) {{ exit 0 }} else {{ exit 1 }}\n"
+    );
+
+    (main_script, elevated_script_body)
 }
 
 fn cleanup_stale_parts(update_dir: &Path, keep_name: &str) {
@@ -468,56 +705,38 @@ fn install_from_url(url: &str, version: &str, expected_size: Option<u64>, sink: 
     let _ = fs::remove_dir_all(&stage_dir);
     fs::create_dir_all(&stage_dir).map_err(|e| format!("create dir: {e}"))?;
 
+    let ps_exe = system_powershell();
     let expand_cmd = format!(
         "Expand-Archive -LiteralPath '{}' -DestinationPath '{}' -Force",
         ps_quote(&zip_path.to_string_lossy()),
         ps_quote(&stage_dir.to_string_lossy())
     );
-    let out = Command::new("powershell.exe")
+    let out = Command::new(&ps_exe)
         .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &expand_cmd])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map_err(|e| format!("extract: {e}"))?;
     if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr);
+        let msg = err.trim();
+        if !msg.is_empty() {
+            crate::pwarn!("update: extract failed ({msg})");
+        }
         return Err("extract failed".to_string());
     }
 
     let new_exe = find_exe(&stage_dir).ok_or_else(|| "no executable in archive".to_string())?;
     let current_exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
     let script_path = update_dir.join("apply_update.ps1");
+    let elevated_path = update_dir.join("apply_update_elevated.ps1");
+    let log_path = crate::paths::cache_dir().join("update.log");
     let pid = std::process::id();
 
-    let script = format!(
-        "$targetPid = {pid}\n\
-         $src = '{src}'\n\
-         $dst = '{dst}'\n\
-         $updateDir = '{dir}'\n\
-         $deadline = (Get-Date).AddSeconds(15)\n\
-         while ((Get-Date) -lt $deadline) {{\n\
-             if (-not (Get-Process -Id $targetPid -ErrorAction SilentlyContinue)) {{ break }}\n\
-             Start-Sleep -Milliseconds 200\n\
-         }}\n\
-         $copied = $false\n\
-         for ($i = 0; $i -lt 15; $i++) {{\n\
-             try {{\n\
-                 Copy-Item -LiteralPath $src -Destination $dst -Force -ErrorAction Stop\n\
-                 $copied = $true\n\
-                 break\n\
-             }} catch {{\n\
-                 Start-Sleep -Milliseconds 250\n\
-             }}\n\
-         }}\n\
-         if ($copied) {{\n\
-             Start-Process -FilePath $dst\n\
-         }}\n\
-         Remove-Item -LiteralPath $updateDir -Recurse -Force -ErrorAction SilentlyContinue\n",
-        src = ps_quote(&new_exe.to_string_lossy()),
-        dst = ps_quote(&current_exe.to_string_lossy()),
-        dir = ps_quote(&update_dir.to_string_lossy()),
-    );
-    fs::write(&script_path, script).map_err(|e| format!("write script: {e}"))?;
+    let (main_script, elevated_script) = build_apply_scripts(pid, &new_exe, &current_exe, &update_dir, &log_path, &elevated_path, &ps_exe);
+    write_ps1_utf8_bom(&script_path, &main_script).map_err(|e| format!("write script: {e}"))?;
+    write_ps1_utf8_bom(&elevated_path, &elevated_script).map_err(|e| format!("write elevated script: {e}"))?;
 
-    Command::new("powershell.exe")
+    Command::new(&ps_exe)
         .args([
             "-NoProfile",
             "-NonInteractive",
@@ -528,7 +747,10 @@ fn install_from_url(url: &str, version: &str, expected_size: Option<u64>, sink: 
             "-File",
         ])
         .arg(&script_path)
-        .creation_flags(CREATE_NO_WINDOW)
+        .creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .spawn()
         .map_err(|e| format!("spawn updater: {e}"))?;
 
@@ -538,6 +760,13 @@ fn install_from_url(url: &str, version: &str, expected_size: Option<u64>, sink: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("notchneik-updater-{tag}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
 
     #[test]
     fn split_curl_status_parses_body_and_trailing_code() {
@@ -550,5 +779,92 @@ mod tests {
         assert_eq!(split_curl_status(b"200"), Some((200, String::new())));
         assert_eq!(split_curl_status(b"broken"), None);
         assert_eq!(split_curl_status(b"body\n20"), None);
+    }
+
+    #[test]
+    fn find_exe_checks_root_then_immediate_subdir() {
+        let root = temp_dir("find-exe");
+        let sub = root.join("nested");
+        fs::create_dir_all(&sub).unwrap();
+        let nested_exe = sub.join("NotchNeik-2.2.3.exe");
+        fs::write(&nested_exe, b"exe").unwrap();
+        assert_eq!(find_exe(&root), Some(nested_exe));
+
+        let root_exe = root.join("NotchNeik.exe");
+        fs::write(&root_exe, b"exe").unwrap();
+        assert_eq!(find_exe(&root), Some(root_exe));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn cleanup_old_exe_removes_only_matching_backups() {
+        let dir = temp_dir("cleanup-old");
+        let current = dir.join("NotchNeik.exe");
+        let old1 = dir.join("NotchNeik.exe.old");
+        let old2 = dir.join("notchneik.exe.old.1234");
+        let keep = dir.join("OtherApp.exe.old");
+        for p in [&current, &old1, &old2, &keep] {
+            fs::write(p, b"x").unwrap();
+        }
+        cleanup_old_exe_in(&dir, "NotchNeik.exe");
+        assert!(current.exists());
+        assert!(!old1.exists());
+        assert!(!old2.exists());
+        assert!(keep.exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn write_ps1_utf8_bom_prepends_bom_and_preserves_unicode() {
+        let dir = temp_dir("ps1-bom");
+        let p = dir.join("test.ps1");
+        let body = "$p = 'C:\\Người dùng\\NotchNeik.exe'";
+        write_ps1_utf8_bom(&p, body).unwrap();
+        let bytes = fs::read(&p).unwrap();
+        assert!(bytes.starts_with(&[0xEF, 0xBB, 0xBF]));
+        assert_eq!(std::str::from_utf8(&bytes[3..]).unwrap(), body);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn build_apply_scripts_handles_quotes_unicode_elevation_and_helper() {
+        let src = Path::new(r"C:\Người dùng\O'Brien\stage\NotchNeik-2.2.3.exe");
+        let dst = Path::new(r"C:\NotchNeik-2.2.2.exe");
+        let dir = Path::new(r"C:\Users\Test\AppData\Local\NotchNeik\update");
+        let log = Path::new(r"C:\Users\Test\AppData\Local\NotchNeik\update.log");
+        let elev = Path::new(r"C:\Users\Test\AppData\Local\NotchNeik\update\apply_update_elevated.ps1");
+        let ps = Path::new(r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe");
+
+        let (main, elevated) = build_apply_scripts(4321, src, dst, dir, log, elev, ps);
+        assert!(main.contains("O''Brien"));
+        assert!(main.contains("Replace-File"));
+        assert!(main.contains("-Verb RunAs"));
+        assert!(main.contains("Start-Process -FilePath $dst"));
+        assert!(main.contains("NotchNeik\\update.log"));
+
+        assert!(elevated.contains("Replace-File"));
+        assert!(elevated.contains("--capture-helper"));
+        assert!(elevated.contains("schtasks.exe"));
+        assert!(elevated.contains("NotchNeikCaptureHelper"));
+        assert!(elevated.contains("if ($copied) { exit 0 } else { exit 1 }"));
+
+        // Kiểm tra cú pháp bằng parser của Windows PowerShell 5.1.
+        let parse_dir = temp_dir("ps-parse");
+        let main_path = parse_dir.join("main.ps1");
+        let elev_path = parse_dir.join("elev.ps1");
+        write_ps1_utf8_bom(&main_path, &main).unwrap();
+        write_ps1_utf8_bom(&elev_path, &elevated).unwrap();
+        let check_cmd = format!(
+            "$e=$null; foreach($f in @('{}','{}')){{ $t=$null; [System.Management.Automation.Language.Parser]::ParseFile($f,[ref]$t,[ref]$e) | Out-Null; if($e -and $e.Count -gt 0){{ Write-Error ($e | Out-String); exit 1 }} }}",
+            ps_quote(&main_path.to_string_lossy()),
+            ps_quote(&elev_path.to_string_lossy()),
+        );
+        let out = Command::new(system_powershell())
+            .args(["-NoProfile", "-NonInteractive", "-Command", &check_cmd])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .unwrap();
+        let _ = fs::remove_dir_all(&parse_dir);
+        assert!(out.status.success(), "ps parse failed: {}", String::from_utf8_lossy(&out.stderr));
     }
 }

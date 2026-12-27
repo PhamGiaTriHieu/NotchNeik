@@ -144,7 +144,7 @@ impl Default for Shared {
             cv: Condvar::new(),
             offline: AtomicBool::new(false),
             sponsorblock: AtomicBool::new(true),
-            netease: AtomicBool::new(false),
+            netease: AtomicBool::new(true),
             reset_backoff: AtomicBool::new(false),
         }
     }

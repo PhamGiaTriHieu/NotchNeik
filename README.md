@@ -12,6 +12,7 @@
 
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20(x64%20%C2%B7%20ARM64)-0078D4?style=flat-square&logo=windows">
+  <a href="https://github.com/toolbykien/NotchNeik/releases/latest"><img alt="Download Latest Release" src="https://img.shields.io/badge/download-Latest%20Release-10B981?style=flat-square&logo=github"></a>
   <img alt="Language" src="https://img.shields.io/badge/built%20with-Rust-CE422B?style=flat-square&logo=rust">
   <img alt="Version" src="https://img.shields.io/badge/version-v2.2.1-22D3EE?style=flat-square">
   <img alt="i18n" src="https://img.shields.io/badge/i18n-Ti%E1%BA%BFng%20Vi%E1%BB%87t%20%C2%B7%20English-818CF8?style=flat-square">

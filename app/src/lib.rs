@@ -47,6 +47,7 @@ pub fn entry() -> i32 {
     // Trước khi khởi tạo log: các thư mục của Notchi hoặc StaBar được đổi thành NotchNeik (D115).
     let moved = paths::migrate_from_legacy();
     plog::init(paths::log_path());
+    services::updater::cleanup_old_exe();
     for m in &moved {
         pinfo!("rename: {m}");
     }
