@@ -49,7 +49,7 @@ impl App {
         if tick.is_some() {
             self.tick_hover_in_frame();
         }
-        let shelf_visible = self.expanded && !self.planner_open && self.st.page == PageKind::Shelf;
+        let shelf_visible = self.expanded && !self.overlay_open() && self.st.page == PageKind::Shelf;
         if shelf_visible && !self.shelf_visible {
             self.refresh_shelf();
         }
@@ -78,7 +78,7 @@ impl App {
             let prev_body = self.island.body_rect_at(self.cx);
             let prev_tgt = self.island.target();
             let prev_lay = match self.mode {
-                Mode::Open(_) | Mode::Lyrics | Mode::Planner => {
+                Mode::Open(_) | Mode::Lyrics | Mode::Planner | Mode::Weather => {
                     Rect::new(prev_body.center().x - prev_tgt.w / 2.0, prev_body.y, prev_tgt.w, prev_tgt.h)
                 }
                 _ => prev_body,
@@ -167,7 +167,7 @@ impl App {
         // viền đang chuyển động, để phần đầu và thân không bị trượt theo mép:
         // viền sẽ mở rộng ra để để lộ chúng.
         let lay = match mode {
-            Mode::Open(_) | Mode::Lyrics | Mode::Planner => {
+            Mode::Open(_) | Mode::Lyrics | Mode::Planner | Mode::Weather => {
                 let tgt = self.island.target();
                 Rect::new(body.center().x - tgt.w / 2.0, body.y, tgt.w, tgt.h)
             }
@@ -279,11 +279,12 @@ impl App {
                 SetTimer(self.hwnd, TIMER_GLASS_FLIP, ms, None);
             }
         }
+        let overlay = self.overlay_open();
         let mut drawn = false;
         let (repaint, anim, focus, ui_live, live_fps) = match self.gfx.begin(dirty) {
             Ok(mut canvas) => {
                 hits.clear();
-                if self.expanded && !self.planner_open && !canvas.on_gpu() {
+                if self.expanded && !overlay && !canvas.on_gpu() {
                     // Chỉ giữ bắt chuột cho vùng cầu nối xuống thanh tab nổi khi thanh
                     // này đang hiện; mọi lề trống bên ngoài notch xuyên chuột hoàn toàn.
                     if let Some(dock_r) = self.st.ui.header.dock_hit {
@@ -383,7 +384,7 @@ impl App {
                     canvas.pop_shape_mask();
                     canvas.unclip();
                 }
-                if self.expanded && !self.planner_open && matches!(mode, Mode::Open(_) | Mode::Lyrics) && body.h >= 100.0 {
+                if self.expanded && !overlay && matches!(mode, Mode::Open(_) | Mode::Lyrics) && body.h >= 100.0 {
                     let mut dock_ui = Ui::new(&mut canvas, &mut self.input, &mut hits, now);
                     pages::header::draw_dock(&mut dock_ui, &mut self.st, body);
                     out.0 |= dock_ui.repaint_requested();
@@ -484,7 +485,7 @@ impl App {
         self.run_commands();
         if self.blur_on_release && !self.input.down {
             self.blur_on_release = false;
-            if !self.planner_open {
+            if !self.overlay_open() {
                 self.blur_text();
             }
         }
@@ -513,7 +514,7 @@ impl App {
             // GPU chỉ quay lại khi người dùng mở hoặc trỏ vào; HUD, thông báo hay
             // linh vật trên notch đóng sẽ vẽ bằng renderer đang hoạt động (O11):
             // khởi tạo lại GPU tốn 60-120 ms và ~30 MB.
-            if gpu_wanted_for_motion(self.expanded, self.hovering, self.planner_open) {
+            if gpu_wanted_for_motion(self.expanded, self.hovering, self.overlay_open()) {
                 self.gfx.wake();
             }
             if self.gpu_idle_armed {
@@ -530,7 +531,7 @@ impl App {
         }
         // Khi bảng kế hoạch đã đóng và viền đã đứng yên, cửa sổ trở lại kích
         // thước bình thường ở khung hình tiếp theo (D62).
-        if self.big_surface && !keep_big_surface(self.planner_open, self.island.settled()) {
+        if self.big_surface && !keep_big_surface(self.overlay_open(), self.island.settled()) {
             self.big_surface = false;
             self.request_frame();
         }
@@ -1000,6 +1001,9 @@ impl App {
         if on {
             if self.planner_open {
                 self.close_planner(false);
+            }
+            if self.weather_open {
+                self.close_weather(false);
             }
             if self.text_focus {
                 self.blur_text();

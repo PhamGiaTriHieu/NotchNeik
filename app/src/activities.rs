@@ -30,6 +30,7 @@ pub fn content_key(m: &Mode) -> u32 {
         Mode::Peek(_) => 30,
         Mode::Hud(_) => 40,
         Mode::Planner => 50,
+        Mode::Weather => 51,
     }
 }
 

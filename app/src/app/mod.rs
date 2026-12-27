@@ -491,6 +491,8 @@ pub struct App {
     expanded: bool,
     /// Bảng kế hoạch đang mở (`Mode::Planner`).
     planner_open: bool,
+    /// Trang xem thời tiết chi tiết đang mở (`Mode::Weather`).
+    weather_open: bool,
     /// Cửa sổ giữ kích thước bảng kế hoạch: từ lúc mở cho đến khi đường viền
     /// đứng yên sau khi đóng (D62).
     big_surface: bool,
@@ -712,6 +714,7 @@ impl App {
             hover: HoverFsm::new(),
             expanded: false,
             planner_open: false,
+            weather_open: false,
             big_surface: false,
             text_focus: false,
             ime_caret: None,

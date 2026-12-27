@@ -173,20 +173,29 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
 }
 
 fn draw_weather(ui: &mut Ui, st: &mut AppState, r: Rect, slot: usize) {
+    // Đăng ký vùng nhấp của cả thẻ trước, nút Làm mới đăng ký sau để nút nằm trên cùng.
+    let card_resp = ui.interact(wid_n("dash.wx.open", slot as u64), r, CursorKind::Hand);
+    let refresh_r = if st.weather.is_some() {
+        Rect::new(r.right() - 18.0, r.y + 35.0, 18.0, 18.0)
+    } else {
+        Rect::new(r.right() - 18.0, r.bottom() - 20.0, 18.0, 18.0)
+    };
+    let refresh_clicked = ui
+        .icon_button(
+            wid_n("dash.wx.refresh", slot as u64),
+            refresh_r,
+            Icon::Reset,
+            palette::TEXT_DIM,
+            11.0,
+        )
+        .clicked;
+
     let Some(w) = st.weather.as_ref() else {
         ui.c.text(&LOADING, r, &TextStyle::new(11.5).color(palette::TEXT_DIM).center());
-        let refresh_r = Rect::new(r.right() - 18.0, r.bottom() - 20.0, 18.0, 18.0);
-        if ui
-            .icon_button(
-                wid_n("dash.wx.refresh", slot as u64),
-                refresh_r,
-                Icon::Reset,
-                palette::TEXT_DIM,
-                11.0,
-            )
-            .clicked
-        {
+        if refresh_clicked {
             st.cmds.push(Command::RefreshWeather);
+        } else if card_resp.clicked {
+            st.cmds.push(Command::OpenWeather);
         }
         return;
     };
@@ -219,18 +228,10 @@ fn draw_weather(ui: &mut Ui, st: &mut AppState, r: Rect, slot: usize) {
         Rect::new(r.x, r.y + 38.0, r.w - 22.0, 14.0),
         &TextStyle::new(10.5).color(palette::TEXT_DIM),
     );
-    let refresh_r = Rect::new(r.right() - 18.0, r.y + 35.0, 18.0, 18.0);
-    if ui
-        .icon_button(
-            wid_n("dash.wx.refresh", slot as u64),
-            refresh_r,
-            Icon::Reset,
-            palette::TEXT_DIM,
-            11.0,
-        )
-        .clicked
-    {
+    if refresh_clicked {
         st.cmds.push(Command::RefreshWeather);
+    } else if card_resp.clicked {
+        st.cmds.push(Command::OpenWeather);
     }
 }
 

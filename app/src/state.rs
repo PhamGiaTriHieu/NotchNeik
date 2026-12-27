@@ -32,6 +32,8 @@ pub enum Mode {
     /// Trình lập kế hoạch: notch phóng to tới `AppState::planner_size` và
     /// cửa sổ mở rộng khi đang mở (D62).
     Planner,
+    /// Trang xem thời tiết chi tiết: mở rộng từ thẻ Thời tiết trên Dashboard.
+    Weather,
 }
 
 #[derive(Clone, Debug, PartialEq)]

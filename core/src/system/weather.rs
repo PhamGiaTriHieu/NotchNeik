@@ -259,10 +259,7 @@ pub fn parse_forecast(json: &str, city: String, now: i64) -> Option<WeatherInfo>
     if let Some(h) = &r.hourly {
         let cur_prefix = cur.time.get(..13).unwrap_or("");
         let start = if !cur_prefix.is_empty() {
-            h.time
-                .iter()
-                .position(|t| t.get(..13).unwrap_or("") >= cur_prefix)
-                .unwrap_or(0)
+            h.time.iter().position(|t| t.get(..13).unwrap_or("") >= cur_prefix).unwrap_or(0)
         } else {
             0
         };
@@ -298,12 +295,7 @@ pub fn parse_forecast(json: &str, city: String, now: i64) -> Option<WeatherInfo>
     // Dự báo theo ngày (tối đa 7 ngày).
     let mut daily = Vec::new();
     if let Some(d) = &r.daily {
-        let n = d
-            .time
-            .len()
-            .min(d.temperature_2m_max.len())
-            .min(d.temperature_2m_min.len())
-            .min(7);
+        let n = d.time.len().min(d.temperature_2m_max.len()).min(d.temperature_2m_min.len()).min(7);
         for i in 0..n {
             let hi = d.temperature_2m_max[i];
             let lo = d.temperature_2m_min[i];

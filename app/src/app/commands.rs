@@ -781,6 +781,8 @@ impl App {
                     self.open_settings();
                 }
                 Command::ClosePlanner => self.close_planner(true),
+                Command::OpenWeather => self.open_weather(),
+                Command::CloseWeather => self.close_weather(true),
                 Command::SetWaterReminders(on) => {
                     if !on {
                         self.water_queue.clear();

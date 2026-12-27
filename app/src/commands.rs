@@ -135,6 +135,10 @@ pub enum Command {
     OpenSettings,
     /// Đóng trình lập kế hoạch và quay lại trang To-do.
     ClosePlanner,
+    /// Mở trang xem thời tiết chi tiết từ thẻ Thời tiết trên Tiện ích.
+    OpenWeather,
+    /// Đóng trang xem thời tiết chi tiết và quay lại trang trước đó.
+    CloseWeather,
     /// Ghim hoặc bỏ ghim notch để giữ luôn mở.
     TogglePin,
     Quit,

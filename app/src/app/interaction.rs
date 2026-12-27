@@ -147,7 +147,7 @@ impl App {
         }
         if self.empty_click_due.is_some_and(|due| now + 1e-9 >= due) {
             self.cancel_empty_click();
-            if self.expanded && !self.st.pinned && !self.planner_open && !self.text_focus {
+            if self.expanded && !self.st.pinned && !self.overlay_open() && !self.text_focus {
                 self.collapse();
             }
         }
@@ -226,6 +226,10 @@ impl App {
                 self.planner_open = false;
                 pinfo!("planner: closed");
             }
+            if self.weather_open {
+                self.weather_open = false;
+                pinfo!("weather: detail closed");
+            }
             if self.text_focus {
                 self.blur_text();
             }
@@ -239,11 +243,16 @@ impl App {
         self.request_frame();
     }
 
+    /// Đang mở một trang mở rộng toàn màn hình (Bảng kế hoạch hoặc Thời tiết chi tiết).
+    pub(super) fn overlay_open(&self) -> bool {
+        self.planner_open || self.weather_open
+    }
+
     /// Không có gì giữ notch mở: không có ô nhập chữ, không có nút đang nhấn,
-    /// không mở bảng kế hoạch (vốn không đóng khi rời chuột), không có tệp đang
+    /// không mở bảng kế hoạch/thời tiết (vốn không đóng khi rời chuột), không có tệp đang
     /// kéo thả phía trên (D83) và không đang ghim (pin).
     pub(super) fn free_to_collapse(&self) -> bool {
-        !self.text_focus && self.input.pressed_id.is_none() && !self.planner_open && self.st.drop_zone.is_none() && !self.st.pinned
+        !self.text_focus && self.input.pressed_id.is_none() && !self.overlay_open() && self.st.drop_zone.is_none() && !self.st.pinned
     }
 
     // ------------------------------------------------------------ shelf
@@ -254,7 +263,7 @@ impl App {
     /// không đủ chỗ thì mở ra để báo và không nhận (D83).
     pub(crate) fn drag_enter(&mut self, paths: &[String]) -> bool {
         let v = self.st.store.shelf.verdict(paths);
-        let (open, accept) = accepts_drop(self.st.settings.pages.shelf, self.planner_open, dragdrop::is_dragging_out(), v);
+        let (open, accept) = accepts_drop(self.st.settings.pages.shelf, self.overlay_open(), dragdrop::is_dragging_out(), v);
         if !open {
             return false;
         }
@@ -434,6 +443,7 @@ impl App {
         let today = Date::of(&clock::local_now());
         self.st.ui.planner = pages::planner::PlannerUi::open_at(today, task.and_then(|id| self.st.store.todo.task(id)));
         if !self.planner_open {
+            self.weather_open = false;
             self.planner_open = true;
             // Cửa sổ phình to ở khung hình tiếp theo, trước khi lò xo bắt đầu chạy.
             self.big_surface = true;
@@ -459,6 +469,43 @@ impl App {
             self.input.edit = None;
         }
         // Khi con trỏ ở ngoài, hover tự quyết định như bình thường.
+        if !self.hovering {
+            self.pointer_left();
+        }
+        self.request_frame();
+    }
+
+    /// Mở trang xem thời tiết chi tiết từ thẻ Thời tiết trên Dashboard.
+    pub(super) fn open_weather(&mut self) {
+        if !self.expanded {
+            self.expand();
+        }
+        if !self.weather_open {
+            self.planner_open = false;
+            self.weather_open = true;
+            self.big_surface = true;
+            pinfo!("weather: detail open");
+        }
+        if self.st.weather.is_none() {
+            self.st.cmds.push(Command::RefreshWeather);
+        }
+        self.focus_text();
+        self.request_frame();
+    }
+
+    /// Đóng trang xem thời tiết chi tiết và quay lại trang trước đó.
+    pub(super) fn close_weather(&mut self, restore_focus: bool) {
+        if !self.weather_open {
+            return;
+        }
+        self.weather_open = false;
+        pinfo!("weather: detail closed");
+        if restore_focus {
+            self.blur_text();
+        } else {
+            self.input.focused = None;
+            self.input.edit = None;
+        }
         if !self.hovering {
             self.pointer_left();
         }
@@ -494,8 +541,8 @@ impl App {
     pub(super) fn blur_text(&mut self) {
         self.input.focused = None;
         self.input.edit = None;
-        // Khi bảng kế hoạch đang mở, rời một ô chữ không trả lại quyền bàn phím (D63).
-        if !self.text_focus || self.planner_open {
+        // Khi bảng kế hoạch/thời tiết đang mở, rời một ô chữ không trả lại quyền bàn phím (D63).
+        if !self.text_focus || self.overlay_open() {
             return;
         }
         self.text_focus = false;
@@ -543,7 +590,7 @@ impl App {
 
     /// Vùng mà cửa sổ hiện đang bắt chuột.
     pub(super) fn hit_mask(&self) -> HitMask {
-        let dock = (self.expanded && !self.planner_open)
+        let dock = (self.expanded && !self.overlay_open())
             .then_some(self.st.ui.header.dock_hit)
             .flatten();
         hit_mask_for(&self.island, self.cx, dock)
@@ -561,6 +608,9 @@ impl App {
     }
 
     pub(super) fn target_mode(&self) -> Mode {
+        if self.expanded && self.weather_open {
+            return Mode::Weather;
+        }
         target_mode_for(
             self.expanded,
             self.planner_open,

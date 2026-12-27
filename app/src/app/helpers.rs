@@ -55,6 +55,11 @@ pub(super) fn geom_for_mode(m: &Mode, st: &AppState, lifted: bool) -> Geom {
         Mode::Peek(_) => Geom::new(310.0, 60.0, if floating { 26.0 } else { 19.0 }),
         Mode::Hud(_) => Geom::new(220.0, 36.0, if floating { 18.0 } else { 16.0 }),
         Mode::Planner => Geom::new(st.planner_size.0, st.planner_size.1, 32.0),
+        Mode::Weather => Geom::new(
+            st.planner_size.0.min(pages::WEATHER_W),
+            st.planner_size.1.min(pages::WEATHER_H),
+            32.0,
+        ),
     };
     if lifted && matches!(m, Mode::Rest | Mode::Closed) && !st.settings.minimal && st.settings.lift_on_hover {
         Geom::new(g.w + HOVER_LIFT.0, g.h + HOVER_LIFT.1, g.r + HOVER_LIFT.2)
@@ -83,6 +88,7 @@ pub(super) fn draw_mode(ui: &mut Ui, st: &mut AppState, m: &Mode, body: Rect) {
             }
         }
         Mode::Planner => pages::planner::draw(ui, st, body),
+        Mode::Weather => pages::weather::draw(ui, st, body),
         _ => {
             activities::update_closed_title(st);
             // Notch đóng tự đo kích thước chữ nếu vượt quá kích thước mặc định

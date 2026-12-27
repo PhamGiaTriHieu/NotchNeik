@@ -7,7 +7,7 @@ use crate::commands::Command;
 use crate::gfx::{TextStyle, Weight};
 use crate::icons::Icon;
 use crate::state::AppState;
-use crate::ui::{wid, PillStyle, Ui};
+use crate::ui::{wid, Ui};
 use notchneik_core::datetime::Date;
 use notchneik_core::geom::{palette, Color, Rect};
 use notchneik_core::i18n::Text;
@@ -101,7 +101,12 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
         .unwrap_or_else(|| TITLE_FALLBACK.get());
     ui.c.text(
         city_title,
-        Rect::new(body.x + PAD + 26.0, top_y + 2.0, (refresh_r.x - body.x - PAD - 34.0).max(80.0), 24.0),
+        Rect::new(
+            body.x + PAD + 26.0,
+            top_y + 2.0,
+            (refresh_r.x - body.x - PAD - 34.0).max(80.0),
+            24.0,
+        ),
         &TextStyle::new(16.0).weight(Weight::Bold).color(palette::TEXT),
     );
 
@@ -118,7 +123,12 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
         st.cmds.push(Command::CloseWeather);
     }
 
-    let content = Rect::new(body.x + PAD, top_y + 36.0, body.w - PAD * 2.0, (body.bottom() - PAD - (top_y + 36.0)).max(120.0));
+    let content = Rect::new(
+        body.x + PAD,
+        top_y + 36.0,
+        body.w - PAD * 2.0,
+        (body.bottom() - PAD - (top_y + 36.0)).max(120.0),
+    );
 
     let Some(w) = st.weather.clone() else {
         ui.c.fill_rrect(content, CARD_R, palette::SURFACE);
@@ -129,7 +139,10 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
             &TextStyle::new(13.0).color(palette::TEXT_DIM).center(),
         );
         let btn_r = Rect::new(content.center().x - 52.0, content.center().y + 6.0, 104.0, 28.0);
-        if ui.pill_button(wid("wx.retry"), btn_r, &REFRESH, &PillStyle::accent()).clicked {
+        if ui
+            .pill_button(wid("wx.retry"), btn_r, &REFRESH, Some(Icon::Reset), palette::BLUE, palette::TEXT)
+            .clicked
+        {
             st.cmds.push(Command::RefreshWeather);
         }
         return;
@@ -174,7 +187,12 @@ fn draw_hero_and_metrics(ui: &mut Ui, w: &WeatherInfo, row: Rect) {
     let cond = weather::condition_label(w.code);
     ui.c.text(
         cond,
-        Rect::new(hero_r.x + 148.0, hero_r.y + 14.0, (hero_r.right() - hero_r.x - 158.0).max(40.0), 18.0),
+        Rect::new(
+            hero_r.x + 148.0,
+            hero_r.y + 14.0,
+            (hero_r.right() - hero_r.x - 158.0).max(40.0),
+            18.0,
+        ),
         &TextStyle::new(12.5).weight(Weight::Semibold).color(col),
     );
 
@@ -182,16 +200,18 @@ fn draw_hero_and_metrics(ui: &mut Ui, w: &WeatherInfo, row: Rect) {
         let hl = format!("H:{hi:.0}°  L:{lo:.0}°");
         ui.c.text(
             &hl,
-            Rect::new(hero_r.x + 148.0, hero_r.y + 34.0, (hero_r.right() - hero_r.x - 158.0).max(40.0), 16.0),
+            Rect::new(
+                hero_r.x + 148.0,
+                hero_r.y + 34.0,
+                (hero_r.right() - hero_r.x - 158.0).max(40.0),
+                16.0,
+            ),
             &TextStyle::new(11.0).color(palette::TEXT_DIM).tabular(),
         );
     }
 
     // Dòng cảm giác như ở đáy thẻ Hero.
-    let feels = w
-        .feels_like_c
-        .map(|f| format!("{FEELS_LIKE}: {f:.0}°C"))
-        .unwrap_or_default();
+    let feels = w.feels_like_c.map(|f| format!("{FEELS_LIKE}: {f:.0}°C")).unwrap_or_default();
     if !feels.is_empty() {
         ui.c.text(
             &feels,
@@ -211,10 +231,7 @@ fn draw_hero_and_metrics(ui: &mut Ui, w: &WeatherInfo, row: Rect) {
         Some(uv) => (format!("{uv:.1} · {}", weather::uv_level_label(uv)), uv_color(uv)),
         None => ("—".into(), palette::TEXT_DIM),
     };
-    let press_v = w
-        .pressure_hpa
-        .map(|v| format!("{v:.0} hPa"))
-        .unwrap_or_else(|| "—".into());
+    let press_v = w.pressure_hpa.map(|v| format!("{v:.0} hPa")).unwrap_or_else(|| "—".into());
     let sunrise_v = w.sunrise.clone().unwrap_or_else(|| "—".into());
     let sunset_v = w.sunset.clone().unwrap_or_else(|| "—".into());
 
@@ -230,12 +247,7 @@ fn draw_hero_and_metrics(ui: &mut Ui, w: &WeatherInfo, row: Rect) {
     for (i, (icon, ico_col, label, val, val_col)) in cells.into_iter().enumerate() {
         let col_i = (i % 3) as f32;
         let row_i = (i / 3) as f32;
-        let cr = Rect::new(
-            metrics_r.x + col_i * (cw + mgap),
-            metrics_r.y + row_i * (ch + mgap),
-            cw,
-            ch,
-        );
+        let cr = Rect::new(metrics_r.x + col_i * (cw + mgap), metrics_r.y + row_i * (ch + mgap), cw, ch);
         ui.c.fill_rrect(cr, 11.0, palette::SURFACE);
         ui.c.stroke_rrect(cr.inset(0.5, 0.5), 10.5, Color::white(0.08), 1.0);
         ui.c.icon(icon, Rect::new(cr.x + 9.0, cr.y + 8.0, 11.0, 11.0), ico_col);
@@ -302,7 +314,11 @@ fn draw_hourly(ui: &mut Ui, w: &WeatherInfo, r: Rect) {
         ui.c.text(
             &t,
             Rect::new(cx, base_y + 41.0, col_w, 15.0),
-            &TextStyle::new(12.0).weight(Weight::Semibold).color(palette::TEXT).center().tabular(),
+            &TextStyle::new(12.0)
+                .weight(Weight::Semibold)
+                .color(palette::TEXT)
+                .center()
+                .tabular(),
         );
     }
 }

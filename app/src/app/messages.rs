@@ -167,7 +167,7 @@ impl App {
                 } else {
                     match empty_space_click(
                         self.expanded,
-                        self.planner_open,
+                        self.overlay_open(),
                         self.text_focus,
                         hit.is_some(),
                         self.st.pinned,
@@ -228,7 +228,7 @@ impl App {
                 self.release_mouse();
                 if empty_click
                     && !self.blur_on_release
-                    && empty_space_click(self.expanded, self.planner_open, self.text_focus, false, self.st.pinned, false)
+                    && empty_space_click(self.expanded, self.overlay_open(), self.text_focus, false, self.st.pinned, false)
                         == EmptyClickAction::ArmClose
                 {
                     self.empty_click_due = Some(clock::mono() + EMPTY_CLICK_MS as f64 / 1000.0);
@@ -286,7 +286,7 @@ impl App {
                 // phải vào notch sẽ bật/tắt chế độ tối giản (D117) hoặc chuyển
                 // sang màn hình kế tiếp (D135) tùy cài đặt, trừ khi đang gõ
                 // hoặc đang mở bảng kế hoạch.
-                if right_click_acts(self.text_focus, self.planner_open) {
+                if right_click_acts(self.text_focus, self.overlay_open()) {
                     self.on_right_click();
                 }
                 Some(LRESULT(0))
@@ -346,6 +346,11 @@ impl App {
                 let vk = VIRTUAL_KEY(wp.0 as u16);
                 // Nhấn Escape khi không chọn ô chữ nào sẽ đóng menu hoặc trình
                 // sửa danh sách đang mở, nếu không có thì đóng bảng kế hoạch (D63, D72).
+                if self.weather_open && vk == VK_ESCAPE {
+                    self.close_weather(true);
+                    self.request_frame();
+                    return Some(LRESULT(0));
+                }
                 if self.planner_open && vk == VK_ESCAPE && self.input.focused.is_none() {
                     let p = &mut self.st.ui.planner;
                     if p.menu.take().is_none() && p.list_edit.take().is_none() {
@@ -387,7 +392,7 @@ impl App {
                     self.input.focused = None;
                     self.input.edit = None;
                     self.set_noactivate(true);
-                    if !self.planner_open {
+                    if !self.overlay_open() {
                         if !self.cursor_over_notch() {
                             if self.hovering {
                                 self.pointer_left();
@@ -401,9 +406,12 @@ impl App {
                     self.request_frame();
                 }
                 // Nhấp ra ngoài notch (cửa sổ khác được kích hoạt) sẽ đóng bảng
-                // kế hoạch; tiêu điểm đã thuộc về cửa sổ vừa kích hoạt (D63).
+                // kế hoạch hoặc trang thời tiết; tiêu điểm đã thuộc về cửa sổ vừa kích hoạt (D63).
                 if (wp.0 & 0xffff) as u32 == WA_INACTIVE && self.planner_open {
                     self.close_planner(false);
+                }
+                if (wp.0 & 0xffff) as u32 == WA_INACTIVE && self.weather_open {
+                    self.close_weather(false);
                 }
                 None
             }
@@ -828,7 +836,7 @@ impl App {
             TIMER_MASCOT_PREVIEW => self.stop_mascot_preview(),
             TIMER_EMPTY_CLICK => {
                 self.cancel_empty_click();
-                if self.expanded && !self.st.pinned && !self.planner_open && !self.text_focus {
+                if self.expanded && !self.st.pinned && !self.overlay_open() && !self.text_focus {
                     self.collapse();
                 }
             }
