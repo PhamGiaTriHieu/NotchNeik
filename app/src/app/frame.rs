@@ -1255,6 +1255,7 @@ impl App {
                 pinfo!("settings: open");
                 w.set_skin(self.skin);
                 self.settings_win = Some(w);
+                self.check_update_on_settings_open();
             }
             Err(e) => pwarn!("settings: window not created ({e})"),
         }

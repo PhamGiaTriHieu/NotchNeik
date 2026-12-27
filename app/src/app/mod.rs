@@ -105,6 +105,7 @@ const EMPTY_CLICK_MS: u32 = 240;
 /// Tự động kiểm tra bản cập nhật mới sau khi khởi động (và lặp lại mỗi ngày 1 lần).
 const TIMER_UPDATE_CHECK: usize = 24;
 const UPDATE_CHECK_DELAY_MS: u32 = 10_000;
+const UPDATE_CHECK_POLL_MS: u32 = 3_600_000;
 const AUTO_CHECK_RETRY_S: i64 = 3600;
 /// Chờ ngắn để DWM xóa khung hình Notch trước khi chụp toàn màn hình.
 const TIMER_CAPTURE_DELAY: usize = 25;
@@ -1089,6 +1090,9 @@ impl App {
     /// Tự động kiểm tra bản cập nhật mới mỗi ngày 1 lần ở chế độ im lặng.
     pub(super) fn maybe_auto_check_update(&mut self) {
         use notchneik_core::updater::{auto_check_due, UpdateStatus};
+        if self.simulate {
+            return;
+        }
         if matches!(
             self.st.update,
             UpdateStatus::Checking | UpdateStatus::Available(_) | UpdateStatus::Downloading { .. } | UpdateStatus::ReadyToInstall { .. }
@@ -1106,6 +1110,22 @@ impl App {
             return;
         }
         self.last_auto_update_attempt = Some(now);
+        services::updater::check_for_updates(self.sink.clone(), true);
+    }
+
+    /// Tự động kiểm tra bản cập nhật ở chế độ im lặng mỗi khi mở cửa sổ Cài đặt.
+    pub(super) fn check_update_on_settings_open(&mut self) {
+        use notchneik_core::updater::UpdateStatus;
+        if self.simulate {
+            return;
+        }
+        if matches!(
+            self.st.update,
+            UpdateStatus::Checking | UpdateStatus::Downloading { .. } | UpdateStatus::ReadyToInstall { .. }
+        ) {
+            return;
+        }
+        self.last_auto_update_attempt = Some(clock::unix_now());
         services::updater::check_for_updates(self.sink.clone(), true);
     }
 

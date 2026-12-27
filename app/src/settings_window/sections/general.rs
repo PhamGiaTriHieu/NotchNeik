@@ -587,6 +587,8 @@ pub(super) fn about(
             }
         }
         ReleaseNotesState::Idle | ReleaseNotesState::Loaded(_) => {
+            release_view.body_rect = None;
+            release_view.content_h = 0.0;
             let rn_rows = p.card(ui, ctl, &[RowKind::TwoLine]);
             let slot = row(
                 ui,
@@ -606,13 +608,13 @@ pub(super) fn about(
         }
     }
 
-    // Lưới thông tin & hành động 2×2 gọn gàng
-    let draw_bento_tile = |ui: &mut Ui, r: Rect, icon: Icon, col: Color, title: &str, value: &str, has_btn: bool| {
+    // Hàng 2 thẻ thư mục dữ liệu và nhật ký gọn gàng
+    let draw_bento_tile = |ui: &mut Ui, r: Rect, icon: Icon, col: Color, title: &str, value: &str| {
         let b = Rect::new(r.x + 14.0, r.center().y - 14.0, 28.0, 28.0);
         ui.c.fill_rrect(b, 8.0, col.with_alpha(0.15));
         ui.c.stroke_rrect(b.inset(0.5, 0.5), 7.5, col.with_alpha(0.28), 1.0);
         ui.c.icon(icon, Rect::from_center(b.center(), 14.0, 14.0), col);
-        let tw = (r.w - if has_btn { 140.0 } else { 66.0 }).max(40.0);
+        let tw = (r.w - 140.0).max(40.0);
         ui.c.text(
             title,
             Rect::new(r.x + 52.0, r.y + 14.0, tw, 18.0),
@@ -625,87 +627,39 @@ pub(super) fn about(
         );
     };
 
-    let (tl, tr) = p.bento_pair(ui, ctl, 64.0);
+    let (left, right) = p.bento_pair(ui, ctl, 64.0);
     draw_bento_tile(
         ui,
-        tl,
-        Icon::Info,
-        palette::AURORA_CYAN,
-        t!("Version", "Phiên bản"),
-        env!("CARGO_PKG_VERSION"),
-        true,
-    );
-    if link_button(
-        ui,
-        ctl,
-        wid("set.about.releases"),
-        Rect::new(tl.right() - 80.0, tl.y, 68.0, tl.h),
-        "GitHub",
-    ) {
-        crate::shell::open_url(notchneik_core::updater::RELEASES_URL);
-    }
-    draw_bento_tile(
-        ui,
-        tr,
+        left,
         Icon::Folder,
         palette::AURORA_SKY,
         t!("Data folder", "Thư mục dữ liệu"),
         "%APPDATA%\\NotchNeik",
-        true,
     );
     if link_button(
         ui,
         ctl,
         wid("set.about.data"),
-        Rect::new(tr.right() - 80.0, tr.y, 68.0, tr.h),
+        Rect::new(left.right() - 80.0, left.y, 68.0, left.h),
         t!("Open", "Mở"),
     ) {
         crate::shell::open(&crate::paths::data_dir().to_string_lossy());
     }
-
-    let (bl, br) = p.bento_pair(ui, ctl, 64.0);
     draw_bento_tile(
         ui,
-        bl,
+        right,
         Icon::File,
         palette::AURORA_INDIGO,
         t!("Logs folder", "Thư mục nhật ký"),
         "%LOCALAPPDATA%\\NotchNeik",
-        true,
     );
     if link_button(
         ui,
         ctl,
         wid("set.about.log"),
-        Rect::new(bl.right() - 80.0, bl.y, 68.0, bl.h),
+        Rect::new(right.right() - 80.0, right.y, 68.0, right.h),
         t!("Open", "Mở"),
     ) {
         crate::shell::open(&crate::paths::cache_dir().to_string_lossy());
     }
-    draw_bento_tile(
-        ui,
-        br,
-        Icon::ListChecks,
-        palette::AURORA_VIOLET,
-        t!("Licenses", "Giấy phép"),
-        "MIT License",
-        true,
-    );
-    if link_button(
-        ui,
-        ctl,
-        wid("set.about.licenses"),
-        Rect::new(br.right() - 80.0, br.y, 68.0, br.h),
-        t!("Open", "Mở"),
-    ) {
-        if let Some(path) = license_file() {
-            crate::shell::open(&path.to_string_lossy());
-        }
-    }
-}
-
-fn license_file() -> Option<std::path::PathBuf> {
-    let by_exe = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("LICENSE.txt")));
-    let in_repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().map(|d| d.join("LICENSE"));
-    [by_exe, in_repo].into_iter().flatten().find(|p| p.is_file())
 }

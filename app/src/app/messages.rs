@@ -674,7 +674,7 @@ impl App {
             }
             TIMER_UPDATE_CHECK => {
                 unsafe {
-                    let _ = KillTimer(self.hwnd, TIMER_UPDATE_CHECK);
+                    SetTimer(self.hwnd, TIMER_UPDATE_CHECK, UPDATE_CHECK_POLL_MS, None);
                 }
                 self.maybe_auto_check_update();
             }
