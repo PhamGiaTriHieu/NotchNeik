@@ -153,6 +153,11 @@ pub fn parse_hotkey_combo(raw: &str) -> Option<ParsedHotkey> {
     })
 }
 
+/// Trả về `true` nếu tổ hợp phím chỉ gồm 1 phím đơn (không kèm Ctrl/Alt/Shift/Win).
+pub fn is_single_key_combo(raw: &str) -> bool {
+    parse_hotkey_combo(raw).is_some_and(|p| !p.ctrl && !p.alt && !p.shift && !p.meta)
+}
+
 /// Định dạng chuỗi phím tắt để hiển thị đẹp trên UI (`"ctrl+shift+s"` → `"Ctrl + Shift + S"`).
 pub fn format_combo_display(raw: &str) -> String {
     let Some(norm) = normalize_combo(raw) else {
@@ -207,5 +212,17 @@ mod tests {
         assert_eq!(format_combo_display("snapshot"), "PrtSc");
         assert_eq!(format_combo_display("f9"), "F9");
         assert_eq!(format_combo_display(""), "");
+    }
+
+    #[test]
+    fn detects_single_key_combos() {
+        assert!(is_single_key_combo("prtsc"));
+        assert!(is_single_key_combo("PrintScreen"));
+        assert!(is_single_key_combo("F12"));
+        assert!(!is_single_key_combo("ctrl+alt+a"));
+        assert!(!is_single_key_combo("ctrl+alt+s"));
+        assert!(!is_single_key_combo("shift+prtsc"));
+        assert!(!is_single_key_combo(""));
+        assert!(!is_single_key_combo("s"));
     }
 }

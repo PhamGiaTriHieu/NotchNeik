@@ -188,9 +188,9 @@
           body += `<path d="M${ex - 5.2} ${cy + 2.0} A6 6 0 0 1 ${ex + 5.2} ${cy + 2.0}" fill="none" stroke="${white}" stroke-width="1.8" stroke-linecap="round"/>`;
         } else {
           body += `<rect x="${ex - 5.8}" y="${cy - 5.8}" width="11.6" height="11.6" rx="5.8" fill="${white}"/>`;
-          body += `<circle cx="${ex}" cy="${cy + 0.2}" r="3.6" fill="#0B0F1A"/>`;
-          body += `<circle cx="${ex - 1.3}" cy="${cy - 1.2}" r="1.5" fill="#fff"/>`;
-          body += `<circle cx="${ex + 1.3}" cy="${cy + 1.5}" r="0.8" fill="#fff" opacity="0.9"/>`;
+          body += `<circle cx="${ex}" cy="${cy + 0.2}" r="3.6" fill="${pupilInk}"/>`;
+          body += `<circle cx="${ex - 1.3}" cy="${cy - 1.2}" r="1.5" fill="${white}" opacity="0.96"/>`;
+          body += `<circle cx="${ex + 1.3}" cy="${cy + 1.5}" r="0.8" fill="${white}" opacity="0.9"/>`;
         }
         body += `<rect x="${cx + s * 23 - 3}" y="${cy + 6.2 - 1.6}" width="6" height="3.2" rx="1.6" fill="#FDA4AF" opacity="0.88"/>`;
       });
@@ -236,50 +236,51 @@
   const I18N = {
     vi: {
       page_title: 'NotchNeik — Thanh Notch sống động, siêu nhẹ và đa năng cho Windows 10/11',
-      nav_sim: 'Mô phỏng', nav_features: 'Tính năng', nav_shortcuts: 'Phím tắt', nav_privacy: 'Quyền riêng tư', nav_download: 'Tải xuống', nav_cta: 'Tải miễn phí',
-      hero_badge_rest: 'Pure Rust · Windows 10/11 (x64 & ARM64) · MIT License',
+      nav_sim: 'Trải nghiệm', nav_features: 'Tính năng', nav_shortcuts: 'Phím tắt', nav_privacy: 'Quyền riêng tư', nav_download: 'Tải xuống', nav_cta: 'Tải miễn phí',
+      hero_badge_rest: 'Miễn phí & Mã nguồn mở · Windows 10 & 11',
       hero_title: 'Thanh Notch sống động, siêu nhẹ và đa năng cho Windows',
-      hero_subtitle: 'Được viết thuần bằng Rust trên nền đồ họa gốc Direct2D, DirectComposition và DWM HostBackdrop — không Electron, không WebView. Hiển thị lời bài hát karaoke, quay MP4, OCR ngoại tuyến và hàng loạt tiện ích hằng ngày; tự ẩn hoàn toàn khi chơi game hay xem phim toàn màn hình.',
-      hero_cta_x64: 'Tải bản Windows x64', hero_cta_arm64: 'Tải bản Windows ARM64', hero_cta_github: 'Mã nguồn GitHub',
+      hero_subtitle: 'Gói gọn điều khiển nhạc kèm lời karaoke, quay video màn hình MP4, đọc chữ từ ảnh chụp, nhắc việc và chia sẻ tệp qua mã QR ngay ở cạnh trên màn hình. Khởi động tức thì, cực kỳ nhẹ máy và tự động ẩn khi bạn xem phim hay chơi game toàn màn hình.',
+      hero_cta_x64: 'Tải cho Windows (64-bit)', hero_cta_arm64: 'Tải cho Windows ARM', hero_cta_github: 'Xem trên GitHub',
 
       ctrl_state: 'Trạng thái', ctrl_expanded: 'Mở rộng', ctrl_closed: 'Thu gọn', ctrl_rest: 'Nghỉ · Linh vật',
       ctrl_shape: 'Hình dáng', ctrl_notch: 'Notch cổ điển', ctrl_pill: 'Viên thuốc nổi',
       ctrl_look: 'Phong cách kính', look_classic: 'Cổ điển', look_smoke: 'Khói', look_frost: 'Kính mờ', look_liquid: 'Kính lỏng', look_light: 'Sáng',
       ctrl_mascot: 'Linh vật', ctrl_rec_toggle: 'Đang quay MP4',
-      sim_hint: 'Mô phỏng theo đúng kích thước tỷ lệ thực tế: Notch mở 460×156 dp (560×156 ở chế độ Lời bài hát), Notch đóng/nghỉ cao 30 dp và thanh dock nổi tách rời 7 dp phía dưới.',
 
-      metric1_val: '100% Rust', metric1_lbl: 'Direct2D · DirectComposition · HLSL Shader',
-      metric2_val: '8 Trang + MP4', metric2_lbl: 'Quay 30/60 FPS, WASAPI loopback & micro',
-      metric3_val: 'OCR Ngoại tuyến', metric3_lbl: 'ONNX chạy nội bộ, hỗ trợ tiếng Việt',
-      metric4_val: '0 Quyền Admin', metric4_lbl: 'Local-first, bảo vệ trình quản lý mật khẩu',
+      metric1_val: 'Siêu nhẹ & Mượt mà', metric1_lbl: 'Hoạt động êm ái, gần như không tốn RAM & pin laptop',
+      metric2_val: '8+ Tiện ích sẵn có', metric2_lbl: 'Nhạc karaoke, quay MP4 60 FPS, kệ tệp, lịch Âm…',
+      metric3_val: 'Đọc chữ không cần mạng', metric3_lbl: 'Trích xuất chữ tiếng Việt từ ảnh chụp ngay trên máy',
+      metric4_val: 'An toàn & Riêng tư', metric4_lbl: 'Chạy ngay không cần quyền Admin, dữ liệu lưu trên máy',
 
       feat_eyebrow: 'TÍNH NĂNG NỔI BẬT',
       feat_title: 'Mọi tiện ích hằng ngày, gói gọn ngay cạnh trên màn hình',
-      feat_desc: 'Mỗi hình xem trước dưới đây được dựng trực tiếp theo bố cục, biểu tượng SVG (`app/src/icons.rs`), màu sắc (`core/src/ui/geom.rs`) và hình học thực tế của mã nguồn.',
+      feat_desc: 'Từ nghe nhạc, ghi chú, hẹn giờ tập trung cho đến chụp và quay màn hình — tất cả đều nằm ngay tầm tay mà không làm vướng không gian làm việc của bạn.',
 
-      pv1_l1: 'Trên đỉnh màn hình tĩnh lặng', pv1_l2a: 'Ánh sáng cực quang', pv1_l2b: 'khẽ chạm', pv1_trans: 'Aurora light gently touches the screen', pv1_l3: 'Từng nhịp Rust mượt mà', pv1_recog: 'Aurora Night — NotchNeik OST',
+      pv1_l1: 'Trên đỉnh màn hình tĩnh lặng', pv1_l2: 'Ánh sáng cực quang khẽ chạm', pv1_trans: 'Aurora light gently touches the screen', pv1_l3: 'Từng giai điệu ngân vang dịu dàng', pv1_recog: 'Aurora Night — NotchNeik OST',
       pv2_annot: 'Chú thích tiếng Việt', pv2_ocr: 'Đọc chữ', pv2_mosaic: 'Ô vuông', pv2_blur: 'Mờ mịn',
-      pv3_closed: 'CN, 27 Thg 12 (19/11 ÂL) · 08:49', pv3_cond: 'Ít mây', pv3_date: '27 Thg 12',
-      pv4_img: 'Ảnh · 1420×800',
+      pv3_closed: 'CN, 27 Thg 12 (19/11 ÂL) · 08:49', pv3_cond: 'Ít mây', pv3_date: '27 Thg 12', pv3_city: 'TP. Hồ Chí Minh',
+      pv4_img: 'Ảnh · 1420×800', pv4_txt: 'Họp nhóm thiết kế lúc 15:00',
       pv5_caps: 'Đã bật Caps Lock', pv5_connected: 'Đã kết nối',
       pv6_search: 'Tìm cài đặt… (Ctrl+F)', pv6_s1: 'Chung', pv6_s2: 'Giao diện', pv6_s3: 'Linh vật', pv6_s4: 'Quay/Chụp',
 
-      f1_title: 'Nhạc, Video, Karaoke & Nhận diện Shazam',
-      f1_desc: 'Điều khiển Spotify, YouTube, trình duyệt và mọi trình phát hỗ trợ Windows Media (SMTC). Mở rộng lên 560 dp chia 2 cột lời bài hát khớp từng từ kiểu karaoke (LRCLIB / NetEase), bản dịch song ngữ, căn intro MV YouTube qua SponsorBlock, bù độ trễ ±5 giây và nhận diện bài hát qua Shazam.',
-      f1_tag_shazam: 'Shazam (không cần API key)',
-      f2_title: 'Quay màn hình MP4, Chụp ảnh & OCR ngoại tuyến',
-      f2_desc: 'Quay video MP4 không giới hạn thời lượng ở 30 / 60 FPS kèm âm thanh hệ thống và micro; khung đỏ chỉ báo tự ẩn khỏi video và tự đưa tệp lên Kệ tệp. Thanh công cụ chụp kính tối 2 tầng đầy đủ công cụ vẽ, chèn chữ tiếng Việt (BeVietnamPro), làm mờ Ô vuông / Mờ mịn, kính lúp và OCR ONNX hoàn toàn ngoại tuyến.',
-      f2_tag_vn: 'Chú thích tiếng Việt',
-      f3_title: 'Tổng quan 6 Widget & Lịch Âm Việt Nam',
-      f3_desc: 'Lưới 2 cột Carousel xoay vòng độc lập Thời tiết, Hệ thống (CPU/RAM/GPU/Mạng), Pomodoro, Uống nước, Lịch & Thiết bị. Lịch Âm có 3 công tắc bật/tắt riêng cho Lịch biểu, Tổng quan và cạnh ngày ở Notch đóng.',
-      f3_tag_lunar: 'Lịch Âm VN',
-      f4_title: 'Bộ nhớ tạm, Ghi chú nhanh & Kệ tệp LAN Drop',
-      f4_desc: 'Lưu lịch sử sao chép cả văn bản lẫn ảnh xem trước, kéo thả OLE thẳng sang ứng dụng khác. Chuyển nhanh sang tab Ghi chú ghim/đường dẫn. Kệ tệp giữ tạm tệp an toàn (gỡ không xóa tệp gốc) kèm LAN Drop chia sẻ qua Wi-Fi bằng mã QR.',
-      f4_tag_notes: 'Ghi chú ghim',
-      f5_title: 'Năng suất, Thiết bị Bluetooth & HUD Windows',
-      f5_desc: 'Pomodoro theo chu kỳ, nhắc uống nước kèm biểu đồ 24 giờ, Lịch biểu tháng/7 ngày kéo đổi ngày & lặp lại. Theo dõi pin tai nghe, chuột Bluetooth, tay cầm Xbox và gom gọn HUD sạc, âm lượng, độ sáng, Caps Lock, bộ gõ & thông báo Windows.',
-      f6_title: 'Giao diện Kính lỏng & 5 Linh vật tương tác',
-      f6_desc: 'Chọn kiểu Notch cổ điển hoặc Viên thuốc nổi; 5 phong cách nền (Cổ điển, Khói không blur, Kính mờ, Kính lỏng, Sáng). Khi nghỉ (150×30 dp), khuôn mặt Bolitas, Neko, Pixel, Kitsune hoặc Mochi sống ngay bên trong Notch; nhấp vào để vuốt ve.',
+      f1_title: 'Điều khiển Nhạc, Lời Karaoke & Tìm bài hát',
+      f1_desc: 'Điều khiển nhạc và video đang phát trên Spotify, YouTube hay mọi trình duyệt. Xem lời bài hát chạy theo từng chữ kiểu karaoke kèm bản dịch song ngữ, tự động khớp nhịp MV và nhận diện nhanh giai điệu đang phát xung quanh chỉ với một cú nhấp.',
+      f1_tag_1: 'Lời nhạc Karaoke', f1_tag_2: 'Dịch song ngữ', f1_tag_3: 'Tự khớp nhịp MV', f1_tag_shazam: 'Nhận diện bài hát',
+      f2_title: 'Quay màn hình MP4, Chụp ảnh & Đọc chữ',
+      f2_desc: 'Quay video màn hình MP4 sắc nét 60 khung hình/giây kèm tiếng máy tính và micro, tự động đưa video vừa quay lên Kệ tệp để gửi ngay. Khi chụp ảnh màn hình, bạn có thể vẽ khung, thêm chữ tiếng Việt, che mờ thông tin nhạy cảm hoặc trích xuất văn bản từ ảnh mà không cần Internet.',
+      f2_tag_1: 'Quay MP4 60 FPS', f2_tag_2: 'Thu âm máy & micro', f2_tag_3: 'Đọc chữ từ ảnh', f2_tag_vn: 'Vẽ & che mờ nhanh',
+      f3_title: 'Bảng tiện ích nhanh & Lịch Âm Việt Nam',
+      f3_desc: 'Xem nhanh Thời tiết, mức dùng máy, đồng hồ Pomodoro, lượng nước uống, Lịch và pin thiết bị trong hai ô tiện ích linh hoạt. Tích hợp sẵn Lịch Âm Việt Nam để bạn bật xem trên lịch tháng, bảng tổng quan hoặc ngay trên thanh Notch thu gọn.',
+      f3_tag_lunar: 'Lịch Âm Việt Nam', f3_tag_2: 'Thời tiết trực tiếp', f3_tag_3: '6 tiện ích mini',
+      f4_title: 'Lịch sử sao chép, Ghi chú & Gửi tệp qua QR',
+      f4_desc: 'Xem lại văn bản và hình ảnh vừa sao chép để kéo thả nhanh sang ứng dụng khác, hoặc lưu lại các ghi chú và đường dẫn quan trọng. Kệ tệp giúp giữ tạm tài liệu đang làm dở và gửi thẳng sang điện thoại chung Wi-Fi chỉ bằng một lần quét mã QR.',
+      f4_tag_1: 'Lưu chữ & ảnh copy', f4_tag_2: 'Quét QR nhận tệp', f4_tag_notes: 'Ghi chú ghim',
+      f5_title: 'Tập trung, Pin Bluetooth & Thông báo gọn gàng',
+      f5_desc: 'Hẹn giờ làm việc Pomodoro, nhắc uống nước đều đặn mỗi ngày và quản lý công việc theo lịch trực quan. Theo dõi phần trăm pin tai nghe, chuột hay tay cầm không dây, đồng thời hiển thị thanh âm lượng, độ sáng và báo Caps Lock thật tinh tế.',
+      f5_tag_1: 'Pomodoro & Nhắc nước', f5_tag_2: 'Pin tai nghe & chuột', f5_tag_3: 'Âm lượng & Độ sáng',
+      f6_title: '5 Phong cách kính & Linh vật đáng yêu',
+      f6_desc: 'Tùy biến kiểu dáng Notch cổ điển hoặc Viên thuốc nổi cùng 5 hiệu ứng mặt kính sang trọng hợp mọi hình nền. Khi không bận việc, một trong 5 người bạn nhỏ Bolitas, Neko, Pixel, Kitsune hoặc Mochi sẽ nằm nghỉ ngay trên thanh Notch và mỉm cười khi bạn chạm vào.',
+      f6_tag_1: '5 Phong cách kính', f6_tag_2: '5 Linh vật tương tác', f6_tag_3: 'Tìm nhanh cài đặt',
 
       sc_eyebrow: 'THAO TÁC & PHÍM TẮT', sc_title: 'Làm chủ mọi tiện ích chỉ trong một giây',
       sc_desc: 'Tất cả thao tác chuột và phím tắt đều được thiết kế trực quan, có thể tùy chỉnh lại trong cửa sổ Cài đặt.',
@@ -293,98 +294,102 @@
       sc8_v: 'Chụp màn hình (kèm Notch) — phím tắt mặc định.',
       sc9_v: 'Tìm kiếm nhanh tùy chọn trong cửa sổ Cài đặt.',
 
-      arch_eyebrow: 'KIẾN TRÚC MÃ NGUỒN', arch_title: 'Hai tầng tách bạch, biên dịch tối ưu bằng Rust',
-      arch_desc: 'Toàn bộ logic nghiệp vụ, parser lời nhạc, lịch Âm, mã QR và hệ thống theme được đóng gói độc lập OS; tầng ứng dụng chỉ lo tương tác Win32 và đồ họa GPU gốc với cấu hình phát hành <code>opt-level = 3</code> &amp; <code>lto = "fat"</code>.',
-      arch_core: 'Độc lập hệ điều hành: capture/raster, thiết bị, media/SMTC/LRC/Shazam, năng suất & Lịch Âm, cài đặt, i18n (en/vi), hình học, kính, linh vật & QR.',
-      arch_app: 'Windows native: Direct2D / DirectComposition + shader <code>glass.hlsl</code>, DWM HostBackdrop, kéo-thả OLE, WASAPI recorder, OCR ONNX, UIA notifications & 8 trang Notch.',
-      arch_assets: 'Bộ nhận diện thương hiệu vector SVG/PNG và kịch bản đóng gói phát hành tự động cho x64 & ARM64 qua GitHub Actions.',
+      exp_eyebrow: 'TRẢI NGHIỆM MƯỢT MÀ', exp_title: 'Tinh tế từng khoảnh khắc, không làm phiền bạn',
+      exp_desc: 'NotchNeik được chăm chút để hòa vào màn hình Windows tự nhiên như một tính năng có sẵn của máy — luôn sẵn sàng khi bạn cần và lặng lẽ nhường chỗ khi bạn tập trung.',
+      exp1_t: 'Tự ẩn khi xem phim & chơi game',
+      exp1_d: 'Tự động biến mất khi bạn mở video, thuyết trình hoặc trò chơi toàn màn hình để không bao giờ che khuất nội dung.',
+      exp2_t: 'Nhẹ nhàng cho cả máy bàn lẫn laptop',
+      exp2_d: 'Khởi động trong tích tắc, vận hành êm ái cả ngày dài mà không làm chậm máy hay hao pin.',
+      exp3_t: 'Đẹp sắc nét trên mọi màn hình',
+      exp3_d: 'Hỗ trợ màn hình độ phân giải cao, nhiều màn hình cùng lúc và cho phép kéo đặt thanh Notch ở bất kỳ vị trí nào bạn thích.',
 
-      priv_eyebrow: 'QUYỀN RIÊNG TƯ', priv_title: 'Hoạt động cục bộ mặc định, minh bạch mọi kết nối',
-      p1_t: 'Lưu trữ cục bộ trên máy:', p1_d: 'công việc, uống nước, kệ tệp, ghi chú và cài đặt chỉ lưu tại <code>%APPDATA%\\NotchNeik</code> (cache &amp; log tại <code>%LOCALAPPDATA%\\NotchNeik</code>).',
-      p2_t: 'Không cần quyền Administrator:', p2_d: 'không ghi lại nội dung bạn gõ, không thu thập dữ liệu đo lường hành vi.',
-      p3_t: 'Bảo vệ mật khẩu tự động:', p3_d: 'tôn trọng cờ riêng tư (<code>ExcludeClipboardContentFromMonitorProcessing</code>, <code>Clipboard Viewer Ignore</code>, <code>CanIncludeInClipboardHistory = 0</code>) từ trình quản lý mật khẩu.',
-      p4_t: 'Mạng tùy chọn & rõ ràng:', p4_d: 'lời nhạc (LRCLIB, tùy chọn NetEase mặc định tắt, tiền tố SHA-256 4 ký tự gửi SponsorBlock); nhận diện bài hát chỉ gửi chữ ký âm thanh 6 giây tới Shazam khi bạn bấm; thời tiết (ipwho.is / Open-Meteo) mỗi 30 phút khi bật; cập nhật từ GitHub Releases.',
-      p5_t: 'OCR ngoại tuyến & LAN Drop an toàn:', p5_d: 'nhận dạng chữ chạy trực tiếp trên máy (chỉ tải gói ngôn ngữ khi bạn chọn). Máy chủ LAN Drop chỉ mở trong Wi-Fi nội bộ khi bạn bật và tắt ngay lập tức.',
+      priv_eyebrow: 'QUYỀN RIÊNG TƯ', priv_title: 'Dữ liệu của bạn luôn thuộc về bạn',
+      p1_t: 'Lưu trữ ngay trên máy tính:', p1_d: 'công việc, ghi chú, lịch sử uống nước, kệ tệp và mọi tùy chỉnh cá nhân đều được lưu trực tiếp trên máy của bạn, không tải lên đám mây.',
+      p2_t: 'Không theo dõi, không cần quyền Admin:', p2_d: 'ứng dụng chạy an toàn như một tiện ích thông thường, không thu thập thói quen sử dụng và không ghi lại thao tác bàn phím.',
+      p3_t: 'Tự động bỏ qua mật khẩu nhạy cảm:', p3_d: 'lịch sử sao chép tự động nhận biết và không lưu lại mật khẩu khi bạn sao chép từ các ứng dụng quản lý mật khẩu.',
+      p4_t: 'Chỉ kết nối mạng khi thật sự cần:', p4_d: 'chỉ dùng Internet cho các tính năng bạn chọn như tải lời bài hát, nhận diện nhạc, cập nhật thời tiết hoặc kiểm tra phiên bản mới.',
+      p5_t: 'Đọc chữ & chia sẻ tệp an toàn:', p5_d: 'tính năng đọc chữ từ ảnh hoạt động hoàn toàn trên máy. Chia sẻ tệp bằng mã QR chỉ mở trong mạng Wi-Fi nhà bạn lúc bạn bật và đóng ngay khi tắt.',
 
-      dl_eyebrow: 'CÀI ĐẶT & CẬP NHẬT', dl_title: 'Giải nén và chạy ngay trên Windows 10/11',
-      dl_desc: 'Tải bản dựng sẵn kèm mã kiểm tra SHA-256 từ GitHub Releases, hoặc kiểm tra cập nhật trực tiếp trong <strong>Cài đặt → Giới thiệu</strong>.',
-      dl_recommended: 'Khuyên dùng', dl_x64_title: 'Windows 10/11 (64-bit)',
-      dl_x64_note: 'Phù hợp với hầu hết PC và laptop Windows Intel / AMD hiện đại. Giải nén và chạy trực tiếp, không cần bộ cài đặt rườm rà.',
-      dl_btn_x64: 'Tải gói x64 từ Releases', dl_arm_title: 'Windows 10/11 (ARM64)',
-      dl_arm_note: 'Biên dịch gốc cho máy tính Windows ARM64 (Copilot+ PC, Surface Pro ARM, Snapdragon X) với hiệu năng tối đa và tiết kiệm pin.',
-      dl_btn_arm64: 'Tải gói ARM64 từ Releases',
-      build_title: 'Biên dịch từ mã nguồn (Rust 2021)',
-      build_desc: 'Yêu cầu Windows 10/11 và toolchain Rust (<code>rustup.rs</code>). Tệp thực thi sau khi biên dịch nằm tại <code>target\\release\\notchneik.exe</code>.',
-      copy_btn: 'Sao chép', copied_btn: 'Đã sao chép!',
-      dl_checksum_note: 'Mỗi bản phát hành đều đi kèm tệp', dl_checksum_tail: 'để bạn đối chiếu toàn vẹn tệp tải xuống.',
-      footer_desc: 'Thanh Notch sống động, siêu nhẹ và đa năng cho Windows 10/11. Phát hành mã nguồn mở theo giấy phép MIT.',
-      footer_built: 'Xây dựng thuần bằng Rust · Direct2D · DirectComposition',
+      dl_eyebrow: 'TẢI XUỐNG MIỄN PHÍ', dl_title: 'Bắt đầu sử dụng chỉ trong vài giây',
+      dl_desc: 'Hoàn toàn miễn phí cho Windows 10 và Windows 11. Không quảng cáo, không cần cài đặt phức tạp và hỗ trợ kiểm tra bản mới ngay trong phần Cài đặt.',
+      dl_recommended: 'Khuyên dùng', dl_x64_sub: 'Phổ biến nhất · Intel / AMD',
+      dl_x64_title: 'Dành cho hầu hết máy tính Windows',
+      dl_x64_note: 'Phù hợp với đại đa số PC và laptop Windows 10/11 hiện nay. Chỉ cần tải về, giải nén là mở dùng ngay.',
+      dl_btn_x64: 'Tải xuống cho Windows (64-bit)',
+      dl_arm_sub: 'Snapdragon / Surface ARM', dl_arm_badge: 'Tối ưu pin',
+      dl_arm_title: 'Dành cho laptop Windows chip ARM',
+      dl_arm_note: 'Phiên bản tối ưu riêng cho các dòng laptop mỏng nhẹ dùng chip Snapdragon X, Copilot+ PC và Surface Pro ARM.',
+      dl_btn_arm64: 'Tải xuống cho Windows ARM',
+      qs_title: '3 bước đơn giản để bắt đầu',
+      qs1_t: 'Tải về & giải nén', qs1_d: 'Tải phiên bản phù hợp với máy của bạn ở trên và giải nén vào thư mục bất kỳ.',
+      qs2_t: 'Mở NotchNeik', qs2_d: 'Nhấp đúp vào ứng dụng — thanh Notch sẽ xuất hiện ngay ở cạnh trên màn hình mà không cần cài đặt.',
+      qs3_t: 'Tùy chỉnh theo ý thích', qs3_d: 'Chọn phong cách kính, linh vật yêu thích và bật khởi động cùng Windows trong mục Cài đặt.',
+      dl_oss_note: 'NotchNeik là phần mềm miễn phí và mã nguồn mở.', dl_oss_link: 'Tìm hiểu thêm trên GitHub →',
+      footer_desc: 'Thanh Notch sống động, gọn nhẹ và đa năng cho Windows 10 & 11. Miễn phí và mã nguồn mở.',
+      footer_built: 'Thiết kế dành riêng cho người dùng Windows 10 & 11',
 
       // Simulator dynamic text
       sim_shazam_listening: 'Đang nghe…', sim_shazam_found: 'Aurora Night — NotchNeik OST',
       sim_w_weather: 'Thời tiết', sim_w_sys: 'Hệ thống', sim_w_pomo: 'Pomodoro', sim_w_water: 'Nước', sim_w_calendar: 'Lịch', sim_w_devices: 'Thiết bị',
-      sim_w_lunar_val: '19/11 ÂL', sim_w_lunar_sub: 'Bính Ngọ · Đông Chí', sim_w_cond: 'Ít mây',
+      sim_w_lunar_val: '19/11 ÂL', sim_w_lunar_sub: 'Bính Ngọ · Đông Chí', sim_w_cond: 'Ít mây', sim_w_city: 'TP. Hồ Chí Minh', sim_w_date_cal: '27 Thg 12',
       pomo_focus: 'Tập trung', pomo_short: 'Nghỉ ngắn', pomo_of: 'trên',
       water_drink: 'Uống', water_rem: 'Nhắc nhở', water_of: '/',
       shelf_items: 'mục', shelf_select: 'Chọn', shelf_clear: 'Bỏ tất cả', shelf_sure: 'Chắc chắn?', shelf_folder: 'Thư mục',
       sim_shelf_stop: 'Dừng', sim_shelf_qr_cap: 'Quét bằng điện thoại (cùng Wi-Fi)', shelf_copied: 'Đã sao chép',
       todo_today: 'hôm nay', todo_ph: 'Thêm công việc…', todo_cal: 'Lịch',
-      todo_1: 'Quay demo v2.2.2 (60 FPS)', todo_2: 'Kiểm tra pin tai nghe', todo_3: 'Gửi file qua LAN Drop',
-      dev_charging: 'đang sạc', dev_just_now: 'vừa mới thấy',
+      todo_1: 'Gửi báo cáo tuần cho nhóm', todo_2: 'Kiểm tra pin tai nghe trước giờ họp', todo_3: 'Chuyển ảnh sang điện thoại qua QR',
+      dev_charging: 'đang sạc', dev_just_now: 'vừa mới thấy', dev_rescan: 'Quét lại thiết bị',
       clip_tab_hist: 'Nhớ tạm', clip_tab_notes: 'Ghi chú', clip_clear: 'Xóa tất cả', clip_copied: 'Đã sao chép',
       clip_img: 'Ảnh · 1420×800', note_ph: 'Ghi chú hoặc link https://...',
-      rec_active: 'Đang quay', rec_paused: 'Đã tạm dừng', rec_pause: 'Tạm dừng', rec_resume: 'Tiếp tục', rec_stop: 'Dừng & lưu', rec_cancel: 'Hủy bản quay',
-      lyric_lines: [
-        ['Ánh', 'sáng', 'cực', 'quang', 'khẽ', 'chạm', 'màn', 'hình'],
-        ['Từng', 'nhịp', 'Rust', 'mượt', 'mà', 'nguyên', 'bản']
-      ]
+      rec_active: 'Đang quay', rec_paused: 'Đã tạm dừng', rec_pause: 'Tạm dừng', rec_resume: 'Tiếp tục', rec_stop: 'Dừng & lưu', rec_cancel: 'Hủy bản quay', rec_sub: 'Video MP4 sắc nét · 60 FPS'
     },
     en: {
       page_title: 'NotchNeik — Living, lightweight, all-in-one Notch for Windows 10/11',
-      nav_sim: 'Simulator', nav_features: 'Features', nav_shortcuts: 'Shortcuts', nav_privacy: 'Privacy', nav_download: 'Download', nav_cta: 'Get it free',
-      hero_badge_rest: 'Pure Rust · Windows 10/11 (x64 & ARM64) · MIT License',
+      nav_sim: 'Preview', nav_features: 'Features', nav_shortcuts: 'Shortcuts', nav_privacy: 'Privacy', nav_download: 'Download', nav_cta: 'Get it free',
+      hero_badge_rest: 'Free & Open Source · Windows 10 & 11',
       hero_title: 'A living, lightweight, all-in-one Notch for Windows',
-      hero_subtitle: 'Built in pure Rust on native Direct2D, DirectComposition, and DWM HostBackdrop — no Electron, no WebView. Live karaoke lyrics, MP4 screen recording, offline OCR, and everyday productivity utilities that auto-hide during games and fullscreen video.',
-      hero_cta_x64: 'Download Windows x64', hero_cta_arm64: 'Download Windows ARM64', hero_cta_github: 'GitHub Source',
+      hero_subtitle: 'Keep music controls with karaoke lyrics, MP4 screen recording, offline text capture, daily tasks, and QR file sharing right at the top edge of your screen. Instant startup, ultra-light on your PC, and automatically hides during fullscreen movies and games.',
+      hero_cta_x64: 'Download for Windows (64-bit)', hero_cta_arm64: 'Download for Windows ARM', hero_cta_github: 'View on GitHub',
 
       ctrl_state: 'State', ctrl_expanded: 'Expanded', ctrl_closed: 'Closed', ctrl_rest: 'Rest · Mascot',
       ctrl_shape: 'Shape', ctrl_notch: 'Classic Notch', ctrl_pill: 'Floating Pill',
       ctrl_look: 'Glass Style', look_classic: 'Classic', look_smoke: 'Smoke', look_frost: 'Frost', look_liquid: 'Liquid', look_light: 'Light',
       ctrl_mascot: 'Mascot', ctrl_rec_toggle: 'Recording MP4',
-      sim_hint: 'Scaled proportionally from the real source: 460×156 dp open (560×156 in Lyrics mode), 30 dp closed/resting, with the detached dock floating 7 dp below.',
 
-      metric1_val: '100% Rust', metric1_lbl: 'Direct2D · DirectComposition · HLSL Shader',
-      metric2_val: '8 Pages + MP4', metric2_lbl: '30/60 FPS recording, WASAPI loopback & mic',
-      metric3_val: 'Offline OCR', metric3_lbl: 'Local ONNX engine, Vietnamese & multi-lang',
-      metric4_val: 'No Admin Rights', metric4_lbl: 'Local-first, respects password managers',
+      metric1_val: 'Light & Smooth', metric1_lbl: 'Runs effortlessly with minimal RAM & battery use',
+      metric2_val: '8+ Built-in Tools', metric2_lbl: 'Karaoke music, 60 FPS MP4, file shelf, lunar calendar…',
+      metric3_val: 'Offline Text Reader', metric3_lbl: 'Extract text from screenshots right on your PC',
+      metric4_val: 'Safe & Private', metric4_lbl: 'No admin rights needed, data stays on your device',
 
       feat_eyebrow: 'HIGHLIGHTS',
       feat_title: 'Every daily utility, nestled neatly at the top edge',
-      feat_desc: 'Every preview below is faithfully constructed from the exact layout geometry, SVG icons (`app/src/icons.rs`), and color palette (`core/src/ui/geom.rs`) in source code.',
+      feat_desc: 'From listening to music, jotting notes, and focus timers to capturing and recording your screen — everything sits right within reach without cluttering your workspace.',
 
-      pv1_l1: 'On a quiet desktop edge', pv1_l2a: 'Aurora light', pv1_l2b: 'gently touches', pv1_trans: 'Ánh sáng cực quang khẽ chạm màn hình', pv1_l3: 'Pure native Rust gliding', pv1_recog: 'Aurora Night — NotchNeik OST',
-      pv2_annot: 'Vietnamese annotation', pv2_ocr: 'OCR Text', pv2_mosaic: 'Mosaic', pv2_blur: 'Blur',
-      pv3_closed: 'Sun, 27 Dec (19/11 Lunar) · 08:49', pv3_cond: 'Partly Cloudy', pv3_date: '27 Dec',
-      pv4_img: 'Image · 1420×800',
+      pv1_l1: 'On a quiet desktop edge', pv1_l2: 'Aurora light gently touches', pv1_trans: 'Ánh sáng cực quang khẽ chạm màn hình', pv1_l3: 'Every melody drifting soft and clear', pv1_recog: 'Aurora Night — NotchNeik OST',
+      pv2_annot: 'Vietnamese annotation', pv2_ocr: 'Read text', pv2_mosaic: 'Mosaic', pv2_blur: 'Blur',
+      pv3_closed: 'Sun, 27 Dec (19/11 Lunar) · 08:49', pv3_cond: 'Partly Cloudy', pv3_date: '27 Dec', pv3_city: 'Ho Chi Minh City',
+      pv4_img: 'Image · 1420×800', pv4_txt: 'Design sync meeting at 3:00 PM',
       pv5_caps: 'Caps Lock on', pv5_connected: 'Connected',
       pv6_search: 'Search settings… (Ctrl+F)', pv6_s1: 'General', pv6_s2: 'Appearance', pv6_s3: 'Mascot', pv6_s4: 'Capture',
 
-      f1_title: 'Music, Video, Karaoke & Shazam Recognition',
-      f1_desc: 'Control Spotify, YouTube, browsers, and any Windows Media (SMTC) player. Expand to 560 dp split-screen with word-synced karaoke lyrics (LRCLIB / NetEase), bilingual translations, SponsorBlock MV alignment, ±5s offset, and Shazam song recognition.',
-      f1_tag_shazam: 'Shazam (no API key)',
-      f2_title: 'MP4 Screen Recorder, Capture & Offline OCR',
-      f2_desc: 'Record unlimited MP4 video at 30 / 60 FPS with system audio and microphone; the red indicator frame hides from the recording and sends clips to Shelf. The 2-row dark glass capture toolbar includes drawing tools, Vietnamese text (BeVietnamPro), Mosaic/Blur, loupe, and offline ONNX OCR.',
-      f2_tag_vn: 'Vietnamese Annotations',
-      f3_title: '6-Widget Dashboard & Vietnamese Lunar Calendar',
-      f3_desc: 'A 2-column carousel independently cycling Weather, System (CPU/RAM/GPU/Network), Pomodoro, Water, Calendar & Devices. Lunar Calendar provides 3 independent toggles for Planner, Dashboard, and closed Notch.',
-      f3_tag_lunar: 'Lunar Calendar',
-      f4_title: 'Clipboard History, Quick Notes & LAN Drop Shelf',
-      f4_desc: 'Store both text and image thumbnails with OLE drag-and-drop into any app. Switch instantly to pinned Notes & links. Shelf holds files safely (removing never deletes originals) with Wi-Fi QR LAN Drop.',
-      f4_tag_notes: 'Pinned Notes',
-      f5_title: 'Productivity, Bluetooth Devices & Windows HUD',
-      f5_desc: 'Focus Pomodoro cycles, 24-hour water bar chart, and month/7-day drag-to-reschedule Planner with recurrence. Monitor headset, mouse, and Xbox controller batteries alongside compact charging, volume, brightness, Caps Lock, IME & app toast HUDs.',
-      f6_title: 'Liquid Glass Styles & 5 Interactive Mascots',
-      f6_desc: 'Choose Classic Notch or Floating Pill with 5 visual styles (Classic, Smoke without blur, Frost, Liquid, Light). When resting (150×30 dp), Bolitas, Neko, Pixel, Kitsune, or Mochi live directly inside the Notch — click to pet!',
+      f1_title: 'Music Controls, Karaoke Lyrics & Song Finder',
+      f1_desc: 'Control music and video playing on Spotify, YouTube, or any browser. Follow word-synced karaoke lyrics with bilingual translations, auto-sync music video intros, and recognize any song playing around you in a single click.',
+      f1_tag_1: 'Karaoke Lyrics', f1_tag_2: 'Bilingual Subs', f1_tag_3: 'Auto MV Sync', f1_tag_shazam: 'Song Recognition',
+      f2_title: 'MP4 Screen Recording, Capture & Text Reader',
+      f2_desc: 'Record crisp 60 FPS MP4 videos with system audio and microphone, automatically placing finished clips on your Shelf to share right away. When taking screenshots, annotate with Vietnamese text, blur sensitive details, or copy text directly from images offline.',
+      f2_tag_1: '60 FPS MP4', f2_tag_2: 'Audio & Mic', f2_tag_3: 'Offline Text Reader', f2_tag_vn: 'Draw & Blur Fast',
+      f3_title: 'Quick Widgets & Vietnamese Lunar Calendar',
+      f3_desc: 'Glance at Weather, PC usage, Pomodoro timer, water intake, Calendar, and device batteries across two flexible widget slots. Includes the Vietnamese Lunar Calendar across your planner, overview, and closed Notch.',
+      f3_tag_lunar: 'Lunar Calendar', f3_tag_2: 'Live Weather', f3_tag_3: '6 Mini-Widgets',
+      f4_title: 'Clipboard History, Quick Notes & QR File Share',
+      f4_desc: 'Revisit recently copied text and images to drag straight into other apps, or keep important notes and links pinned. Hold in-progress files on the Shelf and beam them to your phone on the same Wi-Fi with one QR scan.',
+      f4_tag_1: 'Text & Image History', f4_tag_2: 'QR Phone Share', f4_tag_notes: 'Pinned Notes',
+      f5_title: 'Focus Timer, Bluetooth Battery & Clean Indicators',
+      f5_desc: 'Stay on track with Pomodoro cycles, daily water reminders, and an intuitive task planner. Check headset, mouse, and wireless controller battery levels alongside sleek volume, brightness, and Caps Lock indicators.',
+      f5_tag_1: 'Pomodoro & Water', f5_tag_2: 'Bluetooth Batteries', f5_tag_3: 'Volume & Brightness',
+      f6_title: '5 Glass Styles & Adorable Interactive Mascots',
+      f6_desc: 'Pick Classic Notch or Floating Pill with 5 sleek glass styles to match any wallpaper. When idle, Bolitas, Neko, Pixel, Kitsune, or Mochi rests right inside the Notch and smiles whenever you pet it.',
+      f6_tag_1: '5 Glass Styles', f6_tag_2: '5 Interactive Mascots', f6_tag_3: 'Quick Search Settings',
 
       sc_eyebrow: 'GESTURES & SHORTCUTS', sc_title: 'Control everything in a single second',
       sc_desc: 'Every gesture and hotkey is intuitive out of the box and customizable inside Settings.',
@@ -398,53 +403,104 @@
       sc8_v: 'Capture screen (include Notch) — default hotkey.',
       sc9_v: 'Quick-search options inside the Settings window.',
 
-      arch_eyebrow: 'ARCHITECTURE', arch_title: 'Two clean crates, compiled for native speed',
-      arch_desc: 'Core logic, lyrics parsers, Lunar Calendar, QR encoding, and themes stay OS-agnostic; the app crate drives pure Win32 & GPU rendering with release profile <code>opt-level = 3</code> and <code>lto = "fat"</code>.',
-      arch_core: 'OS-independent: capture/raster, device models, media/SMTC/LRC/Shazam, productivity & Lunar Calendar, settings, i18n (en/vi), geometry, glass, mascots & QR.',
-      arch_app: 'Windows native: Direct2D / DirectComposition + <code>glass.hlsl</code> shader, DWM HostBackdrop, OLE drag-and-drop, WASAPI recorder, ONNX OCR, UIA notifications & 8 pages.',
-      arch_assets: 'Vector SVG/PNG brand suite and automated GitHub Actions release packaging for x64 & ARM64.',
+      exp_eyebrow: 'EFFORTLESS EXPERIENCE', exp_title: 'Polished in every moment, never in your way',
+      exp_desc: 'NotchNeik is crafted to blend into Windows like a built-in feature — always ready when you need it and quietly stepping aside when you focus.',
+      exp1_t: 'Auto-hides for movies & games',
+      exp1_d: 'Automatically disappears during fullscreen videos, presentations, and games so it never blocks what you are watching.',
+      exp2_t: 'Gentle on desktops and laptops',
+      exp2_d: 'Starts in an instant and runs smoothly all day without slowing down your PC or draining battery.',
+      exp3_t: 'Crisp on every display',
+      exp3_d: 'Supports high-DPI displays and multi-monitor setups, and lets you drag the Notch anywhere you prefer.',
 
-      priv_eyebrow: 'PRIVACY FIRST', priv_title: 'Local by default, transparent on the network',
-      p1_t: 'Stored locally:', p1_d: 'tasks, water logs, shelf items, notes, and settings stay in <code>%APPDATA%\\NotchNeik</code> (cache &amp; logs in <code>%LOCALAPPDATA%\\NotchNeik</code>).',
-      p2_t: 'No Administrator rights required:', p2_d: 'no keystroke logging and no behavioral telemetry.',
-      p3_t: 'Automatic password protection:', p3_d: 'honors private flags (<code>ExcludeClipboardContentFromMonitorProcessing</code>, <code>Clipboard Viewer Ignore</code>, <code>CanIncludeInClipboardHistory = 0</code>) from password managers.',
-      p4_t: 'Opt-in, clear network calls:', p4_d: 'lyrics (LRCLIB, optional NetEase off by default, 4-hex SHA-256 prefix for SponsorBlock); Shazam sends a 6s audio fingerprint only when clicked; weather (ipwho.is / Open-Meteo) every 30 min when enabled; updates via GitHub Releases.',
-      p5_t: 'Offline OCR & local LAN Drop:', p5_d: 'text recognition runs entirely on-device (extra language packs only download on request). LAN Drop opens only on local Wi-Fi while enabled and stops immediately when toggled off.',
+      priv_eyebrow: 'PRIVACY FIRST', priv_title: 'Your data always belongs to you',
+      p1_t: 'Stored right on your PC:', p1_d: 'tasks, notes, water logs, shelf items, and personal settings stay directly on your computer — never uploaded to the cloud.',
+      p2_t: 'No tracking, no Admin rights:', p2_d: 'runs safely as a regular desktop app with zero usage tracking and zero keystroke recording.',
+      p3_t: 'Skips passwords automatically:', p3_d: 'clipboard history automatically respects privacy flags and avoids saving passwords copied from password managers.',
+      p4_t: 'Connects only when you ask:', p4_d: 'uses the internet only for features you choose, such as fetching lyrics, identifying songs, updating weather, or checking for updates.',
+      p5_t: 'Offline text reading & safe sharing:', p5_d: 'image text extraction runs completely on your device. QR file sharing opens only on your local Wi-Fi when turned on and closes the moment you turn it off.',
 
-      dl_eyebrow: 'INSTALL & UPDATE', dl_title: 'Extract and run on Windows 10/11',
-      dl_desc: 'Grab the prebuilt zip with SHA-256 checksums from GitHub Releases, or check for updates right inside <strong>Settings → About</strong>.',
-      dl_recommended: 'Recommended', dl_x64_title: 'Windows 10/11 (64-bit)',
-      dl_x64_note: 'Best for most modern Intel / AMD Windows desktops and laptops. Simply extract and run — zero installer clutter.',
-      dl_btn_x64: 'Download x64 from Releases', dl_arm_title: 'Windows 10/11 (ARM64)',
-      dl_arm_note: 'Natively compiled for Windows ARM64 devices (Copilot+ PC, Surface Pro ARM, Snapdragon X) for maximum efficiency.',
-      dl_btn_arm64: 'Download ARM64 from Releases',
-      build_title: 'Build from source (Rust 2021)',
-      build_desc: 'Requires Windows 10/11 and the Rust toolchain (<code>rustup.rs</code>). Output binary: <code>target\\release\\notchneik.exe</code>.',
-      copy_btn: 'Copy', copied_btn: 'Copied!',
-      dl_checksum_note: 'Every release includes', dl_checksum_tail: 'so you can verify archive integrity.',
-      footer_desc: 'Living, lightweight, all-in-one Notch for Windows 10/11. Open source under the MIT License.',
-      footer_built: 'Built in pure Rust · Direct2D · DirectComposition',
+      dl_eyebrow: 'FREE DOWNLOAD', dl_title: 'Get started in just seconds',
+      dl_desc: 'Completely free for Windows 10 and Windows 11. No ads, no complicated installer, and built-in update checks right inside Settings.',
+      dl_recommended: 'Recommended', dl_x64_sub: 'Most popular · Intel / AMD',
+      dl_x64_title: 'For most Windows PCs',
+      dl_x64_note: 'Ideal for the vast majority of modern Windows 10/11 desktops and laptops. Simply download, extract, and launch.',
+      dl_btn_x64: 'Download for Windows (64-bit)',
+      dl_arm_sub: 'Snapdragon / Surface ARM', dl_arm_badge: 'Battery friendly',
+      dl_arm_title: 'For Windows ARM laptops',
+      dl_arm_note: 'Tailored for thin-and-light laptops powered by Snapdragon X, Copilot+ PCs, and Surface Pro ARM.',
+      dl_btn_arm64: 'Download for Windows ARM',
+      qs_title: '3 simple steps to get started',
+      qs1_t: 'Download & extract', qs1_d: 'Grab the version for your PC above and extract it into any folder.',
+      qs2_t: 'Launch NotchNeik', qs2_d: 'Double-click the app — the Notch appears at the top of your screen immediately, no setup wizard needed.',
+      qs3_t: 'Make it yours', qs3_d: 'Pick your favorite glass style, mascot, and turn on start with Windows inside Settings.',
+      dl_oss_note: 'NotchNeik is free and open-source software.', dl_oss_link: 'Learn more on GitHub →',
+      footer_desc: 'A living, lightweight, all-in-one Notch for Windows 10 & 11. Free and open source.',
+      footer_built: 'Crafted for Windows 10 & 11 users',
 
       // Simulator dynamic text
       sim_shazam_listening: 'Listening…', sim_shazam_found: 'Aurora Night — NotchNeik OST',
       sim_w_weather: 'Weather', sim_w_sys: 'System', sim_w_pomo: 'Pomodoro', sim_w_water: 'Water', sim_w_calendar: 'Calendar', sim_w_devices: 'Devices',
-      sim_w_lunar_val: '19/11 Lunar', sim_w_lunar_sub: 'Year of Horse · Solstice', sim_w_cond: 'Partly Cloudy',
+      sim_w_lunar_val: '19/11 Lunar', sim_w_lunar_sub: 'Year of Horse · Solstice', sim_w_cond: 'Partly Cloudy', sim_w_city: 'Ho Chi Minh City', sim_w_date_cal: '27 Dec',
       pomo_focus: 'Focus', pomo_short: 'Short break', pomo_of: 'of',
       water_drink: 'Drink', water_rem: 'Reminders', water_of: 'of',
       shelf_items: 'items', shelf_select: 'Select', shelf_clear: 'Remove all', shelf_sure: 'Sure?', shelf_folder: 'Folder',
       sim_shelf_stop: 'Stop', sim_shelf_qr_cap: 'Scan on phone (same Wi-Fi)', shelf_copied: 'Copied',
       todo_today: 'today', todo_ph: 'Add a task…', todo_cal: 'Calendar',
-      todo_1: 'Record v2.2.2 demo (60 FPS)', todo_2: 'Check headset battery', todo_3: 'Send deck via LAN Drop',
-      dev_charging: 'charging', dev_just_now: 'seen just now',
+      todo_1: 'Send weekly report to team', todo_2: 'Check headset battery before meeting', todo_3: 'Send photos to phone via QR',
+      dev_charging: 'charging', dev_just_now: 'seen just now', dev_rescan: 'Rescan devices',
       clip_tab_hist: 'Clipboard', clip_tab_notes: 'Notes', clip_clear: 'Clear all', clip_copied: 'Copied',
       clip_img: 'Image · 1420×800', note_ph: 'Note or https:// link...',
-      rec_active: 'Recording', rec_paused: 'Paused', rec_pause: 'Pause', rec_resume: 'Resume', rec_stop: 'Stop & save', rec_cancel: 'Discard recording',
-      lyric_lines: [
-        ['Aurora', 'light', 'gently', 'touches', 'the', 'screen'],
-        ['Pure', 'native', 'Rust', 'gliding', 'silky', 'smooth']
-      ]
+      rec_active: 'Recording', rec_paused: 'Paused', rec_pause: 'Pause', rec_resume: 'Resume', rec_stop: 'Stop & save', rec_cancel: 'Discard recording', rec_sub: 'Crisp MP4 video · 60 FPS'
     }
   };
+
+  /* Timed bilingual LRC track for smooth 60 FPS word-sync & vertical scroll */
+  const LRC_DURATION = 24.0;
+  const LRC_LINES = {
+    vi: [
+      { start: 0.0, end: 4.0, words: ['Trên', 'đỉnh', 'màn', 'hình', 'tĩnh', 'lặng'], trans: 'Above the quiet desktop edge' },
+      { start: 4.0, end: 8.0, words: ['Ánh', 'sáng', 'cực', 'quang', 'khẽ', 'chạm'], trans: 'Aurora light gently touches down' },
+      { start: 8.0, end: 12.0, words: ['Từng', 'giai', 'điệu', 'ngân', 'vang', 'dịu', 'dàng'], trans: 'Every melody drifting soft and clear' },
+      { start: 12.0, end: 16.0, words: ['Gói', 'trọn', 'tiện', 'ích', 'trong', 'tầm', 'tay'], trans: 'Everyday tools within easy reach' },
+      { start: 16.0, end: 20.0, words: ['Kính', 'lỏng', 'trong', 'suốt', 'đầy', 'tinh', 'tế'], trans: 'Liquid glass gleaming softly' },
+      { start: 20.0, end: 24.0, words: ['NotchNeik', 'đồng', 'hành', 'mỗi', 'ngày'], trans: 'NotchNeik beside you every day' }
+    ],
+    en: [
+      { start: 0.0, end: 4.0, words: ['Above', 'the', 'quiet', 'desktop', 'edge'], trans: 'Trên đỉnh màn hình tĩnh lặng' },
+      { start: 4.0, end: 8.0, words: ['Aurora', 'light', 'gently', 'touches', 'down'], trans: 'Ánh sáng cực quang khẽ chạm' },
+      { start: 8.0, end: 12.0, words: ['Every', 'melody', 'drifting', 'soft', 'and', 'clear'], trans: 'Từng giai điệu ngân vang dịu dàng' },
+      { start: 12.0, end: 16.0, words: ['Everyday', 'tools', 'within', 'easy', 'reach'], trans: 'Gói trọn tiện ích trong tầm tay' },
+      { start: 16.0, end: 20.0, words: ['Liquid', 'glass', 'gleaming', 'so', 'softly'], trans: 'Kính lỏng trong suốt đầy tinh tế' },
+      { start: 20.0, end: 24.0, words: ['NotchNeik', 'beside', 'you', 'every', 'day'], trans: 'NotchNeik đồng hành mỗi ngày' }
+    ]
+  };
+
+  function getLrcLines() {
+    const raw = LRC_LINES[state.lang] || LRC_LINES.vi;
+    return raw.map((line) => {
+      const span = (line.end - line.start) * 0.84;
+      const totalChars = line.words.reduce((acc, w) => acc + Math.max(2, w.length), 0);
+      let cursor = line.start;
+      const wordTimings = line.words.map((text) => {
+        const weight = Math.max(2, text.length) / totalChars;
+        const dur = span * weight;
+        const item = { text, start: cursor, dur };
+        cursor += dur;
+        return item;
+      });
+      return { ...line, fullText: line.words.join(' '), wordTimings };
+    });
+  }
+
+  const LY_OTHER_SCALE = 0.93;
+  const LY_OTHER_ALPHA = 0.30;
+  const LY_TRANS_WINDOW_S = 0.52;
+  const LY_GAP_PX = 8;
+
+  function smoothstep(x) {
+    const t = Math.max(0, Math.min(1, x));
+    return t * t * (3 - 2 * t);
+  }
 
   /* Simulator State */
   const state = {
@@ -456,11 +512,13 @@
     mascotSmile: false,
     pinned: false,
     page: 'music',          // PageKind::ALL + 'recorder'
-    lyricsMode: false,
+    lyricsMode: true,
     playing: true,
-    lyricLine: 0,
-    lyricWord: 0,
-    offsetMs: 0,
+    songTime: 4.9,
+    lastRafMs: 0,
+    shownClosedLineIdx: -1,
+    shownClosedLang: 'vi',
+    mountedLyricsLang: '',
     recogState: 'idle',     // idle | listening | found
     pomoPhase: 'focus',     // focus | short
     pomoSecs: 25 * 60,
@@ -474,10 +532,10 @@
     shelfCopied: false,
     shelfHover: null,
     shelfItems: [
-      { id: 1, name: 'screen_60fps.mp4', meta: '18.4 MB', folder: false },
-      { id: 2, name: 'capture_ocr.png', meta: '1.2 MB', folder: false },
-      { id: 3, name: 'Brand Assets', meta: 'folder', folder: true },
-      { id: 4, name: 'notchneik-x64.zip', meta: '4.8 MB', folder: false }
+      { id: 1, name: 'video_quay_man_hinh.mp4', meta: '18.4 MB', folder: false },
+      { id: 2, name: 'anh_chup_ghi_chu.png', meta: '1.2 MB', folder: false },
+      { id: 3, name: 'Tài liệu dự án', meta: 'folder', folder: true },
+      { id: 4, name: 'Ke_hoach_tuan.pdf', meta: '2.4 MB', folder: false }
     ],
     todos: [
       { id: 1, title: null, key: 'todo_1', color: '#62B6FF', done: false, due: '09:30', overdue: false },
@@ -490,12 +548,12 @@
     noteDraft: '',
     clips: [
       { id: 1, pinned: true, image: true, age: '2m' },
-      { id: 2, pinned: false, text: 'cargo build -p notchneik --release --locked', age: '14m' },
-      { id: 3, pinned: false, text: 'https://github.com/toolbykien/NotchNeik', age: '28m' }
+      { id: 2, pinned: false, text: 'Họp nhóm thiết kế lúc 15:00 chiều nay', age: '14m' },
+      { id: 3, pinned: false, text: 'https://open.spotify.com', age: '28m' }
     ],
     notes: [
-      { id: 1, text: 'https://lrclib.net' },
-      { id: 2, text: 'BeVietnamPro OCR offline pack ready' }
+      { id: 1, text: 'Ý tưởng bài thuyết trình thứ Hai' },
+      { id: 2, text: 'Mua quà sinh nhật cuối tuần' }
     ],
     dashLeft: 0,
     dashRight: 1,
@@ -584,64 +642,237 @@
   function updateStatusBar() {
     const devSlot = $('#nsDevices');
     const pcSlot = $('#nsPcRing');
+    const rightBtn = $('#nsRightAction');
     if (devSlot) {
       devSlot.innerHTML = `
-        <span class="bat-ring" title="WH-1000XM5 · 85%">${ringSvg(85, '#30D158', 18, 2.2)}<span class="ring-ico">${iconSvg('Bolt', 8)}</span></span>
-        <span class="bat-ring" title="MX Master 3S · 64%">${ringSvg(64, '#30D158', 18, 2.2)}<span class="ring-ico">${iconSvg('Mouse', 8)}</span></span>
+        <span class="bat-ring" title="WH-1000XM5 · 85%">${ringSvg(85, '#30D158', 20, 2.3)}<span class="ring-center-ico">${iconSvg('Headphones', 10)}</span></span>
+        <span class="bat-ring" title="MX Master 3S · 64%">${ringSvg(64, '#30D158', 20, 2.3)}<span class="ring-center-ico">${iconSvg('Mouse', 10)}</span></span>
       `;
     }
     if (pcSlot) {
-      pcSlot.innerHTML = `<span class="bat-ring" title="PC · 86%">${ringSvg(86, '#30D158', 18, 2.2)}<span class="ring-ico">${iconSvg('Bolt', 8)}</span></span>`;
+      pcSlot.innerHTML = `<span class="bat-ring" title="PC · 86%">${ringSvg(86, '#30D158', 20, 2.3)}<span class="ring-center-ico">${iconSvg('Bolt', 10)}</span></span>`;
+    }
+    if (rightBtn) {
+      if (state.page === 'music') {
+        rightBtn.removeAttribute('hidden');
+        rightBtn.dataset.action = 'shazam';
+        rightBtn.title = 'Shazam';
+        rightBtn.innerHTML = iconSvg('Search', 13);
+      } else if (state.page === 'devices') {
+        rightBtn.removeAttribute('hidden');
+        rightBtn.dataset.action = 'dev-rescan';
+        rightBtn.title = t('dev_rescan');
+        rightBtn.innerHTML = iconSvg('Reset', 13);
+      } else {
+        rightBtn.setAttribute('hidden', '');
+        rightBtn.removeAttribute('data-action');
+      }
     }
   }
 
-  function updateClosedChrome() {
+  function setClosedCenterText(text, isLyric, animate) {
+    const wrap = $('#ncCenterWrap');
+    if (!wrap) return;
+    const existing = wrap.querySelector('.nc-center-text:not(.nc-fade-out)');
+    if (!existing) {
+      wrap.innerHTML = `<div class="nc-center-text${isLyric ? ' is-lyric' : ''}">${text}</div>`;
+      return;
+    }
+    if (existing.textContent === text) {
+      existing.classList.toggle('is-lyric', isLyric);
+      return;
+    }
+    if (!animate) {
+      existing.textContent = text;
+      existing.classList.toggle('is-lyric', isLyric);
+      return;
+    }
+    // Smooth vertical crossfade mirroring activities.rs (420ms)
+    wrap.querySelectorAll('.nc-fade-out').forEach((el) => el.remove());
+    existing.classList.remove('nc-fade-in');
+    existing.classList.add('nc-fade-out');
+    const next = document.createElement('div');
+    next.className = `nc-center-text${isLyric ? ' is-lyric' : ''} nc-fade-in`;
+    next.textContent = text;
+    wrap.appendChild(next);
+    setTimeout(() => { if (existing.parentNode === wrap) existing.remove(); }, 460);
+  }
+
+  function getActiveLineIndex(lines, tSec) {
+    for (let i = 0; i < lines.length; i++) {
+      if (tSec >= lines[i].start && tSec < lines[i].end) return i;
+    }
+    return 0;
+  }
+
+  function updateClosedChrome(forceText = false) {
     const shell = $('#notchShell');
     const left = $('#ncLeftSlot');
-    const center = $('#ncCenterText');
     const right = $('#ncRightSlot');
-    if (!shell || !left || !center || !right) return;
+    if (!shell || !left || !right) return;
 
     if (state.recording) {
       shell.classList.remove('has-lyric');
       left.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:${state.recPaused ? '#FFD60A' : '#FF453A'};box-shadow:0 0 8px ${state.recPaused ? '#FFD60A' : '#FF453A'};display:block"></span>`;
-      center.textContent = fmtTime(state.recSecs);
-      center.classList.remove('is-lyric');
+      setClosedCenterText(fmtTime(state.recSecs), false, false);
       right.innerHTML = `<span style="color:${state.recPaused ? '#FFD60A' : '#FF453A'};display:flex">${iconSvg('Video', 13)}</span>`;
+      state.shownClosedLineIdx = -1;
       return;
     }
 
     if (state.playing) {
-      const lines = t('lyric_lines');
-      const lineStr = lines[state.lyricLine % lines.length].join(' ');
+      const lines = getLrcLines();
+      const idx = getActiveLineIndex(lines, state.songTime);
       shell.classList.add('has-lyric');
-      left.innerHTML = `<span class="nc-disc"></span>`;
-      center.textContent = lineStr;
-      center.classList.add('is-lyric');
-      right.innerHTML = `<span class="eq-bars-5"><i></i><i></i><i></i><i></i><i></i></span>`;
+      if (!left.querySelector('.nc-disc')) {
+        left.innerHTML = `<span class="nc-disc"></span>`;
+      }
+      if (!right.querySelector('.eq-bars-5') || right.querySelector('.eq-bars-5.paused')) {
+        right.innerHTML = `<span class="eq-bars-5"><i></i><i></i><i></i><i></i><i></i></span>`;
+      }
+      const changed = idx !== state.shownClosedLineIdx || state.shownClosedLang !== state.lang;
+      if (changed || forceText) {
+        setClosedCenterText(lines[idx].fullText, true, state.shownClosedLineIdx !== -1 && state.shownClosedLang === state.lang && !forceText);
+        state.shownClosedLineIdx = idx;
+        state.shownClosedLang = state.lang;
+      }
     } else {
       shell.classList.remove('has-lyric');
-      left.innerHTML = `<span class="bat-ring">${ringSvg(86, '#30D158', 18, 2.2)}<span class="ring-ico">${iconSvg('Bolt', 8)}</span></span>`;
-      center.textContent = `${$('#nsDate')?.textContent || '27/12'} (19/11 ÂL) · ${$('#nsTime')?.textContent || '08:49'}`;
-      center.classList.remove('is-lyric');
+      left.innerHTML = `<span class="bat-ring">${ringSvg(86, '#30D158', 20, 2.3)}<span class="ring-center-ico">${iconSvg('Bolt', 10)}</span></span>`;
+      setClosedCenterText(`${$('#nsDate')?.textContent || '27/12'} (19/11 ÂL) · ${$('#nsTime')?.textContent || '08:49'}`, false, false);
       right.innerHTML = `<span class="eq-bars-5 paused"><i></i><i></i><i></i><i></i><i></i></span>`;
+      state.shownClosedLineIdx = -1;
     }
+  }
+
+  function renderRecogStrip() {
+    const wrap = $('#neRecogWrap');
+    if (!wrap) return;
+    if (state.page !== 'music' || state.recogState === 'idle') {
+      wrap.setAttribute('hidden', '');
+      wrap.innerHTML = '';
+      return;
+    }
+    wrap.removeAttribute('hidden');
+    wrap.innerHTML = `
+      <div class="pg-recog-strip">
+        <span class="pg-recog-dot"></span>
+        <span>${state.recogState === 'listening' ? t('sim_shazam_listening') : t('sim_shazam_found')}</span>
+        <span class="spacer"></span>
+        ${state.recogState === 'found' ? `<button type="button" class="n-pill-btn sq sm" style="height:18px;width:18px">${iconSvg('Copy', 10)}</button>` : ''}
+        <button type="button" class="n-pill-btn sq sm" style="height:18px;width:18px" data-action="dismiss-recog">${iconSvg('Close', 10)}</button>
+      </div>
+    `;
+  }
+
+  function mountLyricsDom(force = false) {
+    const list = $('#lyricsList');
+    if (!list) return;
+    if (!force && state.mountedLyricsLang === state.lang && list.children.length > 0) return;
+    state.mountedLyricsLang = state.lang;
+    const lines = getLrcLines();
+    list.innerHTML = lines.map((line, i) => `
+      <div class="ly-row" data-ly-idx="${i}" data-start="${line.start}">
+        <div class="ly-main">${line.wordTimings.map((w) => `<span class="ly-word">${w.text}</span>`).join('')}</div>
+        <div class="ly-trans">${line.trans}</div>
+      </div>
+    `).join('');
+    updateLyricsFrame();
+  }
+
+  function updateLyricsFrame() {
+    const col = $('#neLyricsCol');
+    const list = $('#lyricsList');
+    if (!col || !list || col.hasAttribute('hidden')) return;
+    const rowEls = Array.from(list.querySelectorAll('.ly-row'));
+    if (!rowEls.length) return;
+
+    const lines = getLrcLines();
+    const tSec = state.songTime;
+    const cur = getActiveLineIndex(lines, tSec);
+    const curLine = lines[cur];
+    const nextLine = lines[(cur + 1) % lines.length];
+
+    // Smooth vertical transition in the final LY_TRANS_WINDOW_S of the current line
+    let p = 0;
+    const timeLeft = curLine.end - tSec;
+    if (cur < lines.length - 1 && timeLeft < LY_TRANS_WINDOW_S) {
+      p = smoothstep(1 - timeLeft / LY_TRANS_WINDOW_S);
+    }
+
+    const heights = rowEls.map((el) => el.offsetHeight || 38);
+    const centers = [];
+    let acc = 0;
+    for (let i = 0; i < heights.length; i++) {
+      centers.push(acc + heights[i] / 2);
+      acc += heights[i] + LY_GAP_PX;
+    }
+
+    const nextIdx = Math.min(cur + 1, heights.length - 1);
+    const anchor = centers[cur] + (centers[nextIdx] - centers[cur]) * p;
+
+    rowEls.forEach((el, i) => {
+      const h = heights[i];
+      const y = centers[i] - anchor - h / 2;
+      let scale = LY_OTHER_SCALE;
+      let alpha = LY_OTHER_ALPHA;
+      if (i === cur) {
+        scale = 1 + (LY_OTHER_SCALE - 1) * p;
+        alpha = 1 + (LY_OTHER_ALPHA - 1) * p;
+      } else if (i === cur + 1 && p > 0) {
+        scale = LY_OTHER_SCALE + (1 - LY_OTHER_SCALE) * p;
+        alpha = LY_OTHER_ALPHA + (1 - LY_OTHER_ALPHA) * p;
+      }
+      el.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+      el.style.opacity = alpha.toFixed(3);
+      el.classList.toggle('is-active', i === cur);
+
+      if (i === cur) {
+        const wEls = el.querySelectorAll('.ly-word');
+        const timings = curLine.wordTimings;
+        wEls.forEach((wEl, wi) => {
+          const wt = timings[wi];
+          const wf = Math.max(0, Math.min(1, (tSec - wt.start) / wt.dur));
+          wEl.style.setProperty('--wf', `${(wf * 100).toFixed(1)}%`);
+          const isSinging = wf > 0 && wf < 1;
+          const lift = isSinging ? -Math.sin(wf * Math.PI) * 1.4 : 0;
+          wEl.style.setProperty('--ly-lift', `${lift.toFixed(2)}px`);
+        });
+      }
+    });
+
+    // Keep reference to avoid unused lint
+    void nextLine;
   }
 
   function updateNotchChrome() {
     const shell = $('#notchShell');
     if (!shell) return;
+    const isSplitLyrics = state.notchState === 'expanded' && state.page === 'music' && state.lyricsMode;
     shell.classList.toggle('is-expanded', state.notchState === 'expanded');
     shell.classList.toggle('is-closed', state.notchState === 'closed');
     shell.classList.toggle('is-rest', state.notchState === 'rest');
     shell.classList.toggle('shape-notch', state.shape === 'notch');
     shell.classList.toggle('shape-pill', state.shape === 'pill');
-    shell.classList.toggle('is-lyrics-mode', state.notchState === 'expanded' && state.page === 'music' && state.lyricsMode);
-    shell.classList.toggle('has-recog-strip', state.notchState === 'expanded' && state.page === 'music' && state.recogState !== 'idle');
+    shell.classList.toggle('is-lyrics-mode', isSplitLyrics);
 
     ['classic', 'smoke', 'frost', 'liquid', 'light'].forEach((lk) => {
       shell.classList.toggle(`look-${lk}`, state.look === lk);
     });
+
+    const div = $('#neLyricsDivider');
+    const col = $('#neLyricsCol');
+    if (div && col) {
+      if (isSplitLyrics) {
+        div.removeAttribute('hidden');
+        col.removeAttribute('hidden');
+        mountLyricsDom();
+        requestAnimationFrame(updateLyricsFrame);
+      } else {
+        div.setAttribute('hidden', '');
+        col.setAttribute('hidden', '');
+      }
+    }
 
     const dockRow = $('#detachedDockRow');
     if (dockRow) dockRow.classList.toggle('visible', state.notchState === 'expanded');
@@ -659,6 +890,8 @@
     const recToggle = $('#simRecToggle');
     if (recToggle) recToggle.classList.toggle('active', state.recording);
 
+    updateStatusBar();
+    renderRecogStrip();
     renderDock();
     updateClosedChrome();
   }
@@ -690,7 +923,7 @@
         <strong style="font-size:1.7rem;line-height:1">28°</strong>
         <div><div style="font-size:0.74rem;font-weight:600;color:#38BDF8">${t('sim_w_cond')}</div><div style="font-size:0.66rem;color:var(--n-dim)">H:32°  L:24°</div></div>
       </div>
-      <div style="font-size:0.68rem;color:var(--n-dim);margin-top:4px">TP. Hồ Chí Minh</div>`;
+      <div style="font-size:0.68rem;color:var(--n-dim);margin-top:4px">${t('sim_w_city')}</div>`;
     } else if (w.id === 'telemetry') {
       inner = `
         <div class="pg-bar-row"><span class="lbl">CPU</span><div class="track"><div class="fill" style="width:${state.cpu}%;background:#22D3EE"></div></div><span class="val">${state.cpu}%</span></div>
@@ -708,7 +941,7 @@
         <div style="font-size:0.68rem;color:var(--n-dim);margin-bottom:5px">${t('water_of')} ${fmtLiters(state.waterGoal)} · ${pct}%</div>
         <div class="pg-w-bar" style="margin:0"><div class="pg-w-fill" style="width:${pct}%"></div></div>`;
     } else if (w.id === 'calendar') {
-      inner = `<div style="font-size:1.05rem;font-weight:700">27 Thg 12</div>
+      inner = `<div style="font-size:1.05rem;font-weight:700">${t('sim_w_date_cal')}</div>
         <div style="display:inline-block;margin:3px 0;padding:1px 7px;border-radius:99px;background:rgba(168,85,247,0.22);color:#E9D5FF;font-size:0.68rem;font-weight:600">${t('sim_w_lunar_val')}</div>
         <div style="font-size:0.66rem;color:var(--n-dim)">${t('sim_w_lunar_sub')}</div>`;
     } else {
@@ -741,73 +974,40 @@
 
     switch (state.page) {
       case 'music': {
-        const lines = t('lyric_lines');
-        const words = lines[state.lyricLine % lines.length];
-        const prevLine = lines[(state.lyricLine + 1) % lines.length].join(' ');
-        const wordHtml = words.map((w, i) => `<span class="kw${i <= state.lyricWord ? ' on' : ''}">${w}</span>`).join(' ');
-        const offSign = state.offsetMs > 0 ? '+' : '';
-        const offStr = `${offSign}${(state.offsetMs / 1000).toFixed(1)}s`;
-        const trans = state.lang === 'vi' ? 'Aurora light gently touches the screen' : 'Ánh sáng cực quang khẽ chạm màn hình';
-
+        const pct = ((state.songTime / LRC_DURATION) * 100).toFixed(2);
+        const rem = Math.max(0, LRC_DURATION - state.songTime);
         body.innerHTML = `
-          <div class="pg-music-wrap">
-            <div class="pg-music-split">
-              <div class="pg-music-left">
-                <div class="pg-music-top">
-                  <div class="pg-art${state.playing ? '' : ' paused'}"></div>
-                  <div class="pg-m-meta">
-                    <div class="pg-m-title-row">
-                      <span class="pg-m-title">Aurora Night</span>
-                      <span class="eq-bars-5${state.playing ? '' : ' paused'}" style="color:#22D3EE"><i></i><i></i><i></i><i></i><i></i></span>
-                    </div>
-                    <div class="pg-m-artist">NotchNeik - Single</div>
-                  </div>
-                  <button type="button" class="pg-recog-btn" data-action="shazam" title="Shazam">${iconSvg('Search', 13)}</button>
+          <div class="pg-music-left">
+            <div class="pg-music-top">
+              <div class="pg-art${state.playing ? '' : ' paused'}"></div>
+              <div class="pg-m-meta">
+                <div class="pg-m-title-row">
+                  <span class="pg-m-title">Aurora Night</span>
+                  <span class="eq-bars-5${state.playing ? '' : ' paused'}" style="color:#22D3EE"><i></i><i></i><i></i><i></i><i></i></span>
                 </div>
-                <div class="pg-prog-row">
-                  <span>1:24</span>
-                  <div class="pg-track"><div class="pg-track-fill" style="width:38%"></div></div>
-                  <span>-2:18</span>
-                </div>
-                <div class="pg-controls">
-                  <div class="pg-ctrl-grp">
-                    <button type="button" class="n-pill-btn sq sm" title="Open player">${iconSvg('Open', 12)}</button>
-                    <button type="button" class="n-pill-btn sq sm${state.lyricsMode ? ' accent-cyan' : ''}" data-action="toggle-lyrics" title="Lyrics">${iconSvg('Lyrics', 12)}</button>
-                  </div>
-                  <div class="pg-ctrl-grp">
-                    <button type="button" class="n-pill-btn sq sm">${iconSvg('Prev', 12)}</button>
-                    <button type="button" class="n-pill-btn sm pg-play-pill primary-blue" data-action="toggle-play">${iconSvg(state.playing ? 'Pause' : 'Play', 13)}</button>
-                    <button type="button" class="n-pill-btn sq sm">${iconSvg('Next', 12)}</button>
-                  </div>
-                  <div class="pg-vol-wrap">
-                    <button type="button" class="n-pill-btn sq sm">${iconSvg('Volume', 12)}</button>
-                    ${state.lyricsMode ? '' : '<div class="pg-vol-slider"><i></i></div>'}
-                  </div>
-                </div>
+                <div class="pg-m-artist">NotchNeik - Single</div>
               </div>
-              ${state.lyricsMode ? `
-                <div class="pg-lyrics-div"></div>
-                <div class="pg-lyrics-col">
-                  <div class="pg-ly-dim">${prevLine}</div>
-                  <div class="pg-ly-cur">${wordHtml}</div>
-                  <div class="pg-ly-trans">${trans}</div>
-                  <div class="pg-ly-offset">
-                    <button type="button" class="n-pill-btn sq sm" style="height:18px;width:18px" data-action="off-minus">−</button>
-                    <span>${offStr}</span>
-                    <button type="button" class="n-pill-btn sq sm" style="height:18px;width:18px" data-action="off-plus">+</button>
-                  </div>
-                </div>
-              ` : ''}
             </div>
-            ${state.recogState !== 'idle' ? `
-              <div class="pg-recog-strip">
-                <span class="pg-recog-dot"></span>
-                <span>${state.recogState === 'listening' ? t('sim_shazam_listening') : t('sim_shazam_found')}</span>
-                <span class="spacer"></span>
-                ${state.recogState === 'found' ? `<button type="button" class="n-pill-btn sq sm" style="height:18px;width:18px">${iconSvg('Copy', 10)}</button>` : ''}
-                <button type="button" class="n-pill-btn sq sm" style="height:18px;width:18px" data-action="dismiss-recog">${iconSvg('Close', 10)}</button>
+            <div class="pg-prog-row">
+              <span id="musicElapsed">${fmtTime(Math.floor(state.songTime))}</span>
+              <div class="pg-track" id="musicSeekTrack" role="slider" aria-label="Seek"><div class="pg-track-fill" id="musicProgFill" style="width:${pct}%"></div></div>
+              <span id="musicRemain">-${fmtTime(Math.ceil(rem))}</span>
+            </div>
+            <div class="pg-controls">
+              <div class="pg-ctrl-grp">
+                <button type="button" class="n-pill-btn sq sm" title="Open player">${iconSvg('Open', 12)}</button>
+                <button type="button" class="n-pill-btn sq sm${state.lyricsMode ? ' accent-cyan' : ''}" data-action="toggle-lyrics" title="Lyrics">${iconSvg('Lyrics', 12)}</button>
               </div>
-            ` : ''}
+              <div class="pg-ctrl-grp">
+                <button type="button" class="n-pill-btn sq sm" data-action="prev-line">${iconSvg('Prev', 12)}</button>
+                <button type="button" class="n-pill-btn sm pg-play-pill primary-blue" data-action="toggle-play">${iconSvg(state.playing ? 'Pause' : 'Play', 13)}</button>
+                <button type="button" class="n-pill-btn sq sm" data-action="next-line">${iconSvg('Next', 12)}</button>
+              </div>
+              <div class="pg-vol-wrap">
+                <button type="button" class="n-pill-btn sq sm">${iconSvg('Volume', 12)}</button>
+                ${state.lyricsMode ? '' : '<div class="pg-vol-slider"><i></i></div>'}
+              </div>
+            </div>
           </div>
         `;
         break;
@@ -821,9 +1021,9 @@
         body.innerHTML = `
           <div class="pg-pomo">
             <div class="pg-pomo-top">
-              <div class="pg-pomo-ring">
+              <div class="pg-pomo-ring" id="pomoRingWrap">
                 ${ringSvg(pct, col, 72, 6)}
-                <span style="color:${col};display:flex">${iconSvg(isBreak ? 'Coffee' : 'Timer', 22)}</span>
+                <span class="ring-center-ico" style="color:${col}">${iconSvg(isBreak ? 'Coffee' : 'Timer', 24)}</span>
               </div>
               <div class="pg-pomo-mid">
                 <div class="pg-pomo-time">${fmtTime(state.pomoSecs)}</div>
@@ -986,7 +1186,7 @@
               ${iconSvg('Headphones', 16)}
               <span class="pg-dev-name">WH-1000XM5</span>
               <span class="pg-dev-status">${t('dev_charging')}</span>
-              <span class="bat-ring">${ringSvg(85, '#30D158', 18, 2.5)}<span class="ring-ico">${iconSvg('Bolt', 8)}</span></span>
+              <span class="bat-ring">${ringSvg(85, '#30D158', 20, 2.3)}<span class="ring-center-ico">${iconSvg('Bolt', 10)}</span></span>
               <span class="pg-dev-pct">85%</span>
             </div>
           </div>
@@ -1061,7 +1261,7 @@
                 <span>${state.recPaused ? t('rec_paused') : t('rec_active')}</span>
               </div>
               <div class="pg-rec-time">${fmtTime(state.recSecs)}</div>
-              <div class="pg-rec-sub">MP4 (H.264 + AAC) · 60 fps</div>
+              <div class="pg-rec-sub">${t('rec_sub')}</div>
             </div>
             <div class="pg-rec-btns">
               <div class="pg-rec-row1">
@@ -1087,6 +1287,8 @@
     });
     $$('.lang-opt').forEach((opt) => opt.classList.toggle('active', opt.getAttribute('data-lang') === state.lang));
     updateNotchChrome();
+    if (state.page === 'music' && state.lyricsMode) mountLyricsDom(true);
+    updateClosedChrome(true);
     renderPage();
   }
 
@@ -1179,6 +1381,38 @@
       renderPage();
     });
 
+    // Status bar right action button (Shazam on Music, Rescan on Devices)
+    $('#nsRightAction')?.addEventListener('click', () => {
+      const act = $('#nsRightAction')?.dataset.action;
+      if (act === 'shazam') {
+        state.recogState = 'listening';
+        renderRecogStrip();
+        setTimeout(() => {
+          if (state.recogState === 'listening') { state.recogState = 'found'; renderRecogStrip(); }
+        }, 1100);
+      } else if (act === 'dev-rescan' && state.page === 'devices') {
+        renderPage();
+      }
+    });
+
+    // Recognize strip dismiss
+    $('#neRecogWrap')?.addEventListener('click', (e) => {
+      if (e.target.closest('[data-action="dismiss-recog"]')) {
+        state.recogState = 'idle';
+        renderRecogStrip();
+      }
+    });
+
+    // Click any LRC line to seek directly (mirrors lyrics.rs)
+    $('#lyricsList')?.addEventListener('click', (e) => {
+      const row = e.target.closest('[data-start]');
+      if (row) {
+        state.songTime = Number(row.dataset.start) || 0;
+        updateLyricsFrame();
+        updateClosedChrome();
+      }
+    });
+
     // Delegated page interactions
     const body = $('#notchPageBody');
     if (body) {
@@ -1193,18 +1427,28 @@
         if (state.shelfHover !== null && state.page === 'shelf') { state.shelfHover = null; renderPage(); }
       });
       body.addEventListener('click', (e) => {
+        const seekTrack = e.target.closest('#musicSeekTrack');
+        if (seekTrack) {
+          const rect = seekTrack.getBoundingClientRect();
+          const f = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          state.songTime = f * LRC_DURATION;
+          updateLyricsFrame();
+          updateClosedChrome();
+          return;
+        }
         const el = e.target.closest('[data-action]');
         if (!el) return;
         const a = el.dataset.action;
         if (a === 'toggle-play') { state.playing = !state.playing; updateClosedChrome(); renderPage(); }
         else if (a === 'toggle-lyrics') { state.lyricsMode = !state.lyricsMode; updateNotchChrome(); renderPage(); }
-        else if (a === 'off-minus') { state.offsetMs = Math.max(-5000, state.offsetMs - 200); renderPage(); }
-        else if (a === 'off-plus') { state.offsetMs = Math.min(5000, state.offsetMs + 200); renderPage(); }
-        else if (a === 'shazam') {
-          state.recogState = 'listening'; updateNotchChrome(); renderPage();
-          setTimeout(() => { if (state.recogState === 'listening') { state.recogState = 'found'; renderPage(); } }, 1100);
+        else if (a === 'prev-line') {
+          state.songTime = (Math.floor(state.songTime / 4) * 4 - 4 + LRC_DURATION) % LRC_DURATION;
+          updateLyricsFrame(); updateClosedChrome();
         }
-        else if (a === 'dismiss-recog') { state.recogState = 'idle'; updateNotchChrome(); renderPage(); }
+        else if (a === 'next-line') {
+          state.songTime = (Math.floor(state.songTime / 4) * 4 + 4) % LRC_DURATION;
+          updateLyricsFrame(); updateClosedChrome();
+        }
         else if (a === 'pomo-toggle') { state.pomoRunning = !state.pomoRunning; renderPage(); }
         else if (a === 'pomo-reset') { state.pomoRunning = false; state.pomoSecs = state.pomoPhase === 'short' ? 5 * 60 : 25 * 60; renderPage(); }
         else if (a === 'pomo-minus') { state.pomoSecs = Math.max(60, state.pomoSecs - 60); renderPage(); }
@@ -1255,50 +1499,47 @@
         }
       });
     }
-
-    // Copy build commands
-    const copyBtn = $('#copyBuildBtn');
-    const copyLabel = $('#copyBuildLabel');
-    const cmdEl = $('#buildCommands');
-    if (copyBtn && copyLabel && cmdEl) {
-      copyBtn.addEventListener('click', () => {
-        const text = cmdEl.textContent.trim();
-        const done = () => {
-          copyBtn.classList.add('is-copied'); copyLabel.textContent = t('copied_btn');
-          setTimeout(() => { copyBtn.classList.remove('is-copied'); copyLabel.textContent = t('copy_btn'); }, 1800);
-        };
-        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done).catch(() => { fallbackCopy(text); done(); });
-        else { fallbackCopy(text); done(); }
-      });
-    }
   }
 
-  function fallbackCopy(text) {
-    const ta = document.createElement('textarea');
-    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); } catch (_) { /* ignore */ }
-    document.body.removeChild(ta);
+  function tickLrc(nowMs) {
+    if (state.lastRafMs === 0) state.lastRafMs = nowMs;
+    const dt = Math.min(0.05, Math.max(0, (nowMs - state.lastRafMs) / 1000));
+    state.lastRafMs = nowMs;
+
+    if (state.playing) {
+      state.songTime = (state.songTime + dt) % LRC_DURATION;
+    }
+
+    // Update Bento Card 1 smooth karaoke sweep
+    const pvSweep = $('#pvLyricSweep');
+    if (pvSweep) {
+      const p = ((state.songTime % 4.0) / 3.4);
+      const pct = Math.max(0, Math.min(100, p * 100));
+      pvSweep.style.setProperty('--pv-wf', `${pct.toFixed(1)}%`);
+    }
+
+    // Update Music progress bar & timestamps smoothly
+    if (state.notchState === 'expanded' && state.page === 'music') {
+      const fill = $('#musicProgFill');
+      const elp = $('#musicElapsed');
+      const rem = $('#musicRemain');
+      if (fill) fill.style.width = `${((state.songTime / LRC_DURATION) * 100).toFixed(2)}%`;
+      if (elp) elp.textContent = fmtTime(Math.floor(state.songTime));
+      if (rem) rem.textContent = `-${fmtTime(Math.ceil(Math.max(0, LRC_DURATION - state.songTime)))}`;
+      if (state.lyricsMode) updateLyricsFrame();
+    }
+
+    // Update Closed Notch live lyrics (crossfade only when line changes)
+    if (state.notchState === 'closed' && state.playing && !state.recording) {
+      updateClosedChrome();
+    }
+
+    requestAnimationFrame(tickLrc);
   }
 
   function startTimers() {
     setInterval(updateClock, 15000);
-
-    setInterval(() => {
-      if (!state.playing) return;
-      const lines = t('lyric_lines');
-      const words = lines[state.lyricLine % lines.length];
-      state.lyricWord += 1;
-      if (state.lyricWord >= words.length) {
-        state.lyricWord = 0;
-        state.lyricLine = (state.lyricLine + 1) % lines.length;
-        updateClosedChrome();
-      }
-      if (state.notchState === 'expanded' && state.page === 'music' && state.lyricsMode) {
-        const kws = $$('#notchPageBody .pg-ly-cur .kw');
-        if (kws.length === words.length) kws.forEach((el, i) => el.classList.toggle('on', i <= state.lyricWord));
-      }
-    }, 650);
+    requestAnimationFrame(tickLrc);
 
     setInterval(() => {
       state.cpu = Math.min(48, Math.max(8, state.cpu + Math.round((Math.random() - 0.5) * 8)));
@@ -1309,10 +1550,18 @@
 
     setInterval(() => {
       if (state.pomoRunning) {
-        state.pomoSecs = state.pomoSecs > 0 ? state.pomoSecs - 1 : (state.pomoPhase === 'short' ? 5 * 60 : 25 * 60);
+        const total = state.pomoPhase === 'short' ? 5 * 60 : 25 * 60;
+        state.pomoSecs = state.pomoSecs > 0 ? state.pomoSecs - 1 : total;
         if (state.notchState === 'expanded' && state.page === 'pomodoro') {
           const el = $('#notchPageBody .pg-pomo-time');
           if (el) el.textContent = fmtTime(state.pomoSecs);
+          const circle = $('#pomoRingWrap svg.ring-svg circle:nth-child(2)');
+          if (circle) {
+            const r = (72 - 6) / 2;
+            const c = 2 * Math.PI * r;
+            const pct = Math.max(4, ((total - state.pomoSecs) / total) * 100);
+            circle.setAttribute('stroke-dasharray', `${((pct / 100) * c).toFixed(1)} ${c.toFixed(1)}`);
+          }
         }
       }
       if (state.recording && !state.recPaused) {
@@ -1340,8 +1589,6 @@
         const armUrl = arm64 ? arm64.browser_download_url : (data.html_url || REPO_RELEASES_LATEST);
         ['#heroBtnX64', '#dlBtnX64'].forEach((s) => { if ($(s)) $(s).href = x64Url; });
         ['#heroBtnArm64', '#dlBtnArm64'].forEach((s) => { if ($(s)) $(s).href = armUrl; });
-        if ($('#dlFileX64') && x64) $('#dlFileX64').textContent = x64.name;
-        if ($('#dlFileArm64') && arm64) $('#dlFileArm64').textContent = arm64.name;
       })
       .catch(() => { /* Keep fallback v2.2.2 */ });
   }

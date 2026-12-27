@@ -603,8 +603,8 @@ pub struct CaptureSettings {
     #[serde(deserialize_with = "or_string")]
     pub ocr_lang: String,
     /// Chạy tiến trình phụ nhẹ quyền Admin qua Task Scheduler để phím tắt chụp
-    /// màn hình (đặc biệt là `PrtSc`) hoạt động cả trên cửa sổ quyền Admin.
-    #[serde(deserialize_with = "or_bool::<_, true>")]
+    /// bằng 1 phím (như `PrtSc`, `F1..F12`) hoạt động cả trên cửa sổ quyền Admin.
+    #[serde(deserialize_with = "or_bool::<_, false>")]
     pub admin_helper: bool,
     /// Đã từng hỏi cài đặt tiến trình phụ quyền Admin ở lần đầu khởi chạy hay chưa.
     #[serde(deserialize_with = "or_bool::<_, false>")]
@@ -642,7 +642,7 @@ impl Default for CaptureSettings {
             hotkey_with_notch: DEFAULT_HOTKEY_WITH_NOTCH.to_string(),
             add_to_shelf: true,
             ocr_lang: "auto".to_string(),
-            admin_helper: true,
+            admin_helper: false,
             admin_helper_asked: false,
             record_cursor: true,
             record_border: true,
@@ -657,8 +657,11 @@ impl Default for CaptureSettings {
 }
 
 /// Có tự động hỏi cấp quyền UAC để cài tiến trình phụ chụp màn hình khi khởi động hay không.
+/// Chỉ cần thiết khi người dùng gán ít nhất một phím tắt chụp bằng 1 phím đơn.
 pub fn should_prompt_admin_helper(simulate: bool, c: &CaptureSettings) -> bool {
-    !simulate && c.admin_helper && !c.admin_helper_asked
+    let single_key =
+        crate::capture::hotkey::is_single_key_combo(&c.hotkey_capture) || crate::capture::hotkey::is_single_key_combo(&c.hotkey_with_notch);
+    !simulate && c.admin_helper && !c.admin_helper_asked && single_key
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1124,33 +1127,41 @@ mod tests {
     use super::*;
 
     #[test]
-    fn capture_admin_helper_defaults_true_and_prompts_once() {
+    fn capture_admin_helper_defaults_false_and_prompts_only_for_single_key() {
         let def = Settings::default();
         assert_eq!(def.capture.hotkey_capture, "ctrl+alt+a");
         assert_eq!(def.capture.hotkey_with_notch, "ctrl+alt+s");
-        assert!(def.capture.admin_helper);
+        assert!(!def.capture.admin_helper);
         assert!(!def.capture.admin_helper_asked);
-        assert!(should_prompt_admin_helper(false, &def.capture));
+        assert!(!should_prompt_admin_helper(false, &def.capture));
         assert!(!should_prompt_admin_helper(true, &def.capture));
 
-        let mut s = Settings::default();
-        s.capture.admin_helper = false;
-        s.capture.admin_helper_asked = true;
-        let json = serde_json::to_string(&s).unwrap();
-        let back: Settings = serde_json::from_str(&json).unwrap();
-        assert!(!back.capture.admin_helper);
-        assert!(back.capture.admin_helper_asked);
-        assert!(!should_prompt_admin_helper(false, &back.capture));
+        // Bật admin_helper với tổ hợp nhiều phím thì không cần tự hỏi UAC.
+        let mut multi_on = Settings::default();
+        multi_on.capture.admin_helper = true;
+        assert!(!should_prompt_admin_helper(false, &multi_on.capture));
 
-        let mut asked_on = Settings::default();
+        // Chỉ hỏi UAC khi có phím đơn và chưa từng hỏi.
+        let mut single_on = Settings::default();
+        single_on.capture.admin_helper = true;
+        single_on.capture.hotkey_with_notch = "prtsc".to_string();
+        assert!(should_prompt_admin_helper(false, &single_on.capture));
+        assert!(!should_prompt_admin_helper(true, &single_on.capture));
+
+        let json = serde_json::to_string(&single_on).unwrap();
+        let back: Settings = serde_json::from_str(&json).unwrap();
+        assert!(back.capture.admin_helper);
+        assert!(!back.capture.admin_helper_asked);
+
+        let mut asked_on = single_on;
         asked_on.capture.admin_helper_asked = true;
         assert!(!should_prompt_admin_helper(false, &asked_on.capture));
 
         let missing: Settings = serde_json::from_str(r#"{}"#).unwrap();
-        assert!(missing.capture.admin_helper);
+        assert!(!missing.capture.admin_helper);
         assert!(!missing.capture.admin_helper_asked);
         let invalid: Settings = serde_json::from_str(r#"{"capture":{"admin_helper":"yes","admin_helper_asked":123}}"#).unwrap();
-        assert!(invalid.capture.admin_helper);
+        assert!(!invalid.capture.admin_helper);
         assert!(!invalid.capture.admin_helper_asked);
     }
 

@@ -9,7 +9,7 @@ use crate::services::ocr::{self, OcrDownloadProgress, OcrLangPack};
 use crate::services::recorder;
 use crate::settings_window::SettingsAction;
 use crate::ui::{wid, wid_n, CursorKind, Ui};
-use notchneik_core::capture::hotkey::{format_combo_display, normalize_combo, HotkeyStatus};
+use notchneik_core::capture::hotkey::{format_combo_display, is_single_key_combo, normalize_combo, HotkeyStatus};
 use notchneik_core::geom::{palette, Color, Point, Rect};
 use notchneik_core::settings::{Settings, DEFAULT_HOTKEY_CAPTURE, DEFAULT_HOTKEY_WITH_NOTCH};
 use notchneik_core::updater::format_bytes;
@@ -179,60 +179,63 @@ pub(super) fn capture_section(
         ctl.action = Some(SettingsAction::StartCaptureNow);
     }
 
-    // --- 1.2. Hỗ trợ cửa sổ quyền Admin (tiến trình phụ qua Task Scheduler) ---
-    let admin_rows = p.card(ui, ctl, &[RowKind::TwoLine]);
-    let admin_sub = match helper_state {
-        CaptureHelperState::Connected => t!("Active: elevated capture helper is connected", "Đã có quyền Admin"),
-        CaptureHelperState::Busy => t!("Configuring helper in Task Scheduler…", "Đang thiết lập tiến trình phụ"),
-        CaptureHelperState::Waiting => t!(
-            "Waiting for helper process (connects on logon or reinstall)",
-            "Đang chờ tiến trình phụ"
-        ),
-        CaptureHelperState::NotElevated => t!(
-            "Helper connected without administrator privileges",
-            "Tiến trình phụ chưa có quyền Admin"
-        ),
-        CaptureHelperState::Off => t!(
-            "support capture over admin apps",
-            "Hỗ trợ chụp màn hình các ứng dụng đang chạy với quyền Admin"
-        ),
-    };
-    let icon_col = match helper_state {
-        CaptureHelperState::Connected => palette::GREEN,
-        CaptureHelperState::NotElevated | CaptureHelperState::Waiting => palette::ORANGE,
-        _ => c.selected,
-    };
-    let slot = row(
-        ui,
-        admin_rows[0],
-        Some((Icon::Bolt, icon_col)),
-        t!("Capture over administrator windows", "Hỗ trợ chụp cửa sổ quyền Admin"),
-        Some(admin_sub),
-        SWITCH_W,
-        c,
-    );
-    let shown_on = s.capture.admin_helper || helper_state == CaptureHelperState::Connected;
-    if let Some(next) = toggle_switch(ui, ctl, wid("set.cap.admin"), slot, shown_on) {
-        if helper_state != CaptureHelperState::Busy {
-            ctl.action = Some(SettingsAction::SetCaptureAdminHelper(next));
-        }
-    }
-    if s.capture.admin_helper && matches!(helper_state, CaptureHelperState::Waiting | CaptureHelperState::NotElevated) {
-        let fix_rows = p.card(ui, ctl, &[RowKind::Plain]);
-        let fix_slot = row(
-            ui,
-            fix_rows[0],
-            None,
-            t!(
-                "If you moved the .exe, reinstall the helper task",
-                "Nếu bạn đã di chuyển tệp .exe, hãy cài lại tác vụ"
+    // --- 1.2. Hỗ trợ cửa sổ quyền Admin (chỉ hiện và cần UAC khi chụp bằng 1 phím đơn) ---
+    let show_admin = is_single_key_combo(&s.capture.hotkey_capture) || is_single_key_combo(&s.capture.hotkey_with_notch);
+    if show_admin {
+        let admin_rows = p.card(ui, ctl, &[RowKind::TwoLine]);
+        let admin_sub = match helper_state {
+            CaptureHelperState::Connected => t!("Active: elevated capture helper is connected", "Đã có quyền Admin"),
+            CaptureHelperState::Busy => t!("Configuring helper in Task Scheduler…", "Đang thiết lập tiến trình phụ"),
+            CaptureHelperState::Waiting => t!(
+                "Waiting for helper process (connects on logon or reinstall)",
+                "Đang chờ tiến trình phụ"
             ),
-            None,
-            136.0,
+            CaptureHelperState::NotElevated => t!(
+                "Helper connected without administrator privileges",
+                "Tiến trình phụ chưa có quyền Admin"
+            ),
+            CaptureHelperState::Off => t!(
+                "Needs UAC once for single-key capture over admin windows",
+                "Cần UAC (hỏi 1 lần) để chụp bằng 1 phím trên cửa sổ quyền Admin"
+            ),
+        };
+        let icon_col = match helper_state {
+            CaptureHelperState::Connected => palette::GREEN,
+            CaptureHelperState::NotElevated | CaptureHelperState::Waiting => palette::ORANGE,
+            _ => c.selected,
+        };
+        let slot = row(
+            ui,
+            admin_rows[0],
+            Some((Icon::Bolt, icon_col)),
+            t!("Capture over administrator windows", "Hỗ trợ chụp cửa sổ quyền Admin"),
+            Some(admin_sub),
+            SWITCH_W,
             c,
         );
-        if link_button(ui, ctl, wid("set.cap.admin.reinstall"), fix_slot, t!("Reinstall", "Cài lại")) {
-            ctl.action = Some(SettingsAction::SetCaptureAdminHelper(true));
+        let shown_on = s.capture.admin_helper || helper_state == CaptureHelperState::Connected;
+        if let Some(next) = toggle_switch(ui, ctl, wid("set.cap.admin"), slot, shown_on) {
+            if helper_state != CaptureHelperState::Busy {
+                ctl.action = Some(SettingsAction::SetCaptureAdminHelper(next));
+            }
+        }
+        if s.capture.admin_helper && matches!(helper_state, CaptureHelperState::Waiting | CaptureHelperState::NotElevated) {
+            let fix_rows = p.card(ui, ctl, &[RowKind::Plain]);
+            let fix_slot = row(
+                ui,
+                fix_rows[0],
+                None,
+                t!(
+                    "If you moved the .exe, reinstall the helper task",
+                    "Nếu bạn đã di chuyển tệp .exe, hãy cài lại tác vụ"
+                ),
+                None,
+                136.0,
+                c,
+            );
+            if link_button(ui, ctl, wid("set.cap.admin.reinstall"), fix_slot, t!("Reinstall", "Cài lại")) {
+                ctl.action = Some(SettingsAction::SetCaptureAdminHelper(true));
+            }
         }
     }
 
