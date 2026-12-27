@@ -564,7 +564,13 @@ pub fn draw_closed(ui: &mut Ui, st: &mut AppState, body: Rect) {
     let box_w = (body.w - left - right).max(0.0);
     let text_box = Rect::new(body.x + left, body.y, box_w, body.h);
     let style = closed_style_for(st.closed_title.showing_lyric);
+    let (active_words, needs_word_fps) = prepare_closed_word_sync(ui, st, &style);
     let elapsed = st.now - st.closed_title.fade_at;
+    let prev_snap = if active_words.is_some() {
+        Some(ui.c.set_text_snap(false))
+    } else {
+        None
+    };
     if let Some(prev) = st
         .closed_title
         .prev
@@ -587,13 +593,27 @@ pub fn draw_closed(ui: &mut Ui, st: &mut AppState, body: Rect) {
         let alpha_in = smoothstep(t_in);
         if alpha_in > 0.005 {
             let xf_in = scale_translate(pivot, 0.94 + 0.06 * in_e, CLOSED_TITLE_SLIDE_DP * (1.0 - in_e));
-            ui.c.layered(text_box, alpha_in, xf_in, |c| c.text(&st.closed_title.shown, text_box, &style));
+            ui.c.layered(text_box, alpha_in, xf_in, |c| {
+                if let Some((ref clips, line_w)) = active_words {
+                    draw_closed_word_line(c, text_box, &style, &st.closed_title.shown, line_w, clips);
+                } else {
+                    c.text(&st.closed_title.shown, text_box, &style);
+                }
+            });
         }
         ui.c.unclip();
         ui.request_anim();
+    } else if let Some((ref clips, line_w)) = active_words {
+        draw_closed_word_line(ui.c, text_box, &style, &st.closed_title.shown, line_w, clips);
     } else {
         let text = closed_label(st);
         ui.c.text(&text, text_box, &style);
+    }
+    if let Some(snap) = prev_snap {
+        ui.c.set_text_snap(snap);
+    }
+    if needs_word_fps {
+        ui.request_live_fps(30.0);
     }
     if st.settings.closed_song_title && !st.closed_title.last_title.is_empty() && st.media.as_ref().is_none_or(|m| !m.is_playing()) {
         ui.request_live_fps(2.0);
@@ -686,8 +706,78 @@ pub fn current_closed_lyric(st: &AppState) -> Option<String> {
     (!line.is_empty()).then(|| line.to_string())
 }
 
+fn closed_words_key(track_key: &str, line_idx: usize, text: &str, words: &[notchneik_core::lrc::LyricWord]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    track_key.hash(&mut h);
+    line_idx.hash(&mut h);
+    text.hash(&mut h);
+    words.len().hash(&mut h);
+    for w in words {
+        w.text.hash(&mut h);
+    }
+    h.finish()
+}
+
+/// Tính vùng clip từng từ cho câu hát hiện tại trên notch đóng (dùng bộ đệm để
+/// không hit-test DirectWrite lặp lại mỗi khung hình).
+fn prepare_closed_word_sync(ui: &mut Ui, st: &mut AppState, style: &TextStyle) -> (Option<(Vec<Rect>, f32)>, bool) {
+    if !st.closed_title.showing_lyric {
+        return (None, false);
+    }
+    let Some(idx) = st.closed_title.lyric_line_idx else {
+        return (None, false);
+    };
+    let Some(m) = st.media.as_ref() else {
+        return (None, false);
+    };
+    if st.lyrics.status != crate::state::LyricsStatus::Found || st.lyrics.track_key != m.track_key {
+        return (None, false);
+    }
+    let Some(line) = st
+        .lyrics
+        .lyrics
+        .as_ref()
+        .and_then(|l| l.lines.get(idx))
+        .filter(|l| !l.words.is_empty())
+    else {
+        return (None, false);
+    };
+    let ct = &mut st.closed_title;
+    let key = closed_words_key(&st.lyrics.track_key, idx, &ct.shown, &line.words);
+    if ct.lyric_words_key != key || ct.lyric_word_boxes.len() != line.words.len() {
+        let ranges = crate::pages::lyrics::word_utf16_ranges(&ct.shown, &line.words);
+        ct.lyric_word_boxes = ui.c.measure_word_ranges(&ct.shown, style, 10_000.0, &ranges);
+        ct.lyric_word_line_w = ui.c.measure(&ct.shown, style, 10_000.0).0;
+        ct.lyric_words_key = key;
+    }
+    if ct.lyric_word_boxes.is_empty() {
+        return (None, false);
+    }
+    let t = ct.lyric_time_s;
+    let clips = crate::pages::lyrics::word_clip_rects(&line.words, &ct.lyric_word_boxes, t);
+    let last_end = line.words.last().map(|w| w.time_s + w.duration_s).unwrap_or(0.0);
+    let needs_fps = m.is_playing() && t <= last_end + 0.05;
+    (Some((clips, ct.lyric_word_line_w)), needs_fps)
+}
+
+/// Vẽ một dòng lời bài hát trên notch đóng với hiệu ứng tô sáng khớp từng từ.
+fn draw_closed_word_line(c: &mut crate::gfx::Canvas<'_>, text_box: Rect, style: &TextStyle, text: &str, line_w: f32, clips: &[Rect]) {
+    c.text(text, text_box, &style.color(palette::TEXT.with_alpha(0.48)));
+    let text_x = text_box.x + ((text_box.w - line_w) / 2.0).max(0.0);
+    for cr in clips {
+        let x0 = (text_x + cr.x - 0.5).max(text_box.x);
+        let x1 = (text_x + cr.right() + 0.5).min(text_box.right());
+        if x1 > x0 {
+            c.clip(Rect::new(x0, text_box.y, x1 - x0, text_box.h));
+            c.text(text, text_box, &style.color(palette::TEXT));
+            c.unclip();
+        }
+    }
+}
+
 /// Lấy dòng lời bài hát bằng `LyricClock` mượt (nhận biết tạm dừng & playback_rate).
-fn tick_closed_lyric(st: &mut AppState) -> Option<String> {
+fn tick_closed_lyric(st: &mut AppState) -> Option<(usize, f64, String)> {
     if !st.settings.closed_lyrics {
         return None;
     }
@@ -695,6 +785,9 @@ fn tick_closed_lyric(st: &mut AppState) -> Option<String> {
     if st.closed_title.lyric_track_key != m.track_key {
         st.closed_title.lyric_track_key = m.track_key.clone();
         st.closed_title.lyric_clock.reset();
+        st.closed_title.lyric_words_key = 0;
+        st.closed_title.lyric_word_boxes.clear();
+        st.closed_title.lyric_word_line_w = 0.0;
     }
     let pos = m.timeline.position_at(st.now);
     let smooth_t = st.closed_title.lyric_clock.tick(st.now, pos, m.is_playing(), m.timeline.rate);
@@ -705,7 +798,7 @@ fn tick_closed_lyric(st: &mut AppState) -> Option<String> {
     let t = crate::pages::lyrics::sync_time_with_offset(smooth_t, st.settings.lyrics_sync_offset);
     let idx = lyrics.line_index_at(t)?;
     let line = lyrics.lines.get(idx)?.text.trim();
-    (!line.is_empty()).then(|| line.to_string())
+    (!line.is_empty()).then(|| (idx, t, line.to_string()))
 }
 
 /// Khoảng chờ (ms) tới đúng dòng lời bài hát kế tiếp để đặt timer đánh thức
@@ -732,7 +825,9 @@ pub fn next_closed_lyric_wait_ms(st: &AppState) -> Option<u32> {
 /// khi liên quan đến lời/tên bài hát (không chạy khi chỉ đổi giờ/phút).
 pub fn update_closed_title(st: &mut AppState) {
     let clock_text = clock_label(st);
-    let (target, is_dynamic, is_lyric) = if let Some(line) = tick_closed_lyric(st) {
+    let (target, is_dynamic, is_lyric) = if let Some((idx, t, line)) = tick_closed_lyric(st) {
+        st.closed_title.lyric_line_idx = Some(idx);
+        st.closed_title.lyric_time_s = t;
         if st.settings.closed_song_title {
             if let Some(title) = st
                 .media
@@ -746,6 +841,7 @@ pub fn update_closed_title(st: &mut AppState) {
         }
         (line, true, true)
     } else if st.settings.closed_song_title {
+        st.closed_title.lyric_line_idx = None;
         if let Some(title) = st
             .media
             .as_ref()
@@ -765,6 +861,7 @@ pub fn update_closed_title(st: &mut AppState) {
             (clock_text, false, false)
         }
     } else {
+        st.closed_title.lyric_line_idx = None;
         st.closed_title.last_title.clear();
         (clock_text, false, false)
     };
@@ -1129,5 +1226,51 @@ mod tests {
         st.now = 4.0;
         update_closed_title(&mut st);
         assert!(!st.closed_title.showing_lyric);
+    }
+
+    #[test]
+    fn closed_lyrics_tracks_word_synced_time_and_clears_on_pause() {
+        let mut st = AppState::new(Default::default(), Default::default());
+        st.settings.closed_lyrics = true;
+        let mut media = match crate::sim::parse(r#"{"media":{"title":"Karaoke","duration":180}}"#) {
+            Some(crate::events::AppEvent::Media(Some(m))) => m,
+            other => panic!("{other:?}"),
+        };
+        media.timeline.playing = true;
+        media.timeline.position_s = 1.0;
+        media.timeline.sampled_at = 0.0;
+        let key = media.track_key.clone();
+        st.media = Some(media);
+        st.lyrics = crate::state::LyricsState {
+            track_key: key,
+            status: crate::state::LyricsStatus::Found,
+            lyrics: Some(notchneik_core::lrc::parse_lrc("[00:01.00]<00:01.00>Hello <00:02.00>world")),
+            source: "LRCLIB".into(),
+        };
+
+        st.now = 0.5; // t = 1.5 -> between Hello and world
+        update_closed_title(&mut st);
+        assert!(st.closed_title.showing_lyric);
+        assert_eq!(st.closed_title.lyric_line_idx, Some(0));
+        assert!((st.closed_title.lyric_time_s - 1.5).abs() < 0.05);
+        let words = st.lyrics.lyrics.as_ref().unwrap().lines[0].words.clone();
+        assert_eq!(words.len(), 2);
+        let boxes = vec![vec![Rect::new(0.0, 0.0, 40.0, 16.0)], vec![Rect::new(40.0, 0.0, 40.0, 16.0)]];
+        let c1 = crate::pages::lyrics::word_clip_rects(&words, &boxes, st.closed_title.lyric_time_s);
+        assert_eq!(c1.len(), 1);
+        assert!(c1[0].w > 15.0 && c1[0].w < 30.0);
+
+        st.now = 1.5; // t = 2.5 -> into "world"
+        update_closed_title(&mut st);
+        assert!((st.closed_title.lyric_time_s - 2.5).abs() < 0.05);
+        let c2 = crate::pages::lyrics::word_clip_rects(&words, &boxes, st.closed_title.lyric_time_s);
+        assert_eq!(c2.len(), 1);
+        assert!(c2[0].w > c1[0].w);
+
+        st.media.as_mut().unwrap().timeline.playing = false;
+        st.now = 2.0;
+        update_closed_title(&mut st);
+        assert!(!st.closed_title.showing_lyric);
+        assert_eq!(st.closed_title.lyric_line_idx, None);
     }
 }

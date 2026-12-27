@@ -100,7 +100,7 @@ fn heights_key(lyrics: &Lyrics, synced: bool, show_trans: bool, w: f32) -> u64 {
 }
 
 /// Ánh xạ danh sách từ `words` vào các phạm vi UTF-16 `(start, len)` tuần tự trong `line_text`.
-fn word_utf16_ranges(line_text: &str, words: &[notchneik_core::lrc::LyricWord]) -> Vec<(u32, u32)> {
+pub(crate) fn word_utf16_ranges(line_text: &str, words: &[notchneik_core::lrc::LyricWord]) -> Vec<(u32, u32)> {
     let mut out = Vec::with_capacity(words.len());
     let mut byte_cursor = 0usize;
     for w in words {
@@ -130,7 +130,7 @@ fn word_utf16_ranges(line_text: &str, words: &[notchneik_core::lrc::LyricWord]) 
 }
 
 /// Gộp các khung từ đã tô sáng tại thời điểm `t` thành tối đa 1 vùng clip mỗi hàng hiển thị.
-fn word_clip_rects(words: &[notchneik_core::lrc::LyricWord], boxes: &[Vec<Rect>], t: f64) -> Vec<Rect> {
+pub(crate) fn word_clip_rects(words: &[notchneik_core::lrc::LyricWord], boxes: &[Vec<Rect>], t: f64) -> Vec<Rect> {
     let mut rows: Vec<Rect> = Vec::new();
     let mut push_rect = |r: Rect| {
         if r.w <= 0.0 || r.h <= 0.0 {

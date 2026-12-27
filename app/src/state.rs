@@ -290,6 +290,11 @@ pub struct ClosedTitleState {
     pub showing_lyric: bool,
     pub lyric_clock: notchneik_core::timeline::LyricClock,
     pub lyric_track_key: String,
+    pub lyric_time_s: f64,
+    pub lyric_line_idx: Option<usize>,
+    pub lyric_words_key: u64,
+    pub lyric_word_boxes: Vec<Vec<notchneik_core::geom::Rect>>,
+    pub lyric_word_line_w: f32,
 }
 
 /// Trạng thái tạm thời của các trang (vị trí cuộn, ô nhập liệu…).
