@@ -177,6 +177,7 @@ pub enum SettingsAction {
     DownloadOcrPack(crate::services::ocr::OcrLangPack),
     DeleteOcrPack(crate::services::ocr::OcrLangPack),
     PickRecordFolder,
+    PickLanDropFolder,
     RefreshWeather,
     RefreshDevices,
 }
@@ -1044,10 +1045,10 @@ const SEARCH_INDEX: &[SearchEntry] = &[
     SearchEntry {
         section: Section::General,
         desc: notchneik_core::i18n::Text::new(
-            "Startup, language, interaction, notch pages & clipboard history",
-            "Khởi động, ngôn ngữ, tương tác, trang trên Notch & lưu bộ nhớ tạm",
+            "Startup, language, interaction, notch pages, clipboard & LAN Drop folder",
+            "Khởi động, ngôn ngữ, tương tác, trang trên Notch, bộ nhớ tạm & thư mục LAN Drop",
         ),
-        keywords: "autostart startup language english vietnamese hover click minimal pages tabs order default remember clipboard history dashboard",
+        keywords: "autostart startup language english vietnamese hover click minimal pages tabs order default remember clipboard history dashboard landrop downloads folder save path",
     },
     SearchEntry {
         section: Section::Appearance,

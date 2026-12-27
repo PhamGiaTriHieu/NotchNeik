@@ -802,6 +802,9 @@ pub struct Settings {
     /// giữ trong bộ nhớ.
     #[serde(deserialize_with = "or_bool::<_, false>")]
     pub keep_clipboard: bool,
+    /// Thư mục lưu tệp nhận từ điện thoại qua LAN Drop. Rỗng = thư mục Downloads mặc định.
+    #[serde(deserialize_with = "or_string")]
+    pub landrop_save_dir: String,
     /// Trường cũ (1 công tắc chung cho Lịch Âm): chỉ đọc để nâng cấp sang 3 tùy chọn riêng, không ghi lại.
     #[serde(default, skip_serializing, deserialize_with = "or_bool::<_, false>")]
     show_lunar: bool,
@@ -883,6 +886,7 @@ impl Default for Settings {
             liquid_glass: GlassPrefs::defaults(Style::Liquid),
             devices: DeviceSettings::default(),
             keep_clipboard: false,
+            landrop_save_dir: String::new(),
             show_lunar: false,
             lunar_planner: false,
             lunar_dashboard: false,
@@ -1118,6 +1122,7 @@ impl Settings {
             .filter(|c| !c.is_control())
             .take(512)
             .collect();
+        self.landrop_save_dir = self.landrop_save_dir.trim().chars().filter(|c| !c.is_control()).take(512).collect();
         self
     }
 }
@@ -1873,6 +1878,11 @@ b	c"
         let mut clean = s.sanitized();
         assert_eq!(clean.capture.record_fps, 30);
         assert_eq!(clean.capture.record_save_dir, "C:\\VideosRec");
+        let mut ld = Settings::default();
+        assert_eq!(ld.landrop_save_dir, "");
+        ld.landrop_save_dir = "  D:\\Phone\n\tDrop  ".to_string();
+        let ld_clean = ld.sanitized();
+        assert_eq!(ld_clean.landrop_save_dir, "D:\\PhoneDrop");
         assert!(!clean.capture.record_show_notch);
         assert!(!clean.capture.record_system_audio);
         assert!(clean.capture.record_mic_audio);

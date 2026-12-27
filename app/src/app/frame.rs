@@ -817,7 +817,8 @@ impl App {
             return;
         }
         let files = self.shared_shelf_files();
-        match services::landrop::LanDropServer::start(files, self.sink.clone()) {
+        let save_dir = services::landrop::resolved_save_dir(&self.st.settings.landrop_save_dir);
+        match services::landrop::LanDropServer::start(files, save_dir, self.sink.clone()) {
             Ok(server) => {
                 let url = server.url().to_string();
                 if let Some(qr) = notchneik_core::qrcode::QrCode::encode(url.as_bytes()) {
@@ -1539,6 +1540,13 @@ impl App {
                     SettingsAction::PickRecordFolder => {
                         let cur = services::recorder::resolved_record_dir(&self.st.settings.capture.record_save_dir);
                         services::recorder::pick_record_folder_async(cur, self.sink.clone());
+                    }
+                    SettingsAction::PickLanDropFolder => {
+                        let cur = services::landrop::resolved_save_dir(&self.st.settings.landrop_save_dir);
+                        let sink = self.sink.clone();
+                        services::recorder::pick_folder_async(cur, move |path| {
+                            sink.send(AppEvent::LanDropFolderPicked(path));
+                        });
                     }
                     SettingsAction::RefreshWeather => {
                         if let Some(s) = &self.services {

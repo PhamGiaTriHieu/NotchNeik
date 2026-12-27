@@ -1096,6 +1096,12 @@ impl App {
                 self.apply_settings(next);
                 self.refresh_settings_window();
             }
+            AppEvent::LanDropFolderPicked(dir) => {
+                let mut next = self.st.settings.clone();
+                next.landrop_save_dir = dir;
+                self.apply_settings(next);
+                self.refresh_settings_window();
+            }
             AppEvent::AppNotice(n) => {
                 self.offer_system(PeekKind::AppNotice {
                     app: n.app,

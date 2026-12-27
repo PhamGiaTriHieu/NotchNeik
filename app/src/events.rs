@@ -177,6 +177,8 @@ pub enum AppEvent {
     RecordCancelled,
     /// Người dùng đã chọn thư mục lưu video quay màn hình.
     RecordFolderPicked(String),
+    /// Người dùng đã chọn thư mục lưu tệp nhận từ LAN Drop.
+    LanDropFolderPicked(String),
     /// Thông báo ứng dụng Windows bắt được từ toast banner.
     AppNotice(notchneik_core::app_notify::AppNotice),
     /// Kết quả nhận diện bài hát từ AudD.

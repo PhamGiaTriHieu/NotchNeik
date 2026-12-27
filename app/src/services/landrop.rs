@@ -31,16 +31,38 @@ pub struct SharedFile {
     pub is_dir: bool,
 }
 
+/// Thư mục mặc định để lưu tệp nhận từ điện thoại qua LAN Drop (`%USERPROFILE%\Downloads\NotchNeik`).
+pub fn default_save_dir() -> PathBuf {
+    std::env::var_os("USERPROFILE")
+        .map(|home| PathBuf::from(home).join("Downloads").join("NotchNeik"))
+        .unwrap_or_else(paths::landrop_dir)
+}
+
+/// Trả về thư mục lưu thực tế: ưu tiên `custom_dir` nếu hợp lệ, ngược lại về `Downloads\NotchNeik`.
+pub fn resolved_save_dir(custom_dir: &str) -> PathBuf {
+    let trimmed = custom_dir.trim();
+    if !trimmed.is_empty() {
+        let p = PathBuf::from(trimmed);
+        if fs::create_dir_all(&p).is_ok() && p.is_dir() {
+            return p;
+        }
+    }
+    let base = default_save_dir();
+    let _ = fs::create_dir_all(&base);
+    base
+}
+
 /// Máy chủ HTTP tạm thời cho LAN Drop.
 pub struct LanDropServer {
     url: String,
     stop: Arc<AtomicBool>,
     files: Arc<Mutex<Vec<SharedFile>>>,
+    save_dir: Arc<Mutex<PathBuf>>,
     thread: Option<JoinHandle<()>>,
 }
 
 impl LanDropServer {
-    pub fn start(files: Vec<SharedFile>, sink: EventSink) -> std::io::Result<Self> {
+    pub fn start(files: Vec<SharedFile>, save_dir: PathBuf, sink: EventSink) -> std::io::Result<Self> {
         let listener = TcpListener::bind("0.0.0.0:0")?;
         let port = listener.local_addr()?.port();
         listener.set_nonblocking(true)?;
@@ -48,12 +70,14 @@ impl LanDropServer {
         let url = format!("http://{ip}:{port}/");
         let stop = Arc::new(AtomicBool::new(false));
         let shared = Arc::new(Mutex::new(files));
+        let save_dir = Arc::new(Mutex::new(save_dir));
 
         let stop_bg = Arc::clone(&stop);
         let shared_bg = Arc::clone(&shared);
+        let dir_bg = Arc::clone(&save_dir);
         let thread = std::thread::Builder::new().name("notchneik-landrop".into()).spawn(move || {
             crate::services::background_thread();
-            run_server(listener, stop_bg, shared_bg, sink);
+            run_server(listener, stop_bg, shared_bg, dir_bg, sink);
         })?;
 
         crate::pinfo!("landrop: started at {url}");
@@ -61,6 +85,7 @@ impl LanDropServer {
             url,
             stop,
             files: shared,
+            save_dir,
             thread: Some(thread),
         })
     }
@@ -72,6 +97,12 @@ impl LanDropServer {
     pub fn update_files(&self, files: Vec<SharedFile>) {
         if let Ok(mut guard) = self.files.lock() {
             *guard = files;
+        }
+    }
+
+    pub fn update_save_dir(&self, dir: PathBuf) {
+        if let Ok(mut guard) = self.save_dir.lock() {
+            *guard = dir;
         }
     }
 
@@ -162,7 +193,13 @@ fn should_idle_stop(active_transfers: usize, elapsed_since_transfer: Duration) -
     active_transfers == 0 && elapsed_since_transfer >= IDLE_TIMEOUT
 }
 
-fn run_server(listener: TcpListener, stop: Arc<AtomicBool>, files: Arc<Mutex<Vec<SharedFile>>>, sink: EventSink) {
+fn run_server(
+    listener: TcpListener,
+    stop: Arc<AtomicBool>,
+    files: Arc<Mutex<Vec<SharedFile>>>,
+    save_dir: Arc<Mutex<PathBuf>>,
+    sink: EventSink,
+) {
     let activity = Arc::new(TransferActivity::new());
     while !stop.load(Ordering::SeqCst) {
         if activity.should_idle_stop() {
@@ -176,10 +213,11 @@ fn run_server(listener: TcpListener, stop: Arc<AtomicBool>, files: Arc<Mutex<Vec
                 let _ = stream.set_read_timeout(Some(Duration::from_secs(60)));
                 let _ = stream.set_write_timeout(Some(Duration::from_secs(60)));
                 let files_c = Arc::clone(&files);
+                let dir_c = Arc::clone(&save_dir);
                 let sink_c = sink.clone();
                 let act_c = Arc::clone(&activity);
                 let _ = std::thread::Builder::new().name("notchneik-landrop-req".into()).spawn(move || {
-                    handle_client(stream, &files_c, &sink_c, &act_c);
+                    handle_client(stream, &files_c, &dir_c, &sink_c, &act_c);
                 });
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
@@ -192,7 +230,13 @@ fn run_server(listener: TcpListener, stop: Arc<AtomicBool>, files: Arc<Mutex<Vec
     }
 }
 
-fn handle_client(stream: TcpStream, files: &Arc<Mutex<Vec<SharedFile>>>, sink: &EventSink, activity: &Arc<TransferActivity>) {
+fn handle_client(
+    stream: TcpStream,
+    files: &Arc<Mutex<Vec<SharedFile>>>,
+    save_dir: &Arc<Mutex<PathBuf>>,
+    sink: &EventSink,
+    activity: &Arc<TransferActivity>,
+) {
     let mut reader = BufReader::new(stream);
     let mut request_line = String::new();
     if reader.read_line(&mut request_line).unwrap_or(0) == 0 {
@@ -263,7 +307,7 @@ fn handle_client(stream: TcpStream, files: &Arc<Mutex<Vec<SharedFile>>>, sink: &
             let _guard = activity.begin_transfer();
             let raw_name = query_param(query, "name").unwrap_or_else(|| "upload.bin".into());
             let clean_name = sanitize_filename(&percent_decode(&raw_name));
-            let dir = paths::landrop_dir();
+            let dir = save_dir.lock().map(|g| g.clone()).unwrap_or_else(|_| default_save_dir());
             if fs::create_dir_all(&dir).is_err() {
                 let mut stream = reader.into_inner();
                 let _ = write_response(&mut stream, "500 Internal Server Error", "text/plain", b"Storage error");
@@ -726,6 +770,7 @@ h1{{font-size:20px;margin:0 0 4px;font-weight:700}}\
 .qitem{{background:#202632;border:1px solid #2b3242;border-radius:10px;padding:10px 12px}}\
 .qitem.done{{border-color:#22c55e;background:#162820}}\
 .qitem.err{{border-color:#ef4444;background:#2a181b}}\
+.qitem.cancelled{{border-color:#f59e0b;background:#292115}}\
 .qtop{{display:flex;align-items:center;justify-content:space-between;gap:8px}}\
 .qmeta{{min-width:0;flex:1}}\
 .qname{{font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}\
@@ -735,12 +780,16 @@ h1{{font-size:20px;margin:0 0 4px;font-weight:700}}\
 .qitem.uploading .qst{{color:#38bdf8}}\
 .qitem.done .qst{{color:#22c55e}}\
 .qitem.err .qst{{color:#f87171}}\
+.qitem.cancelled .qst{{color:#fbbf24}}\
 .qrm{{background:transparent;border:0;color:#8e96a4;font-size:16px;line-height:1;padding:2px 6px;cursor:pointer;border-radius:6px}}\
 .qrm:hover{{background:#2c3445;color:#fff}}\
+.qcancel{{background:#ef4444;border:0;color:#fff;font-size:11px;font-weight:600;padding:3px 8px;cursor:pointer;border-radius:6px}}\
+.qcancel:hover{{background:#dc2626}}\
 .pbar{{height:5px;border-radius:99px;background:#12161e;overflow:hidden;margin-top:8px}}\
 .pfill{{height:100%;width:0%;background:#38bdf8;border-radius:99px;transition:width .12s linear}}\
 .qitem.done .pfill{{background:#22c55e}}\
 .qitem.err .pfill{{background:#ef4444}}\
+.qitem.cancelled .pfill{{background:#f59e0b}}\
 #status,#dlstatus{{font-size:13px;color:#9aa3b2;text-align:center}}\
 #status{{margin-top:10px;min-height:18px}}\
 #status:empty{{display:none}}\
@@ -758,9 +807,10 @@ input[type=file]{{display:none}}\
 <div class=\"card\"><div class=\"ctitle\">Files from PC Shelf</div>{list_section}</div>\
 </div><script>\
 const pick=document.getElementById('pick'),qEl=document.getElementById('queue'),upBtn=document.getElementById('uploadBtn'),st=document.getElementById('status');\
-let queue=[],uploading=false,nextId=1;\
+let queue=[],uploading=false,nextId=1,activeXhr=null,batchCancelled=false;\
 function fmtSize(b){{if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(1)+' MB';}}\
-function updateUploadBtn(){{const pending=queue.filter(x=>x.state==='queued'||x.state==='err').length;upBtn.disabled=uploading||pending===0;upBtn.textContent=uploading?'Uploading...':(pending>0?'Upload ('+pending+')':'Upload');}}\
+function updateUploadBtn(){{const pending=queue.filter(x=>x.state!=='done').length;upBtn.disabled=uploading||pending===0;upBtn.textContent=uploading?'Uploading...':(pending>0?'Upload ('+pending+')':'Upload');}}\
+function cancelUploadSession(){{batchCancelled=true;if(activeXhr){{try{{activeXhr.abort();}}catch(e){{}}}}}}\
 function renderQueue(){{qEl.innerHTML='';for(const item of queue){{const row=document.createElement('div');row.className='qitem '+item.state;row.id='qi-'+item.id;\
 const top=document.createElement('div');top.className='qtop';\
 const meta=document.createElement('div');meta.className='qmeta';\
@@ -769,9 +819,10 @@ const sz=document.createElement('div');sz.className='qsize';sz.textContent=fmtSi
 meta.appendChild(nm);meta.appendChild(sz);\
 const rt=document.createElement('div');rt.className='qright';\
 const lbl=document.createElement('span');lbl.className='qst';\
-lbl.textContent=item.state==='done'?'✓ 100%':item.state==='err'?'Failed':item.state==='uploading'?(item.pct+'%'):'Queued';\
+lbl.textContent=item.state==='done'?'✓ 100%':item.state==='err'?'Failed':item.state==='cancelled'?'Cancelled':item.state==='uploading'?(item.pct+'%'):'Queued';\
 rt.appendChild(lbl);\
-if(!uploading&&item.state!=='uploading'){{const rm=document.createElement('button');rm.type='button';rm.className='qrm';rm.textContent='×';rm.onclick=()=>{{queue=queue.filter(x=>x.id!==item.id);renderQueue();}};rt.appendChild(rm);}}\
+if(item.state==='uploading'){{const cb=document.createElement('button');cb.type='button';cb.className='qcancel';cb.textContent='Cancel';cb.onclick=cancelUploadSession;rt.appendChild(cb);}}\
+else if(!uploading){{const rm=document.createElement('button');rm.type='button';rm.className='qrm';rm.textContent='×';rm.onclick=()=>{{queue=queue.filter(x=>x.id!==item.id);renderQueue();}};rt.appendChild(rm);}}\
 top.appendChild(meta);top.appendChild(rt);\
 const bar=document.createElement('div');bar.className='pbar';\
 const fill=document.createElement('div');fill.className='pfill';fill.style.width=(item.state==='done'?100:item.pct)+'%';\
@@ -780,19 +831,21 @@ function setItemProgress(item,pct){{item.pct=pct;const row=document.getElementBy
 pick.addEventListener('change',()=>{{const fs=Array.from(pick.files||[]);if(!fs.length)return;\
 for(const f of fs){{queue.push({{id:nextId++,file:f,state:'queued',pct:0}});}}\
 pick.value='';st.textContent='';renderQueue();}});\
-function uploadOne(item){{return new Promise((resolve)=>{{const xhr=new XMLHttpRequest();\
+function uploadOne(item){{return new Promise((resolve)=>{{const xhr=new XMLHttpRequest();activeXhr=xhr;\
 xhr.open('POST','/upload?name='+encodeURIComponent(item.file.name),true);\
 xhr.upload.onprogress=(e)=>{{if(e.lengthComputable&&e.total>0){{setItemProgress(item,Math.min(99,Math.round(e.loaded*100/e.total)));}}}};\
-xhr.onload=()=>{{if(xhr.status>=200&&xhr.status<300){{item.state='done';item.pct=100;resolve(true);}}else{{item.state='err';resolve(false);}}}};\
-xhr.onerror=()=>{{item.state='err';resolve(false);}};\
-xhr.onabort=()=>{{item.state='err';resolve(false);}};\
+xhr.onload=()=>{{if(activeXhr===xhr)activeXhr=null;if(xhr.status>=200&&xhr.status<300){{item.state='done';item.pct=100;resolve('done');}}else{{item.state='err';resolve('err');}}}};\
+xhr.onerror=()=>{{if(activeXhr===xhr)activeXhr=null;item.state='err';resolve('err');}};\
+xhr.onabort=()=>{{if(activeXhr===xhr)activeXhr=null;item.state='cancelled';item.pct=0;resolve('cancelled');}};\
 xhr.send(item.file);}});}}\
-upBtn.addEventListener('click',async()=>{{if(uploading)return;const targets=queue.filter(x=>x.state==='queued'||x.state==='err');if(!targets.length)return;\
-uploading=true;pick.disabled=true;let ok=0;\
-for(let i=0;i<targets.length;i++){{const item=targets[i];item.state='uploading';item.pct=0;renderQueue();\
+upBtn.addEventListener('click',async()=>{{if(uploading)return;const targets=queue.filter(x=>x.state!=='done');if(!targets.length)return;\
+uploading=true;batchCancelled=false;pick.disabled=true;let ok=0;\
+for(let i=0;i<targets.length;i++){{if(batchCancelled)break;const item=targets[i];item.state='uploading';item.pct=0;renderQueue();\
 st.textContent='Uploading '+(i+1)+'/'+targets.length+': '+item.file.name;\
-if(await uploadOne(item))ok++;renderQueue();}}\
-uploading=false;pick.disabled=false;st.textContent='Uploaded '+ok+'/'+targets.length+' file(s) to Shelf!';updateUploadBtn();renderQueue();}});\
+const res=await uploadOne(item);if(res==='done')ok++;renderQueue();if(batchCancelled||res==='cancelled')break;}}\
+uploading=false;activeXhr=null;pick.disabled=false;\
+st.textContent=batchCancelled?('Upload cancelled ('+ok+'/'+targets.length+' done). Press Upload to continue.'):('Uploaded '+ok+'/'+targets.length+' file(s) to Shelf!');\
+renderQueue();}});\
 function markDone(el){{el.classList.add('done');const b=el.querySelector('.badge');if(b)b.innerHTML='&#10003; Done';}}\
 const links=Array.from(document.querySelectorAll('.file[data-dl=\"1\"]'));\
 for(const el of links){{el.addEventListener('click',()=>markDone(el));}}\
@@ -842,11 +895,22 @@ mod tests {
     }
 
     #[test]
-    fn index_html_stages_files_with_upload_button_and_progress() {
+    fn index_html_stages_files_with_upload_button_progress_and_cancel() {
         let html = build_index_html(&[]);
         assert!(html.contains("id=\"uploadBtn\""));
         assert!(html.contains("id=\"queue\""));
         assert!(html.contains("xhr.upload.onprogress"));
+        assert!(html.contains("cancelUploadSession"));
+        assert!(html.contains("activeXhr.abort()"));
+        assert!(html.contains("x.state!=='done'"));
+    }
+
+    #[test]
+    fn default_save_dir_uses_downloads_notchneik() {
+        if let Some(home) = std::env::var_os("USERPROFILE") {
+            let expected = PathBuf::from(home).join("Downloads").join("NotchNeik");
+            assert_eq!(default_save_dir(), expected);
+        }
     }
 
     #[test]

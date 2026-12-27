@@ -287,13 +287,23 @@ pub fn default_record_path() -> PathBuf {
 
 /// Mở hộp thoại chọn thư mục lưu video trên luồng nền (không khóa luồng UI).
 pub fn pick_record_folder_async(initial_dir: PathBuf, sink: EventSink) {
+    pick_folder_async(initial_dir, move |path| {
+        sink.send(AppEvent::RecordFolderPicked(path));
+    });
+}
+
+/// Mở hộp thoại chọn thư mục trên luồng nền và gọi `on_picked` khi người dùng xác nhận.
+pub fn pick_folder_async<F>(initial_dir: PathBuf, on_picked: F)
+where
+    F: FnOnce(String) + Send + 'static,
+{
     if PICKING_FOLDER
         .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
         .is_err()
     {
         return;
     }
-    let spawned = std::thread::Builder::new().name("notchneik-rec-folder".into()).spawn(move || {
+    let spawned = std::thread::Builder::new().name("notchneik-folder-pick".into()).spawn(move || {
         struct Guard(bool);
         impl Drop for Guard {
             fn drop(&mut self) {
@@ -306,7 +316,7 @@ pub fn pick_record_folder_async(initial_dir: PathBuf, sink: EventSink) {
         let com_ok = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok();
         let _guard = Guard(com_ok);
         if let Some(path) = show_folder_dialog(&initial_dir) {
-            sink.send(AppEvent::RecordFolderPicked(path));
+            on_picked(path);
         }
     });
     if spawned.is_err() {

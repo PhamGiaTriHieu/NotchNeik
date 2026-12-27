@@ -228,6 +228,54 @@ pub(super) fn general(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Setting
             "Mọi mục được trình quản lý mật khẩu đánh dấu riêng tư sẽ không bao giờ được lưu, và dữ liệu không rời khỏi máy tính."
         ),
     );
+
+    p.header(ui, ctl, "LAN Drop");
+    let ld_rows = p.card(ui, ctl, &[RowKind::TwoLine]);
+    let has_custom_ld = !s.landrop_save_dir.trim().is_empty();
+    let ld_sub = if has_custom_ld {
+        shorten_path_start(s.landrop_save_dir.trim(), 44)
+    } else {
+        let def_str = crate::services::landrop::default_save_dir().to_string_lossy().into_owned();
+        notchneik_core::tf!("Default: {}", "Mặc định: {}", shorten_path_start(&def_str, 34))
+    };
+    let ld_ctrl_w = if has_custom_ld { 120.0 } else { 90.0 };
+    let ld_slot = row(
+        ui,
+        ld_rows[0],
+        Some((Icon::Folder, palette::AURORA_CYAN)),
+        t!("Received files folder", "Thư mục lưu tệp nhận"),
+        Some(&ld_sub),
+        ld_ctrl_w,
+        c,
+    );
+    let browse_r = if has_custom_ld {
+        Rect::new(ld_slot.x, ld_slot.y, (ld_slot.w - 30.0).max(60.0), ld_slot.h)
+    } else {
+        ld_slot
+    };
+    if link_button(ui, ctl, wid("set.landrop.folder"), browse_r, t!("Browse…", "Chọn…")) {
+        ctl.action = Some(crate::settings_window::SettingsAction::PickLanDropFolder);
+    }
+    if has_custom_ld {
+        let clr_r = Rect::new(ld_slot.right() - 24.0, ld_slot.center().y - 12.0, 24.0, 24.0);
+        let clr_resp = ui.interact(wid("set.landrop.folder.clr"), clr_r, CursorKind::Hand);
+        if clr_resp.hovered {
+            ui.c.fill_circle(clr_r.center(), 11.0, c.hover);
+        }
+        ui.c.icon(Icon::Close, Rect::from_center(clr_r.center(), 11.0, 11.0), c.text2);
+        if clr_resp.clicked {
+            s.landrop_save_dir.clear();
+        }
+    }
+}
+
+fn shorten_path_start(path: &str, max_chars: usize) -> String {
+    let count = path.chars().count();
+    if count <= max_chars {
+        return path.to_string();
+    }
+    let tail: String = path.chars().skip(count.saturating_sub(max_chars.saturating_sub(1))).collect();
+    format!("…{tail}")
 }
 
 pub(super) fn about(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, update: &notchneik_core::updater::UpdateStatus) {

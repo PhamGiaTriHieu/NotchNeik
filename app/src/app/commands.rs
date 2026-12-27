@@ -22,6 +22,11 @@ impl App {
         if old.follow_rusty_skin != new.follow_rusty_skin {
             self.refresh_skin();
         }
+        if old.landrop_save_dir != new.landrop_save_dir {
+            if let Some(server) = &self.landrop {
+                server.update_save_dir(services::landrop::resolved_save_dir(&new.landrop_save_dir));
+            }
+        }
         if (old.capture.hotkey_capture != new.capture.hotkey_capture) || (old.capture.hotkey_with_notch != new.capture.hotkey_with_notch) {
             services::hotkey::reload(new.capture.hotkey_capture.clone(), new.capture.hotkey_with_notch.clone());
             if let Some(h) = &self.capture_helper {
