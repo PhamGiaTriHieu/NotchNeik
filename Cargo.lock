@@ -609,7 +609,7 @@ dependencies = [
 
 [[package]]
 name = "notchneik"
-version = "2.2.2"
+version = "2.2.3"
 dependencies = [
  "embed-resource",
  "image",
@@ -624,7 +624,7 @@ dependencies = [
 
 [[package]]
 name = "notchneik-core"
-version = "2.2.2"
+version = "2.2.3"
 dependencies = [
  "ab_glyph",
  "image",

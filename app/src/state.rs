@@ -63,6 +63,8 @@ pub enum PeekKind {
     },
     /// Thông báo toast từ ứng dụng Windows khác.
     AppNotice { app: String, title: String, body: String },
+    /// Vừa nhận được tệp gửi từ điện thoại qua LAN Drop.
+    LanDropReceived { name: String },
 }
 
 /// Một HUD nhỏ gọn kích thước 220×36 (đặc tả thông báo và HUD, mục 5.2; D92).
@@ -247,6 +249,8 @@ pub struct LanDropUi {
     pub url: String,
     pub qr: notchneik_core::qrcode::QrCode,
     pub received: usize,
+    pub last_received_name: String,
+    pub last_received_at: f64,
     pub copied_until: f64,
 }
 

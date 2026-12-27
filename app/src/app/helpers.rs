@@ -460,6 +460,7 @@ pub(super) fn system_log_name(kind: &PeekKind) -> &'static str {
         PeekKind::Network { online: false, .. } => "network lost",
         PeekKind::Network { online: true, .. } => "network back",
         PeekKind::AppNotice { .. } => "app notice",
+        PeekKind::LanDropReceived { .. } => "landrop received",
         PeekKind::Water => "water",
         PeekKind::Task(_) => "task",
         PeekKind::AskAutostart => "autostart question",
@@ -477,6 +478,7 @@ pub(super) fn peek_page(kind: &PeekKind) -> Option<PageKind> {
         PeekKind::Water => Some(PageKind::Water),
         PeekKind::Task(_) => Some(PageKind::Todo),
         PeekKind::DeviceConnected { .. } => Some(PageKind::Devices),
+        PeekKind::LanDropReceived { .. } => Some(PageKind::Shelf),
         _ => None,
     }
 }
@@ -628,6 +630,7 @@ pub(super) fn system_peek_allowed(k: &PeekKind, s: &Settings) -> bool {
         PeekKind::LowBattery { .. } => s.devices.enabled && s.devices.low_alert,
         PeekKind::Network { .. } => s.notices.network,
         PeekKind::AppNotice { .. } => s.notices.app_notifications,
+        PeekKind::LanDropReceived { .. } => s.pages.shelf,
         PeekKind::Water => s.pages.water && s.water.reminders,
         PeekKind::Task(_) => s.pages.todo && s.todo.alerts,
         PeekKind::AskAutostart => true,

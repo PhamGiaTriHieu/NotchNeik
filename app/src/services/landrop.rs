@@ -9,7 +9,7 @@ use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -110,19 +110,77 @@ fn detect_lan_ip() -> String {
     "127.0.0.1".into()
 }
 
+/// Theo dõi trạng thái truyền tệp (tải lên / tải xuống) để không ngắt kết nối khi đang truyền
+/// và chỉ tự động dừng sau 10 phút không có hoạt động tải lên hay tải xuống nào.
+struct TransferActivity {
+    started_at: Instant,
+    last_transfer_ms: AtomicU64,
+    active_transfers: AtomicUsize,
+}
+
+impl TransferActivity {
+    fn new() -> Self {
+        Self {
+            started_at: Instant::now(),
+            last_transfer_ms: AtomicU64::new(0),
+            active_transfers: AtomicUsize::new(0),
+        }
+    }
+
+    fn touch(&self) {
+        let ms = self.started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
+        self.last_transfer_ms.store(ms, Ordering::Relaxed);
+    }
+
+    fn begin_transfer(self: &Arc<Self>) -> TransferGuard {
+        self.active_transfers.fetch_add(1, Ordering::SeqCst);
+        self.touch();
+        TransferGuard(Arc::clone(self))
+    }
+
+    fn elapsed_since_transfer(&self) -> Duration {
+        let now_ms = self.started_at.elapsed().as_millis().min(u64::MAX as u128) as u64;
+        let last_ms = self.last_transfer_ms.load(Ordering::Relaxed);
+        Duration::from_millis(now_ms.saturating_sub(last_ms))
+    }
+
+    fn should_idle_stop(&self) -> bool {
+        should_idle_stop(self.active_transfers.load(Ordering::SeqCst), self.elapsed_since_transfer())
+    }
+}
+
+struct TransferGuard(Arc<TransferActivity>);
+
+impl Drop for TransferGuard {
+    fn drop(&mut self) {
+        self.0.touch();
+        self.0.active_transfers.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+fn should_idle_stop(active_transfers: usize, elapsed_since_transfer: Duration) -> bool {
+    active_transfers == 0 && elapsed_since_transfer >= IDLE_TIMEOUT
+}
+
 fn run_server(listener: TcpListener, stop: Arc<AtomicBool>, files: Arc<Mutex<Vec<SharedFile>>>, sink: EventSink) {
-    let mut last_active = Instant::now();
+    let activity = Arc::new(TransferActivity::new());
     while !stop.load(Ordering::SeqCst) {
-        if last_active.elapsed() > IDLE_TIMEOUT {
+        if activity.should_idle_stop() {
+            crate::pinfo!("landrop: idle timeout (10m without file transfer); stopping");
+            sink.send(AppEvent::LanDropStopped);
             break;
         }
         match listener.accept() {
             Ok((stream, _)) => {
-                last_active = Instant::now();
                 let _ = stream.set_nonblocking(false);
-                let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
+                let _ = stream.set_read_timeout(Some(Duration::from_secs(60)));
                 let _ = stream.set_write_timeout(Some(Duration::from_secs(60)));
-                handle_client(stream, &files, &sink);
+                let files_c = Arc::clone(&files);
+                let sink_c = sink.clone();
+                let act_c = Arc::clone(&activity);
+                let _ = std::thread::Builder::new().name("notchneik-landrop-req".into()).spawn(move || {
+                    handle_client(stream, &files_c, &sink_c, &act_c);
+                });
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                 std::thread::sleep(Duration::from_millis(80));
@@ -134,7 +192,7 @@ fn run_server(listener: TcpListener, stop: Arc<AtomicBool>, files: Arc<Mutex<Vec
     }
 }
 
-fn handle_client(stream: TcpStream, files: &Arc<Mutex<Vec<SharedFile>>>, sink: &EventSink) {
+fn handle_client(stream: TcpStream, files: &Arc<Mutex<Vec<SharedFile>>>, sink: &EventSink, activity: &Arc<TransferActivity>) {
     let mut reader = BufReader::new(stream);
     let mut request_line = String::new();
     if reader.read_line(&mut request_line).unwrap_or(0) == 0 {
@@ -178,8 +236,14 @@ fn handle_client(stream: TcpStream, files: &Arc<Mutex<Vec<SharedFile>>>, sink: &
             let found = id.and_then(|id| files.lock().ok().and_then(|g| g.iter().find(|f| f.id == id).cloned()));
             let mut stream = reader.into_inner();
             match found {
-                Some(file) if file.path.is_dir() => send_folder_zip(&mut stream, &file),
-                Some(file) if file.path.is_file() => send_file(&mut stream, &file),
+                Some(file) if file.path.is_dir() => {
+                    let _guard = activity.begin_transfer();
+                    send_folder_zip(&mut stream, &file, activity);
+                }
+                Some(file) if file.path.is_file() => {
+                    let _guard = activity.begin_transfer();
+                    send_file(&mut stream, &file, activity);
+                }
                 _ => {
                     let _ = write_response(&mut stream, "404 Not Found", "text/plain", b"File not found");
                 }
@@ -196,6 +260,7 @@ fn handle_client(stream: TcpStream, files: &Arc<Mutex<Vec<SharedFile>>>, sink: &
                 let _ = write_response(&mut stream, status, "text/plain", b"Invalid upload size");
                 return;
             }
+            let _guard = activity.begin_transfer();
             let raw_name = query_param(query, "name").unwrap_or_else(|| "upload.bin".into());
             let clean_name = sanitize_filename(&percent_decode(&raw_name));
             let dir = paths::landrop_dir();
@@ -205,7 +270,7 @@ fn handle_client(stream: TcpStream, files: &Arc<Mutex<Vec<SharedFile>>>, sink: &
                 return;
             }
             let dest = unique_dest_path(&dir, &clean_name);
-            let ok = copy_body_to_file(&mut reader, &dest, content_length);
+            let ok = copy_body_to_file(&mut reader, &dest, content_length, activity);
             let mut stream = reader.into_inner();
             if ok {
                 let path_str = dest.to_string_lossy().to_string();
@@ -223,7 +288,7 @@ fn handle_client(stream: TcpStream, files: &Arc<Mutex<Vec<SharedFile>>>, sink: &
     }
 }
 
-fn copy_body_to_file(reader: &mut BufReader<TcpStream>, dest: &Path, len: u64) -> bool {
+fn copy_body_to_file(reader: &mut BufReader<TcpStream>, dest: &Path, len: u64, activity: &TransferActivity) -> bool {
     let Ok(mut out) = File::create(dest) else {
         return false;
     };
@@ -238,6 +303,7 @@ fn copy_body_to_file(reader: &mut BufReader<TcpStream>, dest: &Path, len: u64) -
                     return false;
                 }
                 remaining -= n as u64;
+                activity.touch();
             }
             Err(_) => return false,
         }
@@ -245,7 +311,7 @@ fn copy_body_to_file(reader: &mut BufReader<TcpStream>, dest: &Path, len: u64) -
     out.flush().is_ok()
 }
 
-fn send_file(stream: &mut TcpStream, file: &SharedFile) {
+fn send_file(stream: &mut TcpStream, file: &SharedFile, activity: &TransferActivity) {
     let Ok(mut f) = File::open(&file.path) else {
         let _ = write_response(stream, "404 Not Found", "text/plain", b"File unavailable");
         return;
@@ -266,6 +332,7 @@ fn send_file(stream: &mut TcpStream, file: &SharedFile) {
                 if stream.write_all(&buf[..n]).is_err() {
                     break;
                 }
+                activity.touch();
             }
             Err(_) => break,
         }
@@ -285,7 +352,7 @@ struct ZipEntry {
     crc: u32,
 }
 
-fn send_folder_zip(stream: &mut TcpStream, folder: &SharedFile) {
+fn send_folder_zip(stream: &mut TcpStream, folder: &SharedFile, activity: &TransferActivity) {
     let mut entries = Vec::new();
     let mut total_bytes = 0u64;
     let prefix = sanitize_zip_segment(&folder.name);
@@ -298,8 +365,10 @@ fn send_folder_zip(stream: &mut TcpStream, folder: &SharedFile) {
             crc: 0,
         });
     }
+    activity.touch();
     let zip_name = format!("{}.zip", folder.name);
     send_zip_response(stream, &zip_name, &entries);
+    activity.touch();
 }
 
 fn send_zip_response(stream: &mut TcpStream, zip_name: &str, entries: &[ZipEntry]) {
@@ -648,26 +717,82 @@ h1{{font-size:20px;margin:0 0 4px;font-weight:700}}\
 .file.done .badge{{background:#16a34a}}\
 .empty{{color:#788191;font-size:13px;text-align:center;padding:10px 0}}\
 .btn{{display:block;width:100%;box-sizing:border-box;text-align:center;background:#7c5cff;color:#fff;border:0;border-radius:10px;padding:13px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none}}\
-.btn:disabled{{opacity:.6;cursor:default}}\
+.btn:disabled{{opacity:.5;cursor:default}}\
+.btn.pick{{background:#262d3d;border:1px solid #353f54}}\
+.btn.upload{{background:#22c55e;margin-top:10px}}\
 .btn.dlall{{background:#0a84ff;margin-bottom:8px;padding:11px;font-size:14px}}\
+.qlist{{margin-top:10px;display:flex;flex-direction:column;gap:8px}}\
+.qlist:empty{{display:none}}\
+.qitem{{background:#202632;border:1px solid #2b3242;border-radius:10px;padding:10px 12px}}\
+.qitem.done{{border-color:#22c55e;background:#162820}}\
+.qitem.err{{border-color:#ef4444;background:#2a181b}}\
+.qtop{{display:flex;align-items:center;justify-content:space-between;gap:8px}}\
+.qmeta{{min-width:0;flex:1}}\
+.qname{{font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}\
+.qsize{{font-size:11.5px;color:#8e96a4;margin-top:2px}}\
+.qright{{display:flex;align-items:center;gap:6px;flex-shrink:0}}\
+.qst{{font-size:11.5px;font-weight:600;color:#9aa3b2}}\
+.qitem.uploading .qst{{color:#38bdf8}}\
+.qitem.done .qst{{color:#22c55e}}\
+.qitem.err .qst{{color:#f87171}}\
+.qrm{{background:transparent;border:0;color:#8e96a4;font-size:16px;line-height:1;padding:2px 6px;cursor:pointer;border-radius:6px}}\
+.qrm:hover{{background:#2c3445;color:#fff}}\
+.pbar{{height:5px;border-radius:99px;background:#12161e;overflow:hidden;margin-top:8px}}\
+.pfill{{height:100%;width:0%;background:#38bdf8;border-radius:99px;transition:width .12s linear}}\
+.qitem.done .pfill{{background:#22c55e}}\
+.qitem.err .pfill{{background:#ef4444}}\
 #status,#dlstatus{{font-size:13px;color:#9aa3b2;text-align:center}}\
 #status{{margin-top:10px;min-height:18px}}\
+#status:empty{{display:none}}\
 #dlstatus{{margin-bottom:10px;min-height:16px}}\
 #dlstatus:empty{{display:none}}\
 input[type=file]{{display:none}}\
 </style></head><body><div class=\"wrap\">\
 <h1>NotchNeik LAN Drop</h1><p class=\"sub\">Direct local Wi-Fi transfer</p>\
 <div class=\"card\"><div class=\"ctitle\">Send to PC Shelf</div>\
-<label class=\"btn\" for=\"pick\">Choose files to send</label>\
+<label class=\"btn pick\" for=\"pick\">Choose files</label>\
 <input id=\"pick\" type=\"file\" multiple>\
+<div id=\"queue\" class=\"qlist\"></div>\
+<button id=\"uploadBtn\" class=\"btn upload\" type=\"button\" disabled>Upload</button>\
 <div id=\"status\"></div></div>\
 <div class=\"card\"><div class=\"ctitle\">Files from PC Shelf</div>{list_section}</div>\
 </div><script>\
-const pick=document.getElementById('pick'),st=document.getElementById('status');\
-pick.addEventListener('change',async()=>{{const fs=Array.from(pick.files||[]);if(!fs.length)return;\
-let ok=0;for(let i=0;i<fs.length;i++){{const f=fs[i];st.textContent='Sending '+(i+1)+'/'+fs.length+': '+f.name;\
-try{{const r=await fetch('/upload?name='+encodeURIComponent(f.name),{{method:'POST',body:f}});if(r.ok)ok++;}}catch(e){{}}}}\
-st.textContent='Sent '+ok+'/'+fs.length+' file(s) to Shelf!';pick.value='';}});\
+const pick=document.getElementById('pick'),qEl=document.getElementById('queue'),upBtn=document.getElementById('uploadBtn'),st=document.getElementById('status');\
+let queue=[],uploading=false,nextId=1;\
+function fmtSize(b){{if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(1)+' MB';}}\
+function updateUploadBtn(){{const pending=queue.filter(x=>x.state==='queued'||x.state==='err').length;upBtn.disabled=uploading||pending===0;upBtn.textContent=uploading?'Uploading...':(pending>0?'Upload ('+pending+')':'Upload');}}\
+function renderQueue(){{qEl.innerHTML='';for(const item of queue){{const row=document.createElement('div');row.className='qitem '+item.state;row.id='qi-'+item.id;\
+const top=document.createElement('div');top.className='qtop';\
+const meta=document.createElement('div');meta.className='qmeta';\
+const nm=document.createElement('div');nm.className='qname';nm.textContent=item.file.name;\
+const sz=document.createElement('div');sz.className='qsize';sz.textContent=fmtSize(item.file.size);\
+meta.appendChild(nm);meta.appendChild(sz);\
+const rt=document.createElement('div');rt.className='qright';\
+const lbl=document.createElement('span');lbl.className='qst';\
+lbl.textContent=item.state==='done'?'✓ 100%':item.state==='err'?'Failed':item.state==='uploading'?(item.pct+'%'):'Queued';\
+rt.appendChild(lbl);\
+if(!uploading&&item.state!=='uploading'){{const rm=document.createElement('button');rm.type='button';rm.className='qrm';rm.textContent='×';rm.onclick=()=>{{queue=queue.filter(x=>x.id!==item.id);renderQueue();}};rt.appendChild(rm);}}\
+top.appendChild(meta);top.appendChild(rt);\
+const bar=document.createElement('div');bar.className='pbar';\
+const fill=document.createElement('div');fill.className='pfill';fill.style.width=(item.state==='done'?100:item.pct)+'%';\
+bar.appendChild(fill);row.appendChild(top);row.appendChild(bar);qEl.appendChild(row);}}updateUploadBtn();}}\
+function setItemProgress(item,pct){{item.pct=pct;const row=document.getElementById('qi-'+item.id);if(!row)return;const f=row.querySelector('.pfill');if(f)f.style.width=pct+'%';const s=row.querySelector('.qst');if(s)s.textContent=pct+'%';}}\
+pick.addEventListener('change',()=>{{const fs=Array.from(pick.files||[]);if(!fs.length)return;\
+for(const f of fs){{queue.push({{id:nextId++,file:f,state:'queued',pct:0}});}}\
+pick.value='';st.textContent='';renderQueue();}});\
+function uploadOne(item){{return new Promise((resolve)=>{{const xhr=new XMLHttpRequest();\
+xhr.open('POST','/upload?name='+encodeURIComponent(item.file.name),true);\
+xhr.upload.onprogress=(e)=>{{if(e.lengthComputable&&e.total>0){{setItemProgress(item,Math.min(99,Math.round(e.loaded*100/e.total)));}}}};\
+xhr.onload=()=>{{if(xhr.status>=200&&xhr.status<300){{item.state='done';item.pct=100;resolve(true);}}else{{item.state='err';resolve(false);}}}};\
+xhr.onerror=()=>{{item.state='err';resolve(false);}};\
+xhr.onabort=()=>{{item.state='err';resolve(false);}};\
+xhr.send(item.file);}});}}\
+upBtn.addEventListener('click',async()=>{{if(uploading)return;const targets=queue.filter(x=>x.state==='queued'||x.state==='err');if(!targets.length)return;\
+uploading=true;pick.disabled=true;let ok=0;\
+for(let i=0;i<targets.length;i++){{const item=targets[i];item.state='uploading';item.pct=0;renderQueue();\
+st.textContent='Uploading '+(i+1)+'/'+targets.length+': '+item.file.name;\
+if(await uploadOne(item))ok++;renderQueue();}}\
+uploading=false;pick.disabled=false;st.textContent='Uploaded '+ok+'/'+targets.length+' file(s) to Shelf!';updateUploadBtn();renderQueue();}});\
 function markDone(el){{el.classList.add('done');const b=el.querySelector('.badge');if(b)b.innerHTML='&#10003; Done';}}\
 const links=Array.from(document.querySelectorAll('.file[data-dl=\"1\"]'));\
 for(const el of links){{el.addEventListener('click',()=>markDone(el));}}\
@@ -706,6 +831,22 @@ mod tests {
     #[test]
     fn crc32_matches_standard_vector() {
         assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
+    }
+
+    #[test]
+    fn idle_timeout_waits_for_active_transfers_and_ten_minutes() {
+        assert!(!should_idle_stop(1, Duration::from_secs(600)));
+        assert!(!should_idle_stop(2, Duration::from_secs(3600)));
+        assert!(!should_idle_stop(0, Duration::from_secs(599)));
+        assert!(should_idle_stop(0, Duration::from_secs(600)));
+    }
+
+    #[test]
+    fn index_html_stages_files_with_upload_button_and_progress() {
+        let html = build_index_html(&[]);
+        assert!(html.contains("id=\"uploadBtn\""));
+        assert!(html.contains("id=\"queue\""));
+        assert!(html.contains("xhr.upload.onprogress"));
     }
 
     #[test]

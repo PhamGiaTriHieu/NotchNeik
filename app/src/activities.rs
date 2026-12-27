@@ -125,6 +125,7 @@ const CONNECTION_LOST: Text = Text::new("Connection lost", "Đã ngắt kết n�
 const BACK_ONLINE: Text = Text::new("Back online", "Đã có mạng trở lại");
 const ETHERNET: Text = Text::new("Ethernet", "Ethernet");
 const LOW_BATTERY_TEXT: Text = Text::new("Low battery", "Pin yếu");
+const RECEIVED_FROM_PHONE: Text = Text::new("Received from phone", "Đã nhận từ điện thoại");
 
 /// Biểu tượng của một loại thiết bị.
 pub fn device_icon(kind: notchneik_core::devices::DeviceKind) -> Icon {
@@ -162,6 +163,7 @@ pub fn system_peek_text(kind: &PeekKind) -> (String, String) {
             };
             (head, sub)
         }
+        PeekKind::LanDropReceived { name } => (name.clone(), RECEIVED_FROM_PHONE.to_string()),
         PeekKind::Water | PeekKind::Task(_) | PeekKind::AskAutostart => (String::new(), String::new()),
     };
     (title, sub)
@@ -243,6 +245,13 @@ pub fn draw_system_peek(ui: &mut Ui, body: Rect, kind: &PeekKind) {
             ui.c.stroke_circle(icon_c, 16.0, palette::AURORA_VIOLET.with_alpha(0.32), 1.0);
             ui.c.icon(Icon::Bell, Rect::from_center(icon_c, 17.0, 17.0), palette::AURORA_VIOLET);
         }
+        PeekKind::LanDropReceived { .. } => {
+            title_w = 236.0;
+            ui.c.fill_circle_glow(icon_c, 21.0, palette::GREEN.with_alpha(0.28));
+            ui.c.fill_circle(icon_c, 16.0, palette::GREEN.with_alpha(0.20));
+            ui.c.stroke_circle(icon_c, 16.0, palette::GREEN.with_alpha(0.45), 1.0);
+            ui.c.icon(Icon::Check, Rect::from_center(icon_c, 17.0, 17.0), palette::GREEN);
+        }
         PeekKind::Water | PeekKind::Task(_) | PeekKind::AskAutostart => return,
     }
     let (title, sub) = system_peek_text(kind);
@@ -251,7 +260,12 @@ pub fn draw_system_peek(ui: &mut Ui, body: Rect, kind: &PeekKind) {
         at(56.0, 14.0, title_w, 18.0),
         &TextStyle::new(13.0).weight(Weight::Semibold),
     );
-    ui.c.text(&sub, at(56.0, 32.0, title_w, 14.0), &TextStyle::new(11.5).color(palette::TEXT_DIM));
+    let sub_col = if matches!(kind, PeekKind::LanDropReceived { .. }) {
+        palette::GREEN
+    } else {
+        palette::TEXT_DIM
+    };
+    ui.c.text(&sub, at(56.0, 32.0, title_w, 14.0), &TextStyle::new(11.5).color(sub_col));
 }
 
 // Các chuỗi của HUD.

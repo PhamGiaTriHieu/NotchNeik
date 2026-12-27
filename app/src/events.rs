@@ -124,6 +124,8 @@ pub enum AppEvent {
     },
     /// Đã nhận tệp mới từ điện thoại qua LAN Drop; thêm vào Shelf.
     LanDropReceived(String),
+    /// Máy chủ LAN Drop đã tự động ngắt sau 10 phút không có hoạt động truyền tệp.
+    LanDropStopped,
     /// Một kết quả đọc mức pin của thiết bị, mới hoặc đã thay đổi (đặc tả
     /// thiết bị, mục 5.1).
     Device(notchneik_core::devices::DeviceReading),

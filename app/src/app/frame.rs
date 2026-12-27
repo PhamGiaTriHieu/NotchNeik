@@ -825,6 +825,8 @@ impl App {
                         url,
                         qr,
                         received: 0,
+                        last_received_name: String::new(),
+                        last_received_at: 0.0,
                         copied_until: 0.0,
                     });
                     self.landrop = Some(server);

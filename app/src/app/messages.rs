@@ -1127,16 +1127,29 @@ impl App {
                 }
             }
             AppEvent::LanDropReceived(path) => {
+                let file_name = notchneik_core::shelf::path_name(&path);
                 let n = self.st.store.shelf.add(&[path], clock::local_now());
                 if n > 0 {
                     if let Some(ld) = self.st.landrop.as_mut() {
                         ld.received += n;
+                        ld.last_received_name = file_name.clone();
+                        ld.last_received_at = clock::mono();
                     }
                     pinfo!("landrop: received {n} file(s)");
                     self.sync_landrop_files();
                     self.refresh_shelf();
                     self.store_changed();
                     self.island.gulp();
+                    self.offer_system(PeekKind::LanDropReceived { name: file_name });
+                }
+            }
+            AppEvent::LanDropStopped => {
+                if let Some(server) = self.landrop.take() {
+                    server.stop();
+                }
+                if self.st.landrop.take().is_some() {
+                    pinfo!("landrop: auto-stopped after idle timeout");
+                    self.request_frame();
                 }
             }
             AppEvent::Volume { level, muted, user } => {

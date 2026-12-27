@@ -30,7 +30,10 @@ const EMPTY: Text = Text::new("Drop files or folders here", "Thả tệp hoặc 
 const LAN_HINT: Text = Text::new("Scan on phone (same Wi-Fi)", "Quét bằng điện thoại (cùng Wi-Fi)");
 const LAN_COPIED: Text = Text::new("Copied", "Đã sao chép");
 const LAN_STOP: Text = Text::new("Stop", "Dừng");
-const LAN_RECEIVED: Text = Text::new("received", "đã nhận");
+const LAN_IDLE_NOTE: Text = Text::new(
+    "LAN Drop auto-disconnects after 10m of inactivity",
+    "LAN Drop sẽ tự động ngắt kết nối sau 10p nếu không hoạt động",
+);
 
 /// Khoảng cách cần di chuyển con trỏ khi đang nhấn giữ thẻ để bắt đầu
 /// kéo nó ra (giống kéo một công việc trong trình lập kế hoạch, D74).
@@ -135,7 +138,7 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
 
     // Chế độ LAN Drop bằng mã QR ngay trong Shelf.
     if let Some(ld) = st.landrop.as_ref().cloned() {
-        draw_landrop_panel(ui, at(TOP_ROW), at(STRIP), &ld, now, &mut cmds);
+        draw_landrop_panel(ui, at(TOP_ROW), at(STRIP), &ld, st.store.shelf.items.len(), now, &mut cmds);
         st.cmds.extend(cmds);
         return;
     }
@@ -379,7 +382,15 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
 }
 
 /// Hiển thị bảng LAN Drop với mã QR sắc nét trên nền trắng để điện thoại quét dễ dàng.
-fn draw_landrop_panel(ui: &mut Ui, row: Rect, strip: Rect, ld: &crate::state::LanDropUi, now: f64, cmds: &mut Vec<Command>) {
+fn draw_landrop_panel(
+    ui: &mut Ui,
+    row: Rect,
+    strip: Rect,
+    ld: &crate::state::LanDropUi,
+    shared_count: usize,
+    now: f64,
+    cmds: &mut Vec<Command>,
+) {
     let stop_label = LAN_STOP.to_string();
     let stop_w = ui.pill_width(&stop_label, false, true);
     let stop_r = Rect::new(row.right() - stop_w, row.center().y - PILL_H / 2.0, stop_w, PILL_H);
@@ -421,10 +432,10 @@ fn draw_landrop_panel(ui: &mut Ui, row: Rect, strip: Rect, ld: &crate::state::La
 
     let info_x = qr_card.right() + 14.0;
     let info_w = (strip.right() - info_x).max(0.0);
-    let hint_r = Rect::new(info_x, qr_card.y + 6.0, info_w, 16.0);
-    ui.c.text(&LAN_HINT, hint_r, &TextStyle::new(10.5).color(palette::TEXT));
+    let hint_r = Rect::new(info_x, qr_card.y, info_w, 13.0);
+    ui.c.text(&LAN_HINT, hint_r, &TextStyle::new(10.0).color(palette::TEXT));
 
-    let url_r = Rect::new(info_x, hint_r.bottom() + 4.0, info_w, 22.0);
+    let url_r = Rect::new(info_x, hint_r.bottom() + 2.0, info_w, 20.0);
     let url_resp = ui.interact(wid("shelf.lan.url"), url_r, CursorKind::Hand);
     let url_bg = if url_resp.hovered { Color::white(0.14) } else { Color::white(0.08) };
     ui.c.fill_rrect(url_r, 6.0, url_bg);
@@ -439,13 +450,43 @@ fn draw_landrop_panel(ui: &mut Ui, row: Rect, strip: Rect, ld: &crate::state::La
         cmds.push(Command::Shelf(ShelfCmd::CopyLanUrl));
     }
 
+    let share_text = landrop_sharing_label(shared_count);
+    let share_r = Rect::new(info_x, url_r.bottom() + 3.0, info_w, 12.0);
+    ui.c.text(&share_text, share_r, &TextStyle::new(9.5).color(palette::TEXT_DIM));
+
+    let mut next_y = share_r.bottom() + 2.0;
     if ld.received > 0 {
-        let rx_r = Rect::new(info_x, url_r.bottom() + 4.0, info_w, 14.0);
+        let recent = !ld.last_received_name.is_empty() && now >= ld.last_received_at && now - ld.last_received_at < 5.0;
+        if recent {
+            ui.request_live_fps(2.0);
+        }
+        let rx_r = Rect::new(info_x, next_y, info_w, 13.0);
+        let icon_r = Rect::new(rx_r.x, rx_r.center().y - 5.0, 10.0, 10.0);
+        ui.c.icon(Icon::CheckCircle, icon_r, palette::GREEN);
+        let rx_text = if recent {
+            notchneik_core::tf!("Received from phone: {}", "Đã nhận từ điện thoại: {}", ld.last_received_name)
+        } else if ld.received == 1 {
+            notchneik_core::t!("Received 1 file from phone", "Đã nhận 1 tệp từ điện thoại").to_string()
+        } else {
+            notchneik_core::tf!("Received {} files from phone", "Đã nhận {} tệp từ điện thoại", ld.received)
+        };
         ui.c.text(
-            &format!("{} {}", ld.received, LAN_RECEIVED),
-            rx_r,
-            &TextStyle::new(9.5).color(palette::TEXT_DIM),
+            &rx_text,
+            Rect::new(icon_r.right() + 4.0, rx_r.y, (rx_r.w - 14.0).max(0.0), rx_r.h),
+            &TextStyle::new(9.5).color(palette::GREEN),
         );
+        next_y = rx_r.bottom() + 1.0;
+    }
+
+    let idle_r = Rect::new(info_x, next_y, info_w, 12.0);
+    ui.c.text(&LAN_IDLE_NOTE, idle_r, &TextStyle::new(8.8).color(palette::TEXT_FAINT));
+}
+
+fn landrop_sharing_label(count: usize) -> String {
+    if count == 1 {
+        notchneik_core::t!("Sharing 1 item from Shelf", "Đang chia sẻ 1 mục từ Kệ tệp").to_string()
+    } else {
+        notchneik_core::tf!("Sharing {count} items from Shelf", "Đang chia sẻ {count} mục từ Kệ tệp")
     }
 }
 
