@@ -213,9 +213,9 @@ pub struct SettingsWindow {
     keyboard: bool,
     /// Trạng thái cập nhật từ GitHub hiện tại.
     update: notchneik_core::updater::UpdateStatus,
-    /// Danh sách ghi chú phát hành tải từ GitHub Releases và chỉ số phiên bản đang xem.
+    /// Danh sách ghi chú phát hành tải từ GitHub Releases và trạng thái hiển thị/cuộn của thẻ.
     release_notes: notchneik_core::updater::ReleaseNotesState,
-    selected_release: usize,
+    release_view: sections::ReleaseNotesView,
     /// Hành động vừa được nhấn trong lần vẽ gần nhất.
     action: Option<SettingsAction>,
     /// Tiến trình tải mô hình OCR hiện tại.
@@ -276,7 +276,7 @@ impl SettingsWindow {
             keyboard: false,
             update: Default::default(),
             release_notes: Default::default(),
-            selected_release: 0,
+            release_view: Default::default(),
             action: None,
             ocr_download: None,
             capture_helper_state: crate::services::capture_helper::CaptureHelperState::Off,
@@ -626,8 +626,9 @@ impl SettingsWindow {
 
     pub fn set_release_notes(&mut self, notes: notchneik_core::updater::ReleaseNotesState) {
         if let notchneik_core::updater::ReleaseNotesState::Loaded(ref list) = notes {
-            if self.selected_release >= list.len() {
-                self.selected_release = 0;
+            if self.release_view.selected >= list.len() {
+                self.release_view.selected = 0;
+                self.release_view.scroll = 0.0;
             }
         }
         self.release_notes = notes;
@@ -708,6 +709,25 @@ impl SettingsWindow {
                 let panel = Rect::new(RAIL_W, TOP_BAR_H, panel_w, view_h);
                 let content_w = panel_w.min(CONTENT_MAX_W);
                 let content_area = Rect::new(RAIL_W + (panel_w - content_w) / 2.0, TOP_BAR_H, content_w, view_h);
+                // Nếu đang trỏ vào nội dung thẻ Thông tin phiên bản có tràn dòng thì ưu tiên cuộn trong thẻ đó.
+                if section == Section::About && self.search.trim().is_empty() {
+                    if let Some(rn_r) = self.release_view.body_rect {
+                        let max_rn = (self.release_view.content_h - rn_r.h).max(0.0);
+                        if max_rn > 1.0 && ui.hovered(rn_r) {
+                            let w = ui.wheel_in(rn_r);
+                            if w != 0.0 {
+                                let next = (self.release_view.scroll - w * WHEEL_STEP).clamp(0.0, max_rn);
+                                if (next - self.release_view.scroll).abs() > 0.1 {
+                                    self.release_view.scroll = next;
+                                } else {
+                                    self.scroll = clamp_scroll(self.scroll - w * WHEEL_STEP, self.content_h, view_h);
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    self.release_view.body_rect = None;
+                }
                 // Giới hạn trước khi vẽ để tránh giật nhảy khi cuộn.
                 let wheel = ui.wheel_in(panel);
                 if wheel != 0.0 {
@@ -737,7 +757,7 @@ impl SettingsWindow {
                         &self.devices,
                         &self.update,
                         &self.release_notes,
-                        &mut self.selected_release,
+                        &mut self.release_view,
                         &self.ocr_download,
                         self.capture_helper_state,
                         &mut self.recording_hotkey,

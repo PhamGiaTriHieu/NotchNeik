@@ -284,7 +284,7 @@ pub(super) fn about(
     p: &mut Panel,
     update: &notchneik_core::updater::UpdateStatus,
     release_notes: &notchneik_core::updater::ReleaseNotesState,
-    selected_release: &mut usize,
+    release_view: &mut super::ReleaseNotesView,
 ) {
     let c = ctl.c();
     let dark = c.card.luminance() < 0.5;
@@ -449,23 +449,29 @@ pub(super) fn about(
         }
     }
 
-    // Thẻ Thông tin phiên bản (lấy từ GitHub Releases, cho phép chọn xem các phiên bản cũ hơn)
+    // Thẻ Thông tin phiên bản (lấy từ GitHub Releases, chiều cao vừa phải và cuộn chuột bên trong)
     use notchneik_core::updater::ReleaseNotesState;
     let pad_x = 14.0;
     let body_style = TextStyle::new(11.5).color(c.text2).wrap().line_spacing(1.38).top();
     let card_w = (p.w - 2.0 * super::BENTO_PAD).max(200.0);
-    let text_w = (card_w - 2.0 * pad_x).max(80.0);
+    let scrollbar_reserve = 10.0;
+    let text_w = (card_w - 2.0 * pad_x - scrollbar_reserve).max(80.0);
     match release_notes {
         ReleaseNotesState::Loaded(notes) if !notes.is_empty() => {
-            let idx = (*selected_release).min(notes.len() - 1);
-            *selected_release = idx;
+            let idx = release_view.selected.min(notes.len() - 1);
+            release_view.selected = idx;
             let note = &notes[idx];
             let body_text = if note.body.trim().is_empty() {
                 t!("No release notes for this version.", "Không có mô tả chi tiết cho phiên bản này.").to_string()
             } else {
                 note.body.clone()
             };
-            let body_h = ui.c.measure(&body_text, &body_style, text_w).1.max(28.0) + 4.0;
+            let full_h = ui.c.measure(&body_text, &body_style, text_w).1.max(24.0) + 4.0;
+            let body_h = full_h.clamp(48.0, 172.0);
+            let max_scroll = (full_h - body_h).max(0.0);
+            release_view.scroll = release_view.scroll.clamp(0.0, max_scroll);
+            release_view.content_h = full_h;
+
             let header_h = 54.0;
             let footer_h = 26.0;
             let card = p.free_card(ui, ctl, header_h + 1.0 + 10.0 + body_h + 8.0 + footer_h);
@@ -512,16 +518,36 @@ pub(super) fn about(
             let label_refs: Vec<&str> = labels.iter().map(String::as_str).collect();
             let drop_slot = Rect::new(card.right() - pad_x - drop_w, card.y + 13.0, drop_w, 28.0);
             if let Some(next_idx) = dropdown(ui, ctl, wid("set.about.relver"), drop_slot, &label_refs, idx) {
-                *selected_release = next_idx;
+                release_view.selected = next_idx;
+                release_view.scroll = 0.0;
             }
 
             let div_y = card.y + header_h;
             ui.c.fill_rect(Rect::new(card.x + pad_x, div_y, card.w - 2.0 * pad_x, 1.0), c.separator);
 
-            let body_r = Rect::new(card.x + pad_x, div_y + 11.0, text_w, body_h);
+            let body_r = Rect::new(card.x + pad_x, div_y + 11.0, card.w - 2.0 * pad_x, body_h);
+            release_view.body_rect = Some(body_r);
+
             ui.c.clip(body_r);
-            ui.c.text(&body_text, body_r, &body_style);
+            ui.c.text(
+                &body_text,
+                Rect::new(body_r.x, body_r.y - release_view.scroll, text_w, full_h),
+                &body_style,
+            );
             ui.c.unclip();
+
+            // Thanh cuộn mảnh bên phải vùng nội dung khi bản ghi chú dài hơn khung hiển thị.
+            if max_scroll > 1.0 {
+                let track_h = (body_h - 4.0).max(16.0);
+                let thumb_h = ((body_h / full_h) * track_h).clamp(20.0_f32.min(track_h), track_h);
+                let frac = (release_view.scroll / max_scroll).clamp(0.0, 1.0);
+                let thumb_y = body_r.y + 2.0 + frac * (track_h - thumb_h);
+                ui.c.fill_rrect(
+                    Rect::new(body_r.right() - 4.0, thumb_y, 3.5, thumb_h),
+                    1.75,
+                    c.text2.with_alpha(0.32),
+                );
+            }
 
             let link_r = Rect::new(card.right() - pad_x - 122.0, card.bottom() - footer_h, 122.0, 20.0);
             if link_button(ui, ctl, wid("set.about.relopen"), link_r, t!("View on GitHub", "Xem trên GitHub")) {
@@ -529,6 +555,8 @@ pub(super) fn about(
             }
         }
         ReleaseNotesState::Loading => {
+            release_view.body_rect = None;
+            release_view.content_h = 0.0;
             let rn_rows = p.card(ui, ctl, &[RowKind::TwoLine]);
             row(
                 ui,
@@ -541,6 +569,8 @@ pub(super) fn about(
             );
         }
         ReleaseNotesState::Error(err) => {
+            release_view.body_rect = None;
+            release_view.content_h = 0.0;
             let rn_rows = p.card(ui, ctl, &[RowKind::TwoLine]);
             let sub = notchneik_core::tf!("Could not load release notes ({})", "Không tải được thông tin phiên bản ({})", err);
             let slot = row(

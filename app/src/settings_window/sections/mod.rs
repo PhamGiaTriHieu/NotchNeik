@@ -127,6 +127,15 @@ impl Panel {
     }
 }
 
+/// Trạng thái hiển thị và cuộn nội bộ của thẻ Thông tin phiên bản.
+#[derive(Clone, Debug, Default)]
+pub struct ReleaseNotesView {
+    pub selected: usize,
+    pub scroll: f32,
+    pub body_rect: Option<Rect>,
+    pub content_h: f32,
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn draw(
     ui: &mut Ui,
@@ -139,7 +148,7 @@ pub fn draw(
     devices: &[notchneik_core::devices::Device],
     update: &notchneik_core::updater::UpdateStatus,
     release_notes: &notchneik_core::updater::ReleaseNotesState,
-    selected_release: &mut usize,
+    release_view: &mut ReleaseNotesView,
     ocr_download: &Option<crate::services::ocr::OcrDownloadProgress>,
     capture_helper_state: crate::services::capture_helper::CaptureHelperState,
     recording_hotkey: &mut Option<u8>,
@@ -163,7 +172,7 @@ pub fn draw(
         Section::Water => productivity::water(ui, ctl, &mut p, &mut s),
         Section::Todo => productivity::todo(ui, ctl, &mut p, &mut s),
         Section::Capture => capture::capture_section(ui, ctl, &mut p, &mut s, ocr_download, capture_helper_state, recording_hotkey),
-        Section::About => general::about(ui, ctl, &mut p, update, release_notes, selected_release),
+        Section::About => general::about(ui, ctl, &mut p, update, release_notes, release_view),
     }
     let content_h = p.y - (area.y - scroll) - BENTO_GAP + 24.0;
     ((s != *settings).then_some(s), content_h)
