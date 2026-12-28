@@ -1262,7 +1262,10 @@ impl HubWorker {
                 self.push_full_state();
             }
             WorkerMsg::ZingChartDone(tracks) => {
-                if !tracks.is_empty() {
+                if tracks.is_empty() {
+                    // Cho phép thử tải lại ở lần mở sau nếu lần đầu gặp lỗi mạng tạm thời.
+                    self.zing_chart_fetched = false;
+                } else {
                     self.zing_chart = tracks;
                     self.push_full_state();
                 }
@@ -2170,12 +2173,6 @@ impl HubWorker {
             return;
         }
 
-        if (self.lib.autoplay || !ended_naturally) && !self.recommendations.is_empty() {
-            let rec = self.recommendations.remove(0).track;
-            self.begin_play_track(rec, self.recommendations.len() < 3);
-            return;
-        }
-
         self.current = prev_cur;
         self.playing = false;
         self.loading = false;
@@ -2235,7 +2232,7 @@ impl HubWorker {
             art_color: None,
             timeline: Timeline::new(self.position_s, self.duration_s, self.sampled_at, self.playing),
             can_prev: true,
-            can_next: !self.queue.is_empty() || !self.recommendations.is_empty() || self.lib.autoplay,
+            can_next: !self.queue.is_empty(),
             can_play_pause: true,
             can_seek: self.player_ready && self.duration_s > 0.0,
             reported_video: false,
@@ -2461,7 +2458,11 @@ impl HubWorker {
             .spawn(move || {
                 super::background_thread();
                 let _mta = http::MtaGuard::new();
-                let tracks = fetch_zing_chart(100);
+                let mut tracks = fetch_zing_chart(100);
+                if tracks.is_empty() {
+                    std::thread::sleep(Duration::from_millis(1500));
+                    tracks = fetch_zing_chart(100);
+                }
                 let _ = tx.send(WorkerMsg::ZingChartDone(tracks));
             })
             .ok();
@@ -3894,6 +3895,28 @@ fn resolve_ytmusic_stream(video_id: &str) -> Result<ResolvedAudio, String> {
     Err(tf!("Stream unavailable ({})", "Không lấy được luồng phát ({})", last_err))
 }
 
+fn run_ytdlp_download(exe: &std::path::Path, target: &str, tmp_file: &std::path::Path) -> Result<bool, String> {
+    let _ = fs::remove_file(tmp_file);
+    let out = ProcessCommand::new(exe)
+        .args([
+            "-f",
+            "140/bestaudio[ext=m4a]/bestaudio",
+            "--no-playlist",
+            "--no-part",
+            "--no-warnings",
+            "-o",
+        ])
+        .arg(tmp_file)
+        .args(["--", target])
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .map_err(|e| format!("yt-dlp exec: {e}"))?;
+    Ok(out.status.success() && tmp_file.is_file())
+}
+
 fn resolve_via_ytdlp_file(video_id: &str) -> Result<String, String> {
     let vid: String = video_id
         .trim()
@@ -3913,27 +3936,19 @@ fn resolve_via_ytdlp_file(video_id: &str) -> Result<String, String> {
     prune_audio_cache_dir(&cache_dir, 12);
     let exe = find_or_download_ytdlp()?;
     let tmp_file = cache_dir.join(format!("{vid}.tmp.m4a"));
-    let _ = fs::remove_file(&tmp_file);
     let target = format!("https://www.youtube.com/watch?v={vid}");
-    let out = ProcessCommand::new(exe)
-        .args([
-            "-f",
-            "140/bestaudio[ext=m4a]/bestaudio",
-            "--no-playlist",
-            "--no-part",
-            "--no-warnings",
-            "-o",
-        ])
-        .arg(&tmp_file)
-        .args(["--", &target])
-        .creation_flags(CREATE_NO_WINDOW)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .map_err(|e| format!("yt-dlp exec: {e}"))?;
 
-    if !out.status.success() || !tmp_file.is_file() {
+    let mut ok = run_ytdlp_download(&exe, &target, &tmp_file)?;
+    if !ok {
+        let _ = fs::remove_file(&tmp_file);
+        // Nếu yt-dlp lỗi (thường do YouTube đổi thuật toán giải mã), tự tải bản mới nhất
+        // (tối đa 1 lần mỗi 6 giờ) rồi thử lại ngay mà không cần người dùng cập nhật app.
+        if let Some(updated_exe) = maybe_update_managed_ytdlp() {
+            ok = run_ytdlp_download(&updated_exe, &target, &tmp_file).unwrap_or(false);
+        }
+    }
+
+    if !ok {
         let _ = fs::remove_file(&tmp_file);
         return Err("yt-dlp download failed".into());
     }
@@ -3967,6 +3982,58 @@ fn prune_audio_cache_dir(dir: &PathBuf, keep: usize) {
     }
 }
 
+fn download_ytdlp_to(managed: &std::path::Path) -> Result<PathBuf, String> {
+    let client = Client::new(WEB_REMIX_UA).map_err(|e| e.to_string())?;
+    let (status, bytes) = client
+        .get_bytes(YTDLP_RELEASE_URL, Duration::from_secs(60), 30 * 1024 * 1024)
+        .map_err(|e| e.to_string())?;
+    if status != 200 || bytes.len() < 1024 * 1024 {
+        return Err(format!("yt-dlp download failed (HTTP {status})"));
+    }
+    if let Some(parent) = managed.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let tmp = managed.with_extension("exe.tmp");
+    fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, managed).map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        e.to_string()
+    })?;
+    Ok(managed.to_path_buf())
+}
+
+fn maybe_update_managed_ytdlp() -> Option<PathBuf> {
+    const UPDATE_COOLDOWN: Duration = Duration::from_secs(6 * 3600);
+    static LAST_TRY: OnceLock<Mutex<Option<Instant>>> = OnceLock::new();
+    let mut guard = LAST_TRY.get_or_init(|| Mutex::new(None)).lock().ok()?;
+    if let Some(at) = *guard {
+        if at.elapsed() < UPDATE_COOLDOWN {
+            return None;
+        }
+    }
+    let managed = paths::bin_dir().join("yt-dlp.exe");
+    if let Ok(meta) = managed.metadata() {
+        if let Ok(modified) = meta.modified() {
+            if modified.elapsed().is_ok_and(|age| age < UPDATE_COOLDOWN) {
+                *guard = Some(Instant::now());
+                return None;
+            }
+        }
+    }
+    *guard = Some(Instant::now());
+    crate::pinfo!("musichub: yt-dlp failed, attempting auto-update from GitHub Releases");
+    match download_ytdlp_to(&managed) {
+        Ok(path) => {
+            crate::pinfo!("musichub: updated yt-dlp.exe successfully");
+            Some(path)
+        }
+        Err(e) => {
+            crate::pwarn!("musichub: yt-dlp auto-update failed ({e})");
+            None
+        }
+    }
+}
+
 fn find_or_download_ytdlp() -> Result<PathBuf, String> {
     let managed = paths::bin_dir().join("yt-dlp.exe");
     if managed.is_file() {
@@ -3984,18 +4051,7 @@ fn find_or_download_ytdlp() -> Result<PathBuf, String> {
         return Ok(PathBuf::from("yt-dlp.exe"));
     }
 
-    let client = Client::new(WEB_REMIX_UA).map_err(|e| e.to_string())?;
-    let (status, bytes) = client
-        .get_bytes(YTDLP_RELEASE_URL, Duration::from_secs(60), 30 * 1024 * 1024)
-        .map_err(|e| e.to_string())?;
-    if status != 200 || bytes.len() < 1024 * 1024 {
-        return Err(format!("yt-dlp download failed (HTTP {status})"));
-    }
-    fs::create_dir_all(paths::bin_dir()).map_err(|e| e.to_string())?;
-    let tmp = paths::bin_dir().join("yt-dlp.exe.tmp");
-    fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
-    fs::rename(&tmp, &managed).map_err(|e| e.to_string())?;
-    Ok(managed)
+    download_ytdlp_to(&managed)
 }
 
 fn default_windows_music_dir() -> Option<String> {
@@ -4099,15 +4155,19 @@ fn fetch_cached_zing_session() -> Option<ZingRuntimeSession> {
         }
     }
 
-    // 1. Lấy cookie phiên từ trang chủ zingmp3.vn
+    // 1. Lấy cookie phiên + HTML trang chủ zingmp3.vn trong 1 lượt tải duy nhất
     let out = ProcessCommand::new("curl.exe")
-        .args(["-s", "-D", "-", "-o", "NUL", "-A", WEB_REMIX_UA, "https://zingmp3.vn"])
+        .args(["-s", "-i", "-m", "12", "-A", WEB_REMIX_UA, "https://zingmp3.vn"])
         .creation_flags(CREATE_NO_WINDOW)
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .output()
         .ok()?;
-    let hdrs = String::from_utf8_lossy(&out.stdout);
+    let raw = String::from_utf8_lossy(&out.stdout);
+    let (hdrs, html_from_curl) = raw
+        .split_once("\r\n\r\n")
+        .or_else(|| raw.split_once("\n\n"))
+        .unwrap_or((raw.as_ref(), ""));
     let mut cookies = Vec::new();
     for line in hdrs.lines() {
         let low = line.to_ascii_lowercase();
@@ -4122,16 +4182,28 @@ fn fetch_cached_zing_session() -> Option<ZingRuntimeSession> {
         }
     }
     if cookies.is_empty() {
+        crate::pwarn!("musichub: zing session failed (no Set-Cookie from zingmp3.vn)");
         return None;
     }
     let cookie = cookies.join("; ");
 
     // 2. Lấy cấu hình phiên bản & khóa ký động từ gói JS của trang chủ
     let client = Client::new(WEB_REMIX_UA).ok()?;
-    let html = client.get("https://zingmp3.vn", Duration::from_secs(8)).ok()?.body;
-    let (bundle_url, version) = extract_zing_bundle_url(&html)?;
-    let js = client.get(&bundle_url, Duration::from_secs(12)).ok()?.body;
-    let cfg = extract_zing_client_config(&js, &version)?;
+    let (bundle_url, version) = extract_zing_bundle_url(html_from_curl).or_else(|| {
+        let html = client.get("https://zingmp3.vn", Duration::from_secs(10)).ok()?.body;
+        extract_zing_bundle_url(&html)
+    })?;
+
+    // Tải trước 512 KB đầu tiên bằng Range (anchor nằm quanh ~100 KB, chỉ mất ~1.5s thay vì tải cả 3 MB)
+    let cfg = client
+        .get_with_headers(&bundle_url, &[("Range", "bytes=0-524287")], Duration::from_secs(10))
+        .ok()
+        .filter(|r| r.status == 206 || r.status == 200)
+        .and_then(|r| extract_zing_client_config(&r.body, &version))
+        .or_else(|| {
+            let js = client.get(&bundle_url, Duration::from_secs(30)).ok()?.body;
+            extract_zing_client_config(&js, &version)
+        })?;
 
     let session = ZingRuntimeSession { cookie, cfg };
     if let Ok(mut g) = cell.lock() {
@@ -4187,6 +4259,7 @@ fn zing_sign(secret_key: &str, path: &str, signed_param_str: &str) -> String {
 
 fn fetch_zing_chart(limit: usize) -> Vec<HubTrack> {
     let Some(zs) = fetch_cached_zing_session() else {
+        crate::pwarn!("musichub: fetch_zing_chart skipped (no zing session)");
         return Vec::new();
     };
     let Ok(client) = Client::new(WEB_REMIX_UA) else {
@@ -4202,10 +4275,23 @@ fn fetch_zing_chart(limit: usize) -> Vec<HubTrack> {
     match client.get_with_headers(
         &url,
         &[("Cookie", &zs.cookie), ("Referer", "https://zingmp3.vn/")],
-        Duration::from_secs(8),
+        Duration::from_secs(12),
     ) {
-        Ok(resp) if resp.status == 200 => parse_zing_chart_songs(&resp.body, limit),
-        _ => Vec::new(),
+        Ok(resp) if resp.status == 200 => {
+            let songs = parse_zing_chart_songs(&resp.body, limit);
+            if songs.is_empty() {
+                crate::pwarn!("musichub: fetch_zing_chart parsed 0 songs (body_len={})", resp.body.len());
+            }
+            songs
+        }
+        Ok(resp) => {
+            crate::pwarn!("musichub: fetch_zing_chart HTTP {}", resp.status);
+            Vec::new()
+        }
+        Err(e) => {
+            crate::pwarn!("musichub: fetch_zing_chart failed ({e})");
+            Vec::new()
+        }
     }
 }
 

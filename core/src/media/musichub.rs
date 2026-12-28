@@ -172,7 +172,7 @@ impl Default for MusicHubLibrary {
             local_tracks: Vec::new(),
             dark_mode: Some(true),
             tet_theme: false,
-            autoplay: true,
+            autoplay: false,
             shuffle: false,
             repeat: RepeatMode::Off,
             volume: 0.85,

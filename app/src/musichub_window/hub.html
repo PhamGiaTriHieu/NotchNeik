@@ -1651,6 +1651,13 @@
       gap: 6px;
     }
 
+    .qd-divider {
+      height: 1px;
+      margin: 6px 6px 2px 6px;
+      background: linear-gradient(90deg, transparent 0%, var(--pill-border) 14%, var(--pill-border) 86%, transparent 100%);
+      flex-shrink: 0;
+    }
+
     /* Kéo thả sắp xếp danh sách phát */
     .q-item {
       position: relative;
@@ -2436,6 +2443,96 @@
       gap: 10px;
     }
 
+    .np-title-acts {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .np-title-acts .np-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .np-title-acts .np-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .np-sub-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .np-vol-inline {
+      flex: 1;
+      min-width: 0;
+      height: 34px;
+      padding: 0 12px 0 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.085);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.16s, border-color 0.16s;
+    }
+
+    .np-vol-inline:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .np-vol-inline .vol-range {
+      height: 3.5px;
+      background: linear-gradient(90deg, #38bdf8 var(--vp, 85%), rgba(255, 255, 255, 0.18) var(--vp, 85%));
+    }
+
+    .np-vol-inline .vol-range::-webkit-slider-thumb {
+      width: 11px;
+      height: 11px;
+      background: #e0f2fe;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+    }
+
+    .np-auto-pill {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.085);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: rgba(255, 255, 255, 0.80);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 640;
+      flex-shrink: 0;
+      transition: background 0.16s, border-color 0.16s, color 0.16s, transform 0.12s;
+    }
+
+    .np-auto-pill:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+    }
+
+    .np-auto-pill:active {
+      transform: scale(0.95);
+    }
+
+    .np-auto-pill.on {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(103, 232, 249, 0.48);
+      color: #7dd3fc;
+    }
+
+    .np-btn.sm {
+      width: 30px;
+      height: 30px;
+    }
+
     .np-title {
       font-size: clamp(19px, 2.2vw, 26px);
       font-weight: 760;
@@ -2535,12 +2632,16 @@
     .np-btn.big {
       width: clamp(50px, 5.8vh, 60px);
       height: clamp(50px, 5.8vh, 60px);
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.16);
+      color: #0b0e17;
+      background: #ffffff;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
     }
 
     .np-btn.big:hover {
-      background: rgba(255, 255, 255, 0.24);
+      background: #ffffff;
+      color: #0b0e17;
+      transform: scale(1.05);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.44);
     }
 
     .np-btn.is-loading::after {
@@ -3207,13 +3308,6 @@
           <div class="qp-head">
             <h2 class="qp-h2" data-i18n="queue_title">Danh sách phát</h2>
             <div style="display:flex;align-items:center;gap:4px">
-              <button class="ic-btn" id="btnQueueAutoplay" title="Tự động phát gợi ý (Autoplay)">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path
-                    d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z" />
-                </svg>
-              </button>
               <button class="ic-btn" id="btnCloseQueue" title="Thu gọn danh sách phát">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
                   stroke-linecap="round" stroke-linejoin="round">
@@ -3443,7 +3537,16 @@
               <div class="np-title" id="npTitle">Chưa phát nhạc</div>
               <div class="np-artist" id="npArtist">—</div>
             </div>
-            <button class="np-btn" id="btnNpLike" title="Yêu thích"></button>
+            <div class="np-title-acts">
+              <button class="np-btn sm" id="btnNpLike" title="Yêu thích"></button>
+              <button class="np-btn sm" id="btnNpMore" title="Tuỳ chọn bài hát">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                  <circle cx="5" cy="12" r="1.8" />
+                  <circle cx="12" cy="12" r="1.8" />
+                  <circle cx="19" cy="12" r="1.8" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div class="np-scrub-box">
@@ -3491,6 +3594,14 @@
               <span class="rep-one" id="npRepOne" style="display:none">1</span>
             </button>
           </div>
+
+          <div class="np-sub-row">
+            <div class="np-vol-inline">
+              <button class="np-btn sm" id="btnNpMute" title="Bật / Tắt tiếng"></button>
+              <input type="range" class="vol-range" id="npVolSlider" min="0" max="100" value="85">
+              <span class="vol-pct" id="npVolPct">85%</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -3501,28 +3612,6 @@
     </div>
 
     <div class="np-fab-stack">
-      <div class="np-vol-anchor">
-        <div class="vol-pop" id="npVolPop">
-          <button class="ic-btn" id="btnNpMute" title="Bật / Tắt tiếng"></button>
-          <input type="range" class="vol-range" id="npVolSlider" min="0" max="100" value="85">
-          <span class="vol-pct" id="npVolPct">85%</span>
-        </div>
-        <button class="np-round" id="btnNpVol" title="Âm lượng hệ thống"></button>
-      </div>
-      <button class="np-round" id="btnNpAutoplay" title="Tự động phát gợi ý">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path
-            d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z" />
-        </svg>
-      </button>
-      <button class="np-round" id="btnNpMore" title="Tuỳ chọn bài hát">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-          <circle cx="5" cy="12" r="1.8" />
-          <circle cx="12" cy="12" r="1.8" />
-          <circle cx="19" cy="12" r="1.8" />
-        </svg>
-      </button>
       <button class="np-round" id="btnNpQueue" title="Danh sách phát">
         <svg width="15.5" height="15.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round">
@@ -4100,7 +4189,6 @@
         $('btnPillShuffle').classList.toggle('on', S.shuffle);
         $('btnPillRepeat').classList.toggle('on', S.repeat !== 'off');
         $('pillRepOne').style.display = S.repeat === 'one' ? 'block' : 'none';
-        $('btnQueueAutoplay').classList.toggle('on', S.autoplay);
         syncLyricsBtn();
 
         renderNowPlayingMeta();
@@ -4136,13 +4224,11 @@
         $('btnNpShuffle').classList.toggle('on', S.shuffle);
         $('btnNpRepeat').classList.toggle('on', S.repeat !== 'off');
         $('npRepOne').style.display = S.repeat === 'one' ? 'block' : 'none';
-        $('btnNpAutoplay').classList.toggle('on', S.autoplay);
       }
 
       function syncVolumeUi() {
         const icon = svgVol(S.volume, S.muted);
-        $('btnNpVol').innerHTML = icon;
-        $('btnNpMute').innerHTML = icon;
+        if ($('btnNpMute')) $('btnNpMute').innerHTML = icon;
         const pct = S.muted ? 0 : Math.round(S.volume * 100);
         if (!UI.volDrag) $('npVolSlider').value = pct;
         $('npVolSlider').style.setProperty('--vp', `${pct}%`);
@@ -4201,20 +4287,33 @@
         return tr('greet_n');
       }
 
+      function homeRowCap() {
+        const st = $('stagePane');
+        const w = st ? st.clientWidth : window.innerWidth;
+        const pad = Math.min(36, Math.max(18, w * 0.036)) * 2;
+        const inner = Math.max(240, w - pad);
+        const isSmall = w <= 560;
+        const minCard = isSmall ? 116 : 138;
+        const gap = isSmall ? 12 : 15;
+        const cols = Math.floor((inner + gap) / (minCard + gap));
+        return Math.max(4, Math.min(12, cols));
+      }
+
       function renderView() {
         const host = $('viewStage');
 
         if (UI.view === 'home') {
           const moodObj = MOODS.find((m) => m.id === S.active_mood) || MOODS[0];
           const moodLabel = S.lang === 'en' ? moodObj.en : moodObj.vi;
-          const moodCards = S.home_discovery.slice(0, 6);
-          const recentCards = S.has_real_history ? S.recent.slice(0, 6) : [];
+          const rowCap = homeRowCap();
+          const moodCards = S.home_discovery.slice(0, rowCap);
+          const recentCards = S.has_real_history ? S.recent.slice(0, rowCap) : [];
           const top10 = S.most_played.slice(0, 10);
           const zcShown = S.zing_chart.slice(0, UI.zingLimit);
           const spCharts = Array.isArray(S.spotify_charts) ? S.spotify_charts : [];
           const cur = S.current;
           const sig = [
-            'home', S.lang, S.active_mood, S.mood_loading, UI.heroSlide, UI.zingLimit,
+            'home', S.lang, S.active_mood, S.mood_loading, UI.heroSlide, UI.zingLimit, rowCap,
             cur ? `${cur.id}:${S.playing}` : 'none',
             moodCards.map((t) => t.id).join(','),
             recentCards.map((t) => t.id).join(','),
@@ -4728,9 +4827,10 @@
       </div>
     </div>`;
 
+        const divHtml = (upHtml || nowHtml) ? `<div class="qd-divider"></div>` : '';
         const qb = $('queueBody');
         const prevScroll = qb.scrollTop;
-        qb.innerHTML = nowHtml + upHtml + recoHtml;
+        qb.innerHTML = nowHtml + upHtml + divHtml + recoHtml;
         qb.scrollTop = prevScroll;
         if (UI.queueOpen) scheduleLazyQueueSpotifyArts();
       }
@@ -5093,8 +5193,6 @@
         $('btnPillShuffle').onclick = () => post({ type: 'toggle_shuffle' });
         $('btnPillRepeat').onclick = () => post({ type: 'cycle_repeat' });
 
-        $('btnQueueAutoplay').onclick = () => post({ type: 'toggle_autoplay' });
-
         // Kéo thả sắp xếp thứ tự bài hát trong Danh sách phát (Up Next)
         let qDrag = null;
         let suppressQueueClick = false;
@@ -5338,20 +5436,18 @@
           openMenu(e.clientX, e.clientY, trackPool.get(row.dataset.tid), sc ? sc.dataset.plScope || null : null, isRec);
         };
 
-        $('btnCloseNP').onclick = () => { UI.nowPlayingOpen = false; $('npVolPop').classList.remove('open'); syncOverlays(); };
+        $('btnCloseNP').onclick = () => { UI.nowPlayingOpen = false; syncOverlays(); };
         $('btnNpPlay').onclick = () => post({ type: 'toggle_play' });
         $('btnNpPrev').onclick = () => post({ type: 'prev' });
         $('btnNpNext').onclick = () => post({ type: 'next' });
         $('btnNpShuffle').onclick = () => post({ type: 'toggle_shuffle' });
         $('btnNpRepeat').onclick = () => post({ type: 'cycle_repeat' });
-        $('btnNpAutoplay').onclick = () => post({ type: 'toggle_autoplay' });
         $('btnNpLike').onclick = () => { if (S.current) post({ type: 'toggle_like', track: S.current }); };
         $('btnNpQueue').onclick = (e) => { e.stopPropagation(); UI.queueOpen = !UI.queueOpen; syncOverlays(); };
-        $('btnNpVol').onclick = (e) => { e.stopPropagation(); $('npVolPop').classList.toggle('open'); };
         $('btnNpMute').onclick = () => post({ type: 'toggle_mute' });
         $('btnNpMore').onclick = (e) => {
           e.stopPropagation();
-          if (S.current) { const r = e.currentTarget.getBoundingClientRect(); openMenu(r.left - 190, r.top - 150, S.current); }
+          if (S.current) { const r = e.currentTarget.getBoundingClientRect(); openMenu(r.left - 175, r.bottom + 6, S.current); }
         };
 
         const rail = $('npScrubRail');
@@ -5377,8 +5473,7 @@
           const pct = Number(vs.value);
           const v = pct / 100;
           S.volume = v; S.muted = false;
-          $('btnNpVol').innerHTML = svgVol(v, false);
-          $('btnNpMute').innerHTML = svgVol(v, false);
+          if ($('btnNpMute')) $('btnNpMute').innerHTML = svgVol(v, false);
           vs.style.setProperty('--vp', `${pct}%`);
           if ($('npVolPct')) $('npVolPct').textContent = `${pct}%`;
           clearTimeout(volTimer);
@@ -5404,9 +5499,15 @@
 
         window.addEventListener('resize', () => {
           syncOverlays();
+          if (UI.view === 'home') renderView();
           if (UI.nowPlayingOpen) requestAnimationFrame(measureLyrics);
           if (UI.view === 'playlist') scheduleLazySpotifyArts();
         });
+        if (typeof ResizeObserver === 'function' && $('stagePane')) {
+          new ResizeObserver(() => {
+            if (UI.view === 'home') renderView();
+          }).observe($('stagePane'));
+        }
         $('mainViewport').addEventListener('scroll', () => {
           if (UI.view === 'playlist') scheduleLazySpotifyArts();
         }, { passive: true });
@@ -5415,7 +5516,6 @@
         }, { passive: true });
         document.addEventListener('click', (e) => {
           if (!e.target.closest('#ctxMenu') && !e.target.closest('[data-act="menu-row"]') && !e.target.closest('#btnNpMore')) $('ctxMenu').classList.remove('open');
-          if (!e.target.closest('#npVolPop') && !e.target.closest('#btnNpVol')) $('npVolPop').classList.remove('open');
           if (!e.target.closest('#ytAcctBox')) {
             if ($('acctPop')) $('acctPop').classList.remove('open');
             if ($('btnAcctToggle')) $('btnAcctToggle').classList.remove('open');
