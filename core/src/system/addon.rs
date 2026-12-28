@@ -118,13 +118,18 @@ pub fn run_value_path(value: &str) -> Option<PathBuf> {
     (!path.is_empty()).then(|| PathBuf::from(path))
 }
 
+fn is_cargo_dev_exe(p: &Path) -> bool {
+    let lower = p.to_string_lossy().to_ascii_lowercase().replace('/', "\\");
+    lower.contains("\\target\\debug\\") || lower.contains("\\target\\release\\")
+}
+
 /// Có cần ghi lại giá trị Run hiện đang đặt là `current` hay không. Ở chế độ
-/// tiện ích bổ sung, ghi lại nếu nó không trỏ tới `wanted`; nếu không, chỉ
-/// ghi lại khi nó trỏ tới một exe không còn tồn tại (bản build phát triển
-/// không chiếm quyền khởi động của NotchNeik đã cài).
+/// tiện ích bổ sung hoặc bản cài đặt thật (không phải bản build trong `target\`),
+/// ghi lại nếu nó không trỏ tới `wanted`; bản build phát triển chỉ ghi lại khi
+/// đường dẫn cũ không còn tồn tại để không chiếm quyền NotchNeik đã cài.
 pub fn should_rewrite_run(current: &str, wanted: &Path, addon: bool, exists: impl Fn(&Path) -> bool) -> bool {
     let Some(path) = run_value_path(current) else { return true };
-    if addon {
+    if addon || !is_cargo_dev_exe(wanted) {
         !path.to_string_lossy().eq_ignore_ascii_case(&wanted.to_string_lossy())
     } else {
         !exists(&path)
@@ -533,6 +538,15 @@ mod tests {
         assert!(
             should_rewrite_run(installed, &dev, false, |_| false),
             "mục không còn tồn tại thì sửa lại"
+        );
+        let moved = PathBuf::from(r"C:\NotchNeik.exe");
+        assert!(
+            should_rewrite_run(installed, &moved, false, |_| true),
+            "chuyển exe cài đặt sang thư mục mới phải tự cập nhật khóa Run"
+        );
+        assert!(
+            !should_rewrite_run(r#""C:\NotchNeik.exe""#, &moved, false, |_| true),
+            "đã trỏ đúng exe hiện tại thì không ghi lại"
         );
     }
 
