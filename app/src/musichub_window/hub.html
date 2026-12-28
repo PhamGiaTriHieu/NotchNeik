@@ -1199,6 +1199,14 @@
       background: #1db954;
     }
 
+    .src-art-badge.am {
+      background: #fa2d48;
+    }
+
+    .src-art-badge.nct {
+      background: #0284c7;
+    }
+
     .src-art-badge.local {
       background: rgba(14, 165, 233, 0.86);
     }
@@ -1294,6 +1302,14 @@
 
     .sec-src-pill.sc {
       background: #ea580c;
+    }
+
+    .sec-src-pill.am {
+      background: #fa2d48;
+    }
+
+    .sec-src-pill.nct {
+      background: #0284c7;
     }
 
     .search-src-sec {
@@ -1970,6 +1986,22 @@
 
     .pl-src-chip.sp {
       background: #1db954;
+    }
+
+    .pl-src-chip.am {
+      background: #fa2d48;
+    }
+
+    .pl-src-chip.zing {
+      background: #9333ea;
+    }
+
+    .pl-src-chip.sc {
+      background: #ea580c;
+    }
+
+    .pl-src-chip.nct {
+      background: #0284c7;
     }
 
     .pl-inline input {
@@ -3101,32 +3133,67 @@
     <!-- Sidebar điều hướng bên trái -->
     <aside class="sidebar-drawer" id="sidebarDrawer">
       <div class="sb-brand-row">
-        <svg width="26" height="26" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+        <svg width="34" height="34" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:9px" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <linearGradient id="sbPill" x1="128" y1="68" x2="384" y2="128" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stop-color="#22D3EE" />
-              <stop offset="0.5" stop-color="#6366F1" />
-              <stop offset="1" stop-color="#C084FC" />
+            <linearGradient id="sbBg" x1="40" y1="24" x2="472" y2="488" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#131D33" />
+              <stop offset="0.5" stop-color="#0B1120" />
+              <stop offset="1" stop-color="#070A12" />
             </linearGradient>
-            <linearGradient id="sbPL" x1="112" y1="168" x2="184" y2="444" gradientUnits="userSpaceOnUse">
+            <radialGradient id="sbGlowC" cx="152" cy="192" r="236" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#22D3EE" stop-opacity="0.28" />
+              <stop offset="0.55" stop-color="#38BDF8" stop-opacity="0.06" />
+              <stop offset="1" stop-color="#22D3EE" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="sbGlowV" cx="372" cy="384" r="252" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#A855F7" stop-opacity="0.30" />
+              <stop offset="0.55" stop-color="#6366F1" stop-opacity="0.08" />
+              <stop offset="1" stop-color="#A855F7" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="sbRim" x1="48" y1="24" x2="464" y2="488" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#67E8F9" stop-opacity="0.55" />
+              <stop offset="0.35" stop-color="#FFFFFF" stop-opacity="0.16" />
+              <stop offset="0.7" stop-color="#818CF8" stop-opacity="0.22" />
+              <stop offset="1" stop-color="#C084FC" stop-opacity="0.48" />
+            </linearGradient>
+            <linearGradient id="sbNotchRim" x1="120" y1="24" x2="392" y2="124" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#22D3EE" stop-opacity="0.55" />
+              <stop offset="0.5" stop-color="#818CF8" stop-opacity="0.35" />
+              <stop offset="1" stop-color="#C084FC" stop-opacity="0.55" />
+            </linearGradient>
+            <linearGradient id="sbPL" x1="128" y1="176" x2="192" y2="416" gradientUnits="userSpaceOnUse">
               <stop offset="0" stop-color="#22D3EE" />
+              <stop offset="0.55" stop-color="#38BDF8" />
               <stop offset="1" stop-color="#4F46E5" />
             </linearGradient>
-            <linearGradient id="sbPR" x1="328" y1="168" x2="400" y2="444" gradientUnits="userSpaceOnUse">
+            <linearGradient id="sbPR" x1="320" y1="176" x2="384" y2="416" gradientUnits="userSpaceOnUse">
               <stop offset="0" stop-color="#818CF8" />
+              <stop offset="0.5" stop-color="#8B5CF6" />
               <stop offset="1" stop-color="#C084FC" />
             </linearGradient>
-            <linearGradient id="sbDiag" x1="128" y1="184" x2="384" y2="420" gradientUnits="userSpaceOnUse">
+            <linearGradient id="sbDiag" x1="136" y1="184" x2="376" y2="408" gradientUnits="userSpaceOnUse">
               <stop offset="0" stop-color="#67E8F9" />
-              <stop offset="0.5" stop-color="#6366F1" />
+              <stop offset="0.48" stop-color="#6366F1" />
               <stop offset="1" stop-color="#C084FC" />
             </linearGradient>
+            <clipPath id="sbTileClip">
+              <rect x="24" y="24" width="464" height="464" rx="108" />
+            </clipPath>
           </defs>
-          <rect x="136" y="68" width="240" height="56" rx="28" fill="none" stroke="url(#sbPill)" stroke-width="18" />
-          <circle cx="180" cy="96" r="14" fill="#22D3EE" />
-          <rect x="116" y="168" width="68" height="272" rx="34" fill="url(#sbPL)" />
-          <rect x="328" y="168" width="68" height="272" rx="34" fill="url(#sbPR)" />
-          <path d="M150 202 L362 406" stroke="url(#sbDiag)" stroke-width="68" stroke-linecap="round" />
+          <g clip-path="url(#sbTileClip)">
+            <rect x="24" y="24" width="464" height="464" fill="url(#sbBg)" />
+            <rect x="24" y="24" width="464" height="464" fill="url(#sbGlowC)" />
+            <rect x="24" y="24" width="464" height="464" fill="url(#sbGlowV)" />
+            <path d="M92 24 H420 C394 24 384 38 380 58 V76 C380 100.3 360.3 120 336 120 H176 C151.7 120 132 100.3 132 76 V58 C128 38 118 24 92 24 Z" fill="#03050B" stroke="url(#sbNotchRim)" stroke-width="4" />
+            <circle cx="184" cy="72" r="12" fill="#22D3EE" />
+            <rect x="296" y="66" width="9" height="12" rx="4.5" fill="#67E8F9" fill-opacity="0.85" />
+            <rect x="314" y="54" width="9" height="36" rx="4.5" fill="#818CF8" />
+            <rect x="332" y="60" width="9" height="24" rx="4.5" fill="#C084FC" fill-opacity="0.9" />
+            <rect x="128" y="176" width="64" height="236" rx="32" fill="url(#sbPL)" />
+            <rect x="320" y="176" width="64" height="236" rx="32" fill="url(#sbPR)" />
+            <path d="M160 208 L352 380" stroke="url(#sbDiag)" stroke-width="64" stroke-linecap="round" />
+          </g>
+          <rect x="26" y="26" width="460" height="460" rx="106" fill="none" stroke="url(#sbRim)" stroke-width="4" />
         </svg>
         <div style="min-width:0;flex:1">
           <div class="sb-brand-name">NotchNeik</div>
@@ -3216,7 +3283,10 @@
           <span data-i18n="import_sup">Hỗ trợ:</span>
           <span class="pl-src-chip yt">YouTube</span>
           <span class="pl-src-chip sp">Spotify</span>
-          <span data-i18n="import_note">(Playlist, Album công khai)</span>
+          <span class="pl-src-chip am">Apple Music</span>
+          <span class="pl-src-chip zing">Zing MP3</span>
+          <span class="pl-src-chip sc">SoundCloud</span>
+          <span class="pl-src-chip nct">NCT</span>
         </div>
       </div>
       <div class="sb-playlists" id="sbPlaylists"></div>
@@ -3448,6 +3518,8 @@
           m_ext_zing: 'Mở trên Zing MP3',
           m_ext_sc: 'Mở trên SoundCloud',
           m_ext_sp: 'Mở trên Spotify',
+          m_ext_am: 'Mở trên Apple Music',
+          m_ext_nct: 'Mở trên NhacCuaTui',
           m_ext_loc: 'Mở thư mục chứa tệp',
           acct_dock_lbl: 'Đăng nhập',
           acct_dock_sub: 'Xem playlist cá nhân & riêng tư',
@@ -3530,6 +3602,8 @@
           m_ext_zing: 'Open on Zing MP3',
           m_ext_sc: 'Open on SoundCloud',
           m_ext_sp: 'Open on Spotify',
+          m_ext_am: 'Open on Apple Music',
+          m_ext_nct: 'Open on NhacCuaTui',
           m_ext_loc: 'Show in File Explorer',
           acct_dock_lbl: 'Sign in',
           acct_dock_sub: 'Personal & private playlists',
@@ -3663,6 +3737,8 @@
         if (source === 'zing_mp3') return `<span class="src-art-badge zing">${full ? 'Zing MP3' : 'ZING'}</span>`;
         if (source === 'sound_cloud') return `<span class="src-art-badge sc">${full ? 'SoundCloud' : 'SC'}</span>`;
         if (source === 'spotify') return `<span class="src-art-badge sp">${full ? 'Spotify' : 'SP'}</span>`;
+        if (source === 'apple_music') return `<span class="src-art-badge am">${full ? 'Apple Music' : 'AM'}</span>`;
+        if (source === 'nhac_cua_tui') return `<span class="src-art-badge nct">${full ? 'NhacCuaTui' : 'NCT'}</span>`;
         if (source === 'local') return `<span class="src-art-badge local">${full ? (S.lang === 'en' ? 'Local' : 'Trên máy') : 'LOCAL'}</span>`;
         if (source === 'external') return `<span class="src-art-badge ext">${full ? (S.lang === 'en' ? 'Synced' : 'Đồng bộ') : 'SYNC'}</span>`;
         return '';
@@ -3761,6 +3837,7 @@
           btnBack.style.display = (!TOP_TABS.has(UI.view) && UI.hist.length > 0) ? 'inline-flex' : 'none';
         }
         $('lblTopSearch').textContent = tr('search_btn');
+        $('btnTopSearch').classList.toggle('active', UI.view === 'search');
         document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = tr(el.dataset.i18n); });
 
         const qCount = S.queue.length;
@@ -4330,12 +4407,16 @@
         const bid = UI.browse.id || '';
         const srcPill = (plSourceUrl.includes('spotify.com') || (UI.view === 'browse' && (bid.startsWith('sp:') || bid.startsWith('dz:'))))
           ? `<span class="sec-src-pill sp">Spotify</span>`
-          : (UI.view === 'browse' && bid.startsWith('zing:'))
-            ? `<span class="sec-src-pill zing">Zing MP3</span>`
-            : (UI.view === 'browse' && bid.startsWith('sc:'))
-              ? `<span class="sec-src-pill sc">SoundCloud</span>`
-              : (plSourceUrl.includes('youtube.com') || plSourceUrl.includes('youtu.be') || UI.view === 'browse'
-                ? `<span class="sec-src-pill yt">YouTube Music</span>` : '');
+          : plSourceUrl.includes('music.apple.com')
+            ? `<span class="sec-src-pill am">Apple Music</span>`
+            : plSourceUrl.includes('nhaccuatui.com')
+              ? `<span class="sec-src-pill nct">NhacCuaTui</span>`
+              : (plSourceUrl.includes('zingmp3.vn') || (UI.view === 'browse' && bid.startsWith('zing:')))
+                ? `<span class="sec-src-pill zing">Zing MP3</span>`
+                : (plSourceUrl.includes('soundcloud.com') || (UI.view === 'browse' && bid.startsWith('sc:')))
+                  ? `<span class="sec-src-pill sc">SoundCloud</span>`
+                  : (plSourceUrl.includes('youtube.com') || plSourceUrl.includes('youtu.be') || UI.view === 'browse'
+                    ? `<span class="sec-src-pill yt">YouTube Music</span>` : '');
 
         host.innerHTML = `
       <div class="sub-pad">
@@ -4705,7 +4786,11 @@
               ? tr('m_ext_sc')
               : track.source === 'spotify'
                 ? tr('m_ext_sp')
-                : tr('m_ext_yt');
+                : track.source === 'apple_music'
+                  ? tr('m_ext_am')
+                  : track.source === 'nhac_cua_tui'
+                    ? tr('m_ext_nct')
+                    : tr('m_ext_yt');
         menu.innerHTML = `
       <button class="ctx-btn" data-m="next">${esc(tr('m_next'))}</button>
       <button class="ctx-btn" data-m="queue">${esc(tr('m_queue'))}</button>
@@ -4763,7 +4848,14 @@
           el.addEventListener('mousedown', (e) => { if (e.button === 0) post({ type: 'win_resize', edge: el.dataset.rz }); });
         });
 
-        $('btnTopSearch').onclick = () => { goView('search'); setTimeout(() => { const i = $('searchInput'); if (i) i.focus(); }, 30); };
+        $('btnTopSearch').onclick = () => {
+          if (UI.view === 'search') {
+            goView('home');
+          } else {
+            goView('search');
+            setTimeout(() => { const i = $('searchInput'); if (i) i.focus(); }, 30);
+          }
+        };
         $('btnBack').onclick = () => {
           const prev = UI.hist.pop();
           if (prev) {

@@ -76,10 +76,7 @@ pub fn extract_spotify_ref(raw: &str) -> Option<SpotifyRef> {
         let kind = parse_entity_kind(parts.next()?)?;
         let id = parts.next()?.split(['?', '#', '/']).next()?.trim();
         if is_valid_spotify_id(id) {
-            return Some(SpotifyRef {
-                kind,
-                id: id.to_string(),
-            });
+            return Some(SpotifyRef { kind, id: id.to_string() });
         }
         return None;
     }
@@ -338,7 +335,12 @@ pub fn parse_spotify_user_playlists(body: &str) -> Vec<HubCollection> {
         let Some(id) = item.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
             continue;
         };
-        let Some(title) = item.get("name").and_then(Value::as_str).map(clean_sp_text).filter(|s| !s.is_empty()) else {
+        let Some(title) = item
+            .get("name")
+            .and_then(Value::as_str)
+            .map(clean_sp_text)
+            .filter(|s| !s.is_empty())
+        else {
             continue;
         };
         let total = item.pointer("/tracks/total").and_then(Value::as_u64).unwrap_or(0);
@@ -388,7 +390,12 @@ pub fn parse_spotify_api_tracks(body: &str) -> Vec<HubTrack> {
         let Some(id) = item.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
             continue;
         };
-        let Some(title) = item.get("name").and_then(Value::as_str).map(clean_sp_text).filter(|s| !s.is_empty()) else {
+        let Some(title) = item
+            .get("name")
+            .and_then(Value::as_str)
+            .map(clean_sp_text)
+            .filter(|s| !s.is_empty())
+        else {
             continue;
         };
         let artist = extract_artists_field(item).unwrap_or_default();
@@ -443,7 +450,12 @@ pub fn parse_spotify_v1_search(body: &str) -> Vec<HubTrack> {
         let Some(id) = item.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
             continue;
         };
-        let Some(title) = item.get("name").and_then(Value::as_str).map(clean_sp_text).filter(|s| !s.is_empty()) else {
+        let Some(title) = item
+            .get("name")
+            .and_then(Value::as_str)
+            .map(clean_sp_text)
+            .filter(|s| !s.is_empty())
+        else {
             continue;
         };
         let artist = extract_artists_field(item).unwrap_or_default();
@@ -503,7 +515,12 @@ pub fn parse_spotify_v1_collections(body: &str, kind: CollectionKind) -> Vec<Hub
         let Some(id) = item.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
             continue;
         };
-        let Some(title) = item.get("name").and_then(Value::as_str).map(clean_sp_text).filter(|s| !s.is_empty()) else {
+        let Some(title) = item
+            .get("name")
+            .and_then(Value::as_str)
+            .map(clean_sp_text)
+            .filter(|s| !s.is_empty())
+        else {
             continue;
         };
         let thumb = item
@@ -554,7 +571,12 @@ pub fn parse_spotify_album_tracks(body: &str, album_name: &str, album_cover: &st
         let Some(id) = item.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
             continue;
         };
-        let Some(title) = item.get("name").and_then(Value::as_str).map(clean_sp_text).filter(|s| !s.is_empty()) else {
+        let Some(title) = item
+            .get("name")
+            .and_then(Value::as_str)
+            .map(clean_sp_text)
+            .filter(|s| !s.is_empty())
+        else {
             continue;
         };
         let artist = extract_artists_field(item).unwrap_or_default();
@@ -604,7 +626,11 @@ pub fn parse_deezer_collections(body: &str, kind: CollectionKind) -> Vec<HubColl
         let (browse_id, title, subtitle, thumb) = match kind {
             CollectionKind::Album => {
                 let t = item.get("title").and_then(Value::as_str).map(clean_sp_text).unwrap_or_default();
-                let a = item.pointer("/artist/name").and_then(Value::as_str).map(clean_sp_text).unwrap_or_default();
+                let a = item
+                    .pointer("/artist/name")
+                    .and_then(Value::as_str)
+                    .map(clean_sp_text)
+                    .unwrap_or_default();
                 let img = item
                     .get("cover_big")
                     .or_else(|| item.get("cover_medium"))
@@ -625,7 +651,11 @@ pub fn parse_deezer_collections(body: &str, kind: CollectionKind) -> Vec<HubColl
             }
             CollectionKind::Playlist => {
                 let t = item.get("title").and_then(Value::as_str).map(clean_sp_text).unwrap_or_default();
-                let u = item.pointer("/user/name").and_then(Value::as_str).map(clean_sp_text).unwrap_or_default();
+                let u = item
+                    .pointer("/user/name")
+                    .and_then(Value::as_str)
+                    .map(clean_sp_text)
+                    .unwrap_or_default();
                 let nb = item.get("nb_tracks").and_then(Value::as_u64).unwrap_or(0);
                 let sub = if !u.is_empty() && nb > 0 { format!("{u} · {nb}") } else { u };
                 let img = item
@@ -682,7 +712,12 @@ pub fn parse_deezer_catalog_as_spotify_bridge(body: &str) -> Vec<HubTrack> {
         let Some(id_num) = item.get("id").and_then(Value::as_u64) else {
             continue;
         };
-        let Some(title) = item.get("title").and_then(Value::as_str).map(clean_sp_text).filter(|s| !s.is_empty()) else {
+        let Some(title) = item
+            .get("title")
+            .and_then(Value::as_str)
+            .map(clean_sp_text)
+            .filter(|s| !s.is_empty())
+        else {
             continue;
         };
         let artist = item
@@ -825,10 +860,14 @@ fn normalize_match_str(raw: &str) -> String {
     let mut last_space = true;
     for ch in lower.chars() {
         let mapped = match ch {
-            'à' | 'á' | 'ạ' | 'ả' | 'ã' | 'â' | 'ầ' | 'ấ' | 'ậ' | 'ẩ' | 'ẫ' | 'ă' | 'ằ' | 'ắ' | 'ặ' | 'ẳ' | 'ẵ' => 'a',
+            'à' | 'á' | 'ạ' | 'ả' | 'ã' | 'â' | 'ầ' | 'ấ' | 'ậ' | 'ẩ' | 'ẫ' | 'ă' | 'ằ' | 'ắ' | 'ặ' | 'ẳ' | 'ẵ' => {
+                'a'
+            }
             'è' | 'é' | 'ẹ' | 'ẻ' | 'ẽ' | 'ê' | 'ề' | 'ế' | 'ệ' | 'ể' | 'ễ' => 'e',
             'ì' | 'í' | 'ị' | 'ỉ' | 'ĩ' => 'i',
-            'ò' | 'ó' | 'ọ' | 'ỏ' | 'õ' | 'ô' | 'ồ' | 'ố' | 'ộ' | 'ổ' | 'ỗ' | 'ơ' | 'ờ' | 'ớ' | 'ợ' | 'ở' | 'ỡ' => 'o',
+            'ò' | 'ó' | 'ọ' | 'ỏ' | 'õ' | 'ô' | 'ồ' | 'ố' | 'ộ' | 'ổ' | 'ỗ' | 'ơ' | 'ờ' | 'ớ' | 'ợ' | 'ở' | 'ỡ' => {
+                'o'
+            }
             'ù' | 'ú' | 'ụ' | 'ủ' | 'ũ' | 'ư' | 'ừ' | 'ứ' | 'ự' | 'ử' | 'ữ' => 'u',
             'ỳ' | 'ý' | 'ỵ' | 'ỷ' | 'ỹ' => 'y',
             'đ' => 'd',

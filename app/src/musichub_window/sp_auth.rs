@@ -13,9 +13,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{
-    take_pwstr, AddScriptToExecuteOnDocumentCreatedCompletedHandler, CoTaskMemPWSTR,
-    CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler, GetCookiesCompletedHandler,
-    WebMessageReceivedEventHandler,
+    take_pwstr, AddScriptToExecuteOnDocumentCreatedCompletedHandler, CoTaskMemPWSTR, CreateCoreWebView2ControllerCompletedHandler,
+    CreateCoreWebView2EnvironmentCompletedHandler, GetCookiesCompletedHandler, WebMessageReceivedEventHandler,
 };
 use windows::core::{w, Interface, Result, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{LocalFree, BOOL, HLOCAL, HWND, LPARAM, LRESULT, RECT, WPARAM};

@@ -24,6 +24,8 @@ pub enum TrackSource {
     ZingMp3,
     SoundCloud,
     Spotify,
+    AppleMusic,
+    NhacCuaTui,
     External,
 }
 
@@ -54,9 +56,12 @@ impl HubTrack {
         !self.id.trim().is_empty()
             && !self.title.trim().is_empty()
             && match self.source {
-                TrackSource::YtMusic | TrackSource::ZingMp3 | TrackSource::SoundCloud | TrackSource::Spotify => {
-                    !self.video_id.trim().is_empty()
-                }
+                TrackSource::YtMusic
+                | TrackSource::ZingMp3
+                | TrackSource::SoundCloud
+                | TrackSource::Spotify
+                | TrackSource::AppleMusic
+                | TrackSource::NhacCuaTui => !self.video_id.trim().is_empty(),
                 TrackSource::Local => !self.file_path.trim().is_empty(),
                 TrackSource::External => true,
             }
@@ -352,7 +357,7 @@ impl MusicHubLibrary {
             if !t.is_valid() || !seen.insert(t.id.clone()) {
                 continue;
             }
-            if t.source == TrackSource::Spotify {
+            if matches!(t.source, TrackSource::Spotify | TrackSource::AppleMusic | TrackSource::NhacCuaTui) {
                 if let Some(old_thumb) = prev_thumbs.get(&t.id) {
                     if old_thumb != &t.thumbnail_url {
                         t.thumbnail_url = old_thumb.clone();
@@ -903,6 +908,362 @@ pub fn parse_zing_playlist_songs(json_text: &str) -> (String, String, Vec<HubTra
     (title, thumb, tracks)
 }
 
+/// Trích xuất mã `encodeId` từ link playlist/album Zing MP3 (vd `https://zingmp3.vn/album/.../ZWZB969E.html`).
+pub fn extract_zing_playlist_id(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let no_scheme = trimmed
+        .strip_prefix("https://")
+        .or_else(|| trimmed.strip_prefix("http://"))
+        .unwrap_or(trimmed);
+    let path = no_scheme
+        .strip_prefix("zingmp3.vn/")
+        .or_else(|| no_scheme.strip_prefix("www.zingmp3.vn/"))
+        .or_else(|| no_scheme.strip_prefix("m.zingmp3.vn/"))?;
+    let clean = path.split(['?', '#']).next().unwrap_or("");
+    if !(clean.starts_with("album/") || clean.starts_with("playlist/")) {
+        return None;
+    }
+    let last = clean.rsplit('/').next()?;
+    let id = last.strip_suffix(".html").unwrap_or(last).trim();
+    if (6..=16).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        Some(id.to_string())
+    } else {
+        None
+    }
+}
+
+/// Kiểm tra có phải đường dẫn playlist/set SoundCloud hợp lệ hay không.
+pub fn normalize_soundcloud_playlist_url(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let no_scheme = trimmed.strip_prefix("https://").or_else(|| trimmed.strip_prefix("http://"))?;
+    let clean = no_scheme.split(['?', '#']).next().unwrap_or("");
+    if let Some(rest) = clean
+        .strip_prefix("soundcloud.com/")
+        .or_else(|| clean.strip_prefix("www.soundcloud.com/"))
+        .or_else(|| clean.strip_prefix("m.soundcloud.com/"))
+    {
+        if rest.contains("/sets/") {
+            return Some(format!("https://soundcloud.com/{rest}"));
+        }
+    }
+    if let Some(rest) = clean.strip_prefix("on.soundcloud.com/") {
+        if !rest.is_empty() {
+            return Some(format!("https://on.soundcloud.com/{rest}"));
+        }
+    }
+    None
+}
+
+/// Kiểm tra và chuẩn hóa đường dẫn playlist/album Apple Music (`https://music.apple.com/...`).
+pub fn normalize_apple_music_url(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let no_scheme = trimmed.strip_prefix("https://").or_else(|| trimmed.strip_prefix("http://"))?;
+    let clean = no_scheme.split(['?', '#']).next().unwrap_or("");
+    let rest = clean
+        .strip_prefix("music.apple.com/")
+        .or_else(|| clean.strip_prefix("embed.music.apple.com/"))?;
+    if rest.contains("/playlist/") || rest.contains("/album/") {
+        Some(format!("https://music.apple.com/{rest}"))
+    } else {
+        None
+    }
+}
+
+/// Kiểm tra và chuẩn hóa đường dẫn playlist NhacCuaTui (`https://www.nhaccuatui.com/playlist/...`).
+pub fn normalize_nct_playlist_url(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let no_scheme = trimmed.strip_prefix("https://").or_else(|| trimmed.strip_prefix("http://"))?;
+    let clean = no_scheme.split(['?', '#']).next().unwrap_or("");
+    let rest = clean
+        .strip_prefix("www.nhaccuatui.com/")
+        .or_else(|| clean.strip_prefix("nhaccuatui.com/"))
+        .or_else(|| clean.strip_prefix("m.nhaccuatui.com/"))?;
+    if rest.starts_with("playlist/") && rest.len() > "playlist/".len() + 3 {
+        Some(format!("https://www.nhaccuatui.com/{rest}"))
+    } else {
+        None
+    }
+}
+
+/// Phân tích HTML trang playlist/album công khai của Apple Music (`<script id="serialized-server-data">`).
+pub fn parse_apple_music_html(html: &str) -> (String, Vec<HubTrack>) {
+    let mut title = extract_og_title(html)
+        .map(|t| {
+            t.split(" - ")
+                .next()
+                .unwrap_or(&t)
+                .trim_end_matches(" on Apple Music")
+                .trim_end_matches(" trên Apple Music")
+                .trim()
+                .to_string()
+        })
+        .unwrap_or_default();
+
+    let marker = "id=\"serialized-server-data\"";
+    let Some(pos) = html.find(marker) else {
+        return (title, Vec::new());
+    };
+    let after = &html[pos..];
+    let Some(gt) = after.find('>') else {
+        return (title, Vec::new());
+    };
+    let rest = &after[gt + 1..];
+    let Some(end) = rest.find("</script>") else {
+        return (title, Vec::new());
+    };
+    let Ok(root) = serde_json::from_str::<serde_json::Value>(rest[..end].trim()) else {
+        return (title, Vec::new());
+    };
+
+    let mut tracks = Vec::new();
+    let mut seen = HashSet::new();
+    collect_apple_music_tracks(&root, &mut title, &mut seen, &mut tracks);
+    (title, tracks)
+}
+
+fn collect_apple_music_tracks(node: &serde_json::Value, title_out: &mut String, seen: &mut HashSet<String>, out: &mut Vec<HubTrack>) {
+    match node {
+        serde_json::Value::Object(map) => {
+            if let Some(sections) = map.get("sections").and_then(|v| v.as_array()) {
+                for sec in sections {
+                    let Some(items) = sec.get("items").and_then(|v| v.as_array()) else {
+                        continue;
+                    };
+                    for item in items {
+                        if title_out.is_empty() {
+                            if let Some(t) = item.get("title").and_then(|v| v.as_str()) {
+                                if item.get("artistName").is_none() && item.get("duration").is_none() && !t.trim().is_empty() {
+                                    *title_out = t.trim().to_string();
+                                }
+                            }
+                        }
+                        let Some(artist) = item.get("artistName").and_then(|v| v.as_str()).map(str::trim) else {
+                            continue;
+                        };
+                        let Some(trk_title) = item.get("title").and_then(|v| v.as_str()).map(str::trim) else {
+                            continue;
+                        };
+                        if trk_title.is_empty() {
+                            continue;
+                        }
+                        let raw_id = item
+                            .get("id")
+                            .and_then(|v| v.as_str())
+                            .and_then(|s| s.rsplit(" - ").next())
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .unwrap_or(trk_title);
+                        let key = format!("am:{raw_id}");
+                        if !seen.insert(key.clone()) {
+                            continue;
+                        }
+                        let dur_ms = item.get("duration").and_then(|v| v.as_u64()).unwrap_or(0);
+                        let duration_s = if dur_ms > 1000 {
+                            ((dur_ms + 500) / 1000) as u32
+                        } else {
+                            dur_ms as u32
+                        };
+                        let thumb = item
+                            .pointer("/artwork/dictionary/url")
+                            .and_then(|v| v.as_str())
+                            .map(|u| u.replace("{w}", "500").replace("{h}", "500").replace("{f}", "jpg"))
+                            .unwrap_or_default();
+                        let album = item
+                            .get("tertiaryLinks")
+                            .and_then(|v| v.as_array())
+                            .and_then(|a| a.first())
+                            .and_then(|x| x.get("title"))
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .trim()
+                            .to_string();
+                        out.push(HubTrack {
+                            id: key,
+                            source: TrackSource::AppleMusic,
+                            video_id: raw_id.to_string(),
+                            file_path: String::new(),
+                            title: trk_title.to_string(),
+                            artist: artist.to_string(),
+                            album,
+                            duration_s,
+                            thumbnail_url: thumb,
+                            has_local_art: false,
+                        });
+                    }
+                }
+            }
+            for v in map.values() {
+                collect_apple_music_tracks(v, title_out, seen, out);
+            }
+        }
+        serde_json::Value::Array(arr) => {
+            for v in arr {
+                collect_apple_music_tracks(v, title_out, seen, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Phân tích HTML trang playlist công khai của NhacCuaTui (JSON-LD `MusicPlaylist` + dữ liệu bài hát nội tuyến).
+pub fn parse_nct_playlist_html(html: &str) -> (String, Vec<HubTrack>) {
+    let mut pl_title = String::new();
+    let mut pl_image = String::new();
+    let mut tracks = Vec::new();
+    let mut seen = HashSet::new();
+
+    let mut cursor = html;
+    while let Some(pos) = cursor.find("application/ld+json") {
+        let after = &cursor[pos..];
+        let Some(gt) = after.find('>') else { break };
+        let body = &after[gt + 1..];
+        let Some(end) = body.find("</script>") else { break };
+        let json_str = body[..end].trim();
+        cursor = &body[end + 9..];
+
+        let Ok(root) = serde_json::from_str::<serde_json::Value>(json_str) else {
+            continue;
+        };
+        if root.get("@type").and_then(|v| v.as_str()) != Some("MusicPlaylist") {
+            continue;
+        }
+        if let Some(name) = root.get("name").and_then(|v| v.as_str()) {
+            pl_title = name.trim().to_string();
+        }
+        if let Some(img) = root.get("image").and_then(|v| v.as_str()) {
+            pl_image = img.trim().to_string();
+        }
+        if let Some(arr) = root.get("track").and_then(|v| v.as_array()) {
+            for item in arr {
+                let title = item.get("name").and_then(|v| v.as_str()).unwrap_or("").trim();
+                let url = item.get("url").and_then(|v| v.as_str()).unwrap_or("").trim();
+                let key = url.rsplit('/').next().unwrap_or("").split(['?', '#']).next().unwrap_or("").trim();
+                if title.is_empty() || key.is_empty() || !seen.insert(key.to_string()) {
+                    continue;
+                }
+                let (thumb, artist, duration_s) = extract_nct_inline_track_meta(html, key);
+                tracks.push(HubTrack {
+                    id: format!("nct:{key}"),
+                    source: TrackSource::NhacCuaTui,
+                    video_id: key.to_string(),
+                    file_path: url.to_string(),
+                    title: title.to_string(),
+                    artist,
+                    album: String::new(),
+                    duration_s,
+                    thumbnail_url: if thumb.is_empty() { pl_image.clone() } else { thumb },
+                    has_local_art: false,
+                });
+            }
+        }
+        if !tracks.is_empty() {
+            break;
+        }
+    }
+    (pl_title, tracks)
+}
+
+/// Trích xuất ảnh bìa, tên ca sĩ và thời lượng cho một mã bài hát NhacCuaTui từ payload Nuxt nội tuyến:
+/// `"<key>","<title>","<thumb_url>","<artist>","<...>","<song_url>",<ts>,<duration_s>`
+fn extract_nct_inline_track_meta(html: &str, song_key: &str) -> (String, String, u32) {
+    let needle = format!("\"{song_key}\",\"");
+    let mut search_from = 0usize;
+    while let Some(rel) = html[search_from..].find(&needle) {
+        let start = search_from + rel + needle.len();
+        search_from = start;
+        let slice = &html[start..html.len().min(start + 700)];
+        // Bỏ qua tiêu đề, đọc lần lượt các chuỗi JSON kế tiếp: [title], [thumb], [artist]
+        let mut fields = Vec::new();
+        let mut i = 0usize;
+        let bytes = slice.as_bytes();
+        // Trường đầu tiên (title) đang nằm sẵn bên trong dấu ngoặc kép mở
+        let mut cur = String::new();
+        let mut esc = false;
+        while i < bytes.len() {
+            let b = bytes[i];
+            i += 1;
+            if esc {
+                cur.push(b as char);
+                esc = false;
+                continue;
+            }
+            if b == b'\\' {
+                esc = true;
+                continue;
+            }
+            if b == b'"' {
+                fields.push(cur);
+                break;
+            }
+            cur.push(b as char);
+        }
+        // Đọc thêm tối đa 3 trường chuỗi tiếp theo (`thumb`, `artist`, ...)
+        while fields.len() < 4 && i < bytes.len() {
+            while i < bytes.len() && (bytes[i] == b',' || bytes[i] == b' ') {
+                i += 1;
+            }
+            if i >= bytes.len() || bytes[i] != b'"' {
+                break;
+            }
+            i += 1;
+            let mut s = String::new();
+            let mut e = false;
+            let start_str = i;
+            while i < bytes.len() {
+                let b = bytes[i];
+                i += 1;
+                if e {
+                    e = false;
+                    continue;
+                }
+                if b == b'\\' {
+                    e = true;
+                    continue;
+                }
+                if b == b'"' {
+                    if let Ok(decoded) = serde_json::from_str::<String>(&format!("\"{}\"", &slice[start_str..i - 1])) {
+                        s = decoded;
+                    }
+                    break;
+                }
+            }
+            fields.push(s);
+        }
+        if fields.len() >= 3 && fields[1].starts_with("http") {
+            let thumb = fields[1].clone();
+            let artist = fields[2].trim().to_string();
+            // Tìm thời lượng (số nguyên 30..3600) đứng sau timestamp trong phần còn lại của đoạn
+            let mut dur_s = 0u32;
+            let tail = &slice[i..];
+            for tok in tail.split(',').take(6) {
+                if let Ok(n) = tok.trim().parse::<u64>() {
+                    if (20..=3600).contains(&n) {
+                        dur_s = n as u32;
+                        break;
+                    }
+                }
+            }
+            return (thumb, artist, dur_s);
+        }
+    }
+    (String::new(), String::new(), 0)
+}
+
+fn extract_og_title(html: &str) -> Option<String> {
+    for pat in ["property=\"og:title\" content=\"", "name=\"apple:title\" content=\""] {
+        if let Some(pos) = html.find(pat) {
+            let rest = &html[pos + pat.len()..];
+            if let Some(end) = rest.find('"') {
+                let val = rest[..end].trim();
+                if !val.is_empty() {
+                    return Some(val.to_string());
+                }
+            }
+        }
+    }
+    None
+}
+
 /// Phân tích bảng xếp hạng `#zingchart` từ phản hồi `/api/v2/page/get/chart-home` của Zing MP3.
 pub fn parse_zing_chart_songs(json_text: &str, limit: usize) -> Vec<HubTrack> {
     let Ok(root) = serde_json::from_str::<serde_json::Value>(json_text) else {
@@ -1104,7 +1465,11 @@ pub fn parse_sc_search_collections(json_text: &str, kind: CollectionKind) -> Vec
             CollectionKind::Artist => {
                 let name = item.get("username").and_then(|v| v.as_str()).unwrap_or("").trim();
                 let tc = item.get("track_count").and_then(|v| v.as_u64()).unwrap_or(0);
-                let sub = if tc > 0 { format!("SoundCloud · {tc}") } else { "SoundCloud".to_string() };
+                let sub = if tc > 0 {
+                    format!("SoundCloud · {tc}")
+                } else {
+                    "SoundCloud".to_string()
+                };
                 let av = item.get("avatar_url").and_then(|v| v.as_str()).unwrap_or("").trim();
                 (format!("sc:usr:{sc_id}"), name, sub, av)
             }
