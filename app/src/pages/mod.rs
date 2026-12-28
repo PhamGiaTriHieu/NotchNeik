@@ -157,8 +157,8 @@ pub const RECOGNIZE_EXTRA_H: f32 = 30.0;
 pub const PLANNER_W: f32 = 760.0;
 pub const PLANNER_H: f32 = 460.0;
 /// Kích thước trang xem thời tiết chi tiết theo dp (mở từ thẻ Thời tiết ở Tiện ích).
-pub const WEATHER_W: f32 = 680.0;
-pub const WEATHER_H: f32 = 440.0;
+pub const WEATHER_W: f32 = 720.0;
+pub const WEATHER_H: f32 = 456.0;
 
 /// Chiều cao nội dung bên dưới phần đầu trang.
 #[allow(dead_code)] // dùng cho các kế hoạch sau
