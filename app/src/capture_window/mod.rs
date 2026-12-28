@@ -38,6 +38,7 @@ pub enum CaptureAction {
     },
     DownloadOcrPack(OcrLangPack),
     CopyText(String),
+    CopyTextAndClose(String),
     Close,
 }
 
@@ -80,7 +81,8 @@ pub struct CaptureWindow {
     ocr_copied_at: Option<f64>,
     high_surrogate: Option<u16>,
     pub ocr_download: Option<OcrDownloadProgress>,
-    pub ocr_lang_setting: String,
+    pub ocr_choice: OcrLangChoice,
+    ocr_prev_choice: OcrLangChoice,
     pub show_shelf_btn: bool,
     pub active_ocr_req: u64,
     pending_action: Option<CaptureAction>,
@@ -114,6 +116,7 @@ impl CaptureWindow {
             mouse: Some(Point::new(cx / s, cy / s)),
             ..Default::default()
         };
+        let init_choice = OcrLangChoice::from_setting(&ocr_lang_setting);
         let mut win = Self {
             hwnd,
             gfx,
@@ -141,7 +144,8 @@ impl CaptureWindow {
             ocr_copied_at: None,
             high_surrogate: None,
             ocr_download,
-            ocr_lang_setting,
+            ocr_choice: init_choice,
+            ocr_prev_choice: init_choice,
             show_shelf_btn,
             active_ocr_req: 0,
             pending_action: None,
@@ -169,9 +173,15 @@ impl CaptureWindow {
     }
 
     pub fn set_ocr_download(&mut self, progress: Option<OcrDownloadProgress>) {
+        let was_running = self.ocr_download.as_ref().is_some_and(|d| !d.done && d.error.is_none());
+        let just_done = progress.as_ref().is_some_and(|d| d.done && d.error.is_none());
         self.ocr_download = progress;
         if self.ocr_popup_open {
-            self.invalidate();
+            if was_running && just_done {
+                self.trigger_ocr();
+            } else {
+                self.invalidate();
+            }
         }
     }
 
@@ -261,7 +271,11 @@ impl CaptureWindow {
         }
         self.ocr_popup_open = true;
         self.ocr_error = None;
-        if !ocr::has_any_pack() {
+        let ready = match self.ocr_choice {
+            OcrLangChoice::Auto => ocr::has_any_pack(),
+            OcrLangChoice::Pack(p) => ocr::is_pack_installed(p),
+        };
+        if !ready {
             self.ocr_result = None;
             self.invalidate();
             return;
@@ -272,11 +286,10 @@ impl CaptureWindow {
         self.active_ocr_req = req_id;
         self.state.ocr_busy = true;
         self.ocr_result = None;
-        let choice = OcrLangChoice::from_setting(&self.ocr_lang_setting);
         self.pending_action = Some(CaptureAction::RunOcr {
             request_id: req_id,
             rgba,
-            choice,
+            choice: self.ocr_choice,
         });
         self.invalidate();
     }
@@ -1077,6 +1090,7 @@ impl CaptureWindow {
                         self.show_shelf_btn,
                         self.loupe_enabled,
                         self.ocr_popup_open,
+                        self.ocr_choice,
                         &self.ocr_result,
                         &self.ocr_error,
                         &self.ocr_download,
@@ -1137,10 +1151,42 @@ impl CaptureWindow {
                     }
                     toolbar::TbCmd::Cancel => self.pending_action = Some(CaptureAction::Close),
                     toolbar::TbCmd::Ocr => self.trigger_ocr(),
-                    toolbar::TbCmd::DownloadOcrVi => self.pending_action = Some(CaptureAction::DownloadOcrPack(OcrLangPack::ViLatin)),
+                    toolbar::TbCmd::SelectOcrLang(choice) => {
+                        let prev_ready = match self.ocr_choice {
+                            OcrLangChoice::Auto => ocr::has_any_pack(),
+                            OcrLangChoice::Pack(p) => ocr::is_pack_installed(p),
+                        };
+                        if prev_ready {
+                            self.ocr_prev_choice = self.ocr_choice;
+                        }
+                        self.ocr_choice = choice;
+                        let ready = match choice {
+                            OcrLangChoice::Auto => ocr::has_any_pack(),
+                            OcrLangChoice::Pack(p) => ocr::is_pack_installed(p),
+                        };
+                        if ready {
+                            self.trigger_ocr();
+                        }
+                    }
+                    toolbar::TbCmd::DownloadOcrPack(pack) => {
+                        self.pending_action = Some(CaptureAction::DownloadOcrPack(pack));
+                    }
+                    toolbar::TbCmd::CancelOcrDownloadPrompt => {
+                        if ocr::has_any_pack() {
+                            self.ocr_choice = self.ocr_prev_choice;
+                            if self.ocr_result.is_none() {
+                                self.trigger_ocr();
+                            }
+                        } else {
+                            self.ocr_popup_open = false;
+                        }
+                    }
                     toolbar::TbCmd::CopyOcrText(t) => {
                         self.ocr_copied_at = Some(now);
                         self.pending_action = Some(CaptureAction::CopyText(t));
+                    }
+                    toolbar::TbCmd::CopyOcrAndClose(t) => {
+                        self.pending_action = Some(CaptureAction::CopyTextAndClose(t));
                     }
                     toolbar::TbCmd::CloseOcr => {
                         self.ocr_popup_open = false;

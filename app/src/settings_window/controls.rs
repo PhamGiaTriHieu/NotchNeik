@@ -117,6 +117,9 @@ impl Ctl {
     pub fn finish(&mut self, ui: &mut Ui) {
         self.count = self.counter;
         self.key = None;
+        if !ui.input.down {
+            self.hold = None;
+        }
         if self.focus.is_some_and(|f| f >= self.count) {
             self.focus = None;
         }
@@ -521,7 +524,7 @@ pub fn dropdown(ui: &mut Ui, ctl: &mut Ctl, id: WidgetId, slot: Rect, labels: &[
 /// Bộ đếm bước nội tuyến gọn: `[ −  |  giá trị  |  + ]`.
 pub fn stepper(ui: &mut Ui, ctl: &mut Ctl, id: WidgetId, slot: Rect, value: u32, range: (u32, u32, u32), label: &str) -> Option<u32> {
     let c = ctl.c();
-    let pill_w = slot.w.clamp(112.0, 136.0);
+    let pill_w = slot.w.clamp(112.0, 152.0);
     let r = Rect::new(slot.right() - pill_w, slot.center().y - BTN_H / 2.0, pill_w, BTN_H);
     let (_, key) = ctl.focus(r, BTN_R);
     let dark = c.card.luminance() < 0.5;
@@ -577,9 +580,6 @@ pub fn stepper(ui: &mut Ui, ctl: &mut Ctl, id: WidgetId, slot: Rect, value: u32,
         }
         let color = if can { c.text } else { c.text2.with_alpha(0.32) };
         ui.c.icon(icon, Rect::from_center(br.center(), 11.0, 11.0), color);
-    }
-    if !ui.input.down {
-        ctl.hold = None;
     }
     let val_r = Rect::new(r.x + btn_sz + 4.0, r.y, (r.w - 2.0 * btn_sz - 8.0).max(20.0), r.h);
     ui.c.text(

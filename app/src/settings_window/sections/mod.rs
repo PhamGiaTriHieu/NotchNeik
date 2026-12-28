@@ -29,7 +29,7 @@ use notchneik_core::geom::{palette, Point};
 
 /// Độ rộng vùng điều khiển bên phải ở các hàng gọn.
 const SWITCH_W: f32 = 40.0 + SWITCH_LABEL_W;
-const STEPPER_W: f32 = 136.0;
+const STEPPER_W: f32 = 152.0;
 const SEGMENTED_W: f32 = 260.0;
 const SLIDER_W: f32 = 176.0;
 const FIELD_W: f32 = 176.0;

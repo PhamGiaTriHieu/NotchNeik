@@ -345,7 +345,7 @@ pub(super) fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settin
     let m = pm.focus_min;
     let l = notchneik_core::tf!("{m} min", "{m} phút");
     let title = phase_name(pm, Phase::Focus).to_string();
-    stepper_row(ui, ctl, rows[0], "set.pomo.focus", &title, &mut pm.focus_min, (1, 120, 5), &l);
+    stepper_row(ui, ctl, rows[0], "set.pomo.focus", &title, &mut pm.focus_min, (1, 120, 1), &l);
     let m = pm.short_min;
     let l = notchneik_core::tf!("{m} min", "{m} phút");
     let title = phase_name(pm, Phase::ShortBreak).to_string();
@@ -353,7 +353,7 @@ pub(super) fn pomodoro(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settin
     let m = pm.long_min;
     let l = notchneik_core::tf!("{m} min", "{m} phút");
     let title = phase_name(pm, Phase::LongBreak).to_string();
-    stepper_row(ui, ctl, rows[2], "set.pomo.long", &title, &mut pm.long_min, (1, 60, 5), &l);
+    stepper_row(ui, ctl, rows[2], "set.pomo.long", &title, &mut pm.long_min, (1, 60, 1), &l);
     let l = match pm.long_every {
         0 => t!("Never", "Không bao giờ").to_string(),
         1 => t!("Every time", "Mỗi lần").to_string(),
@@ -440,7 +440,7 @@ pub(super) fn water(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings)
         "set.water.goal",
         t!("Daily goal", "Mục tiêu hằng ngày"),
         &mut w.goal_ml,
-        (250, 5000, 250),
+        (200, 5000, 100),
         &l,
     );
     let l = format!("{} ml", w.sip_ml);
@@ -451,7 +451,7 @@ pub(super) fn water(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings)
         "set.water.sip",
         t!("Sip size", "Lượng mỗi lần uống"),
         &mut w.sip_ml,
-        (50, 1000, 50),
+        (25, 1000, 25),
         &l,
     );
     let rows = p.card(ui, ctl, &[RowKind::Plain; 4]);
@@ -502,7 +502,7 @@ pub(super) fn water(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings)
         "set.water.every",
         t!("Every", "Mỗi"),
         &mut w.every_min,
-        (15, 240, 15),
+        (5, 240, 5),
         &l,
     );
 }
@@ -529,7 +529,7 @@ pub(super) fn todo(ui: &mut Ui, ctl: &mut Ctl, p: &mut Panel, s: &mut Settings) 
         "set.todo.snooze",
         t!("Snooze", "Báo lại"),
         &mut t.snooze_min,
-        (1, 60, 5),
+        (1, 60, 1),
         &l,
     );
 }

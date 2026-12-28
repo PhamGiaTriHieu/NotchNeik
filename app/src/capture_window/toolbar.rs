@@ -12,11 +12,12 @@ use notchneik_core::updater::format_bytes;
 pub const BAR_W: f32 = 448.0;
 pub const OCR_W: f32 = 108.0;
 pub const OCR_H: f32 = 30.0;
-const OCR_POPUP_W: f32 = 368.0;
-const OCR_POPUP_H: f32 = 268.0;
+const OCR_POPUP_W: f32 = 408.0;
+const OCR_POPUP_H: f32 = 292.0;
+const OCR_POPUP_COMPACT_H: f32 = 178.0;
 
 pub fn ocr_text_style() -> TextStyle {
-    TextStyle::new(12.0).wrap().top()
+    TextStyle::new(12.5).wrap().line_spacing(1.38).top()
 }
 
 #[derive(Clone, Debug)]
@@ -27,8 +28,11 @@ pub enum TbCmd {
     RecordVideo,
     Cancel,
     Ocr,
-    DownloadOcrVi,
+    SelectOcrLang(crate::services::ocr::OcrLangChoice),
+    DownloadOcrPack(crate::services::ocr::OcrLangPack),
+    CancelOcrDownloadPrompt,
     CopyOcrText(String),
+    CopyOcrAndClose(String),
     CloseOcr,
     ToggleLoupe,
     ResetSteps,
@@ -104,6 +108,7 @@ pub(super) fn draw(
     show_shelf_btn: bool,
     loupe_enabled: bool,
     ocr_popup_open: bool,
+    ocr_choice: crate::services::ocr::OcrLangChoice,
     ocr_result: &Option<OcrResult>,
     ocr_error: &Option<String>,
     ocr_download: &Option<OcrDownloadProgress>,
@@ -716,6 +721,16 @@ pub(super) fn draw(
 
     // --- 3. Popup OCR nổi (luôn nằm ngoài vùng chọn và tránh đè thanh công cụ) ---
     if ocr_popup_open {
+        use crate::services::ocr::{OcrLangChoice, OcrLangPack};
+        let downloading = ocr_download.as_ref().filter(|d| !d.done && d.error.is_none());
+        let missing_pack: Option<OcrLangPack> = match ocr_choice {
+            OcrLangChoice::Pack(p) if !ocr::is_pack_installed(p) => Some(p),
+            OcrLangChoice::Auto if !ocr::has_any_pack() => Some(OcrLangPack::ViLatin),
+            _ => None,
+        };
+        let compact = downloading.is_some() || missing_pack.is_some();
+        let popup_h = if compact { OCR_POPUP_COMPACT_H } else { OCR_POPUP_H };
+
         let sel = state
             .selection_log(vp_w, vp_h)
             .unwrap_or(notchneik_core::capture::raster::CropRect {
@@ -729,211 +744,378 @@ pub(super) fn draw(
             (ocr_rect.x, ocr_rect.y, ocr_rect.w, ocr_rect.h),
             (tb_rect.x, tb_rect.y, tb_rect.w, tb_rect.h),
             OCR_POPUP_W,
-            OCR_POPUP_H,
+            popup_h,
             vp_w,
             vp_h,
         );
-        let pr = Rect::new(px, py, OCR_POPUP_W, OCR_POPUP_H);
+        let pr = Rect::new(px, py, OCR_POPUP_W, popup_h);
         ui_rects.push(pr);
         let _ = ui.interact(wid("cap.ocr.popup"), pr, CursorKind::Arrow);
-        ui.c.fill_rrect(pr.offset(0.0, 6.0), 12.0, Color::black(0.42));
-        ui.c.fill_rrect(pr, 12.0, Color::rgba(0.06, 0.08, 0.12, 0.96));
-        ui.c.stroke_rrect_gradient(
-            pr.inset(0.5, 0.5),
-            11.5,
-            palette::AURORA_CYAN.with_alpha(0.45),
-            Color::white(0.18),
-            1.0,
-        );
+
+        // Nền thẻ tối bo góc sắc nét kèm bóng đổ mềm.
+        let accent_blue = Color::hex(0x0A84FF);
+        let accent_sky = Color::hex(0x60A5FA);
+        ui.c.fill_rrect(pr.offset(0.0, 6.0), 14.0, Color::black(0.46));
+        ui.c.fill_rrect(pr, 14.0, Color::rgba(0.055, 0.075, 0.115, 0.97));
+        ui.c.stroke_rrect(pr.inset(0.5, 0.5), 13.5, Color::white(0.14), 1.0);
+
+        // Hàng tiêu đề: icon ScanText xanh + "Văn bản từ ảnh" + badge dòng/ms + nút đóng ×.
         ui.c.icon(
             Icon::ScanText,
-            Rect::from_center(Point::new(pr.x + 22.0, pr.y + 20.0), 14.0, 14.0),
-            palette::AURORA_CYAN,
+            Rect::from_center(Point::new(pr.x + 22.0, pr.y + 23.0), 15.0, 15.0),
+            accent_blue,
         );
         ui.c.text(
-            notchneik_core::t!("Recognized text (OCR)", "Văn bản OCR"),
-            Rect::new(pr.x + 34.0, pr.y + 10.0, pr.w - 74.0, 20.0),
-            &TextStyle::new(12.5).weight(Weight::Semibold),
+            notchneik_core::t!("Text from image", "Văn bản từ ảnh"),
+            Rect::new(pr.x + 36.0, pr.y + 13.0, 160.0, 20.0),
+            &TextStyle::new(13.5).weight(Weight::Bold).color(palette::TEXT),
         );
-        let close_r = Rect::new(pr.right() - 32.0, pr.y + 8.0, 24.0, 24.0);
+        let close_r = Rect::new(pr.right() - 34.0, pr.y + 11.0, 24.0, 24.0);
         let close_resp = ui.interact(wid("cap.ocr.close"), close_r, CursorKind::Hand);
         if close_resp.hovered {
-            ui.c.fill_circle(close_r.center(), 11.5, Color::white(0.12));
+            ui.c.fill_circle(close_r.center(), 11.5, Color::white(0.10));
         }
-        ui.c.icon(Icon::Close, Rect::from_center(close_r.center(), 12.0, 12.0), palette::TEXT);
+        ui.c.icon(Icon::Close, Rect::from_center(close_r.center(), 11.5, 11.5), palette::TEXT_DIM);
         if close_resp.clicked {
             cmd = Some(TbCmd::CloseOcr);
         }
 
-        let body = Rect::new(pr.x + 14.0, pr.y + 40.0, pr.w - 28.0, pr.h - 90.0);
-        if let Some(dl) = ocr_download.as_ref().filter(|d| !d.done && d.error.is_none()) {
+        if !compact {
+            if let Some(res) = ocr_result {
+                let line_count = res.lines.len();
+                let badge_txt = notchneik_core::tf!("{line_count} lines · {} ms", "{line_count} dòng · {} ms", res.elapsed_ms);
+                let badge_st = TextStyle::new(10.5).weight(Weight::Semibold).color(accent_sky).tabular().center();
+                let bw = (ui.c.measure(&badge_txt, &badge_st, 160.0).0 + 18.0).clamp(76.0, 140.0);
+                let br = Rect::new(close_r.x - bw - 8.0, pr.y + 13.0, bw, 20.0);
+                ui.c.fill_rrect(br, 10.0, accent_blue.with_alpha(0.16));
+                ui.c.stroke_rrect(br.inset(0.5, 0.5), 9.5, accent_blue.with_alpha(0.32), 1.0);
+                ui.c.text(&badge_txt, br, &badge_st);
+            }
+        }
+
+        // Hàng chọn ngôn ngữ OCR dạng viên thuốc (chấm tròn nhỏ với gói chưa tải).
+        let pills_y = pr.y + 44.0;
+        let pills_h = 24.0;
+        let pill_gap = 5.0;
+        let lang_items: [(OcrLangChoice, &str, &str, bool); 6] = [
+            (
+                OcrLangChoice::Auto,
+                notchneik_core::t!("Auto", "Tự động"),
+                notchneik_core::t!("Auto-detect from installed packs", "Tự động nhận diện từ các gói đã tải"),
+                ocr::has_any_pack(),
+            ),
+            (
+                OcrLangChoice::Pack(OcrLangPack::ViLatin),
+                notchneik_core::t!("Vi·En", "Việt·Anh"),
+                notchneik_core::t!("Vietnamese · English · Latin", "Tiếng Việt · Anh · Latin"),
+                ocr::is_pack_installed(OcrLangPack::ViLatin),
+            ),
+            (
+                OcrLangChoice::Pack(OcrLangPack::CjkJa),
+                notchneik_core::t!("ZH·JA", "Trung·Nhật"),
+                notchneik_core::t!("Chinese · Japanese · English", "Tiếng Trung · Nhật · Anh"),
+                ocr::is_pack_installed(OcrLangPack::CjkJa),
+            ),
+            (
+                OcrLangChoice::Pack(OcrLangPack::Korean),
+                notchneik_core::t!("KO", "Hàn"),
+                notchneik_core::t!("Korean", "Tiếng Hàn"),
+                ocr::is_pack_installed(OcrLangPack::Korean),
+            ),
+            (
+                OcrLangChoice::Pack(OcrLangPack::Cyrillic),
+                notchneik_core::t!("RU", "Nga"),
+                notchneik_core::t!("Russian · Cyrillic", "Tiếng Nga · Cyrillic"),
+                ocr::is_pack_installed(OcrLangPack::Cyrillic),
+            ),
+            (
+                OcrLangChoice::Pack(OcrLangPack::Thai),
+                notchneik_core::t!("TH", "Thái"),
+                notchneik_core::t!("Thai", "Tiếng Thái"),
+                ocr::is_pack_installed(OcrLangPack::Thai),
+            ),
+        ];
+
+        let mut hovered_tip: Option<(Rect, &str)> = None;
+        let mut lx = pr.x + 14.0;
+        for (idx, (choice, short_lbl, full_tip, installed)) in lang_items.iter().enumerate() {
+            let active = ocr_choice == *choice;
+            let show_dot = !matches!(choice, OcrLangChoice::Auto) && !installed;
+            let lbl_st = TextStyle::new(10.5)
+                .weight(if active { Weight::Semibold } else { Weight::Medium })
+                .color(if active { accent_sky } else { palette::TEXT_DIM });
+            let tw = ui.c.measure(short_lbl, &lbl_st, 120.0).0;
+            let pw = (tw + 16.0 + if show_dot { 9.0 } else { 0.0 }).ceil();
+            let lr = Rect::new(lx, pills_y, pw, pills_h);
+            lx += pw + pill_gap;
+
+            let resp = ui.interact(wid_n("cap.ocr.lang", idx as u64), lr, CursorKind::Hand);
+            if resp.hovered {
+                hovered_tip = Some((lr, *full_tip));
+            }
+            let bg = if active {
+                accent_blue.with_alpha(0.20)
+            } else if resp.hovered {
+                Color::white(0.08)
+            } else {
+                Color::white(0.03)
+            };
+            let border = if active {
+                accent_blue.with_alpha(0.85)
+            } else if resp.hovered {
+                Color::white(0.24)
+            } else {
+                Color::white(0.14)
+            };
+            ui.c.fill_rrect(lr, pills_h / 2.0, bg);
+            ui.c.stroke_rrect(lr.inset(0.5, 0.5), (pills_h - 1.0) / 2.0, border, 1.0);
+            let txt_r = Rect::new(lr.x + 8.0, lr.y, tw + 2.0, lr.h);
+            ui.c.text(short_lbl, txt_r, &lbl_st);
+            if show_dot {
+                ui.c.fill_circle(
+                    Point::new(lr.right() - 8.5, lr.center().y),
+                    2.2,
+                    if active { accent_sky } else { palette::TEXT_DIM.with_alpha(0.75) },
+                );
+            }
+            if resp.clicked && !active {
+                cmd = Some(TbCmd::SelectOcrLang(*choice));
+            }
+        }
+
+        let content_top = pills_y + pills_h + 10.0;
+        if let Some(dl) = downloading {
+            let body = Rect::new(pr.x + 14.0, content_top, pr.w - 28.0, pr.bottom() - content_top - 14.0);
             let frac = if dl.total_bytes > 0 {
                 (dl.downloaded_bytes as f64 / dl.total_bytes as f64).clamp(0.0, 1.0) as f32
             } else {
                 0.0
             };
             let txt = notchneik_core::tf!(
-                "Downloading OCR model… {} / {}",
-                "Đang tải mô hình OCR… {} / {}",
+                "Downloading {}… {} / {}",
+                "Đang tải {}… {} / {}",
+                dl.pack.label(),
                 format_bytes(dl.downloaded_bytes),
                 format_bytes(dl.total_bytes)
             );
             ui.c.text(
                 &txt,
-                Rect::new(body.x, body.y + 20.0, body.w, 24.0),
-                &TextStyle::new(12.0).color(palette::TEXT_DIM),
+                Rect::new(body.x, body.y + 8.0, body.w, 22.0),
+                &TextStyle::new(12.0).color(palette::TEXT),
             );
-            let bar = Rect::new(body.x, body.y + 54.0, body.w, 7.0);
-            ui.c.fill_rrect(bar, 3.5, Color::white(0.14));
+            let bar = Rect::new(body.x, body.y + 40.0, body.w, 7.0);
+            ui.c.fill_rrect(bar, 3.5, Color::white(0.12));
             ui.c.fill_rrect_gradient(
                 Rect::new(bar.x, bar.y, (bar.w * frac).max(6.0), bar.h),
                 3.5,
-                palette::AURORA_CYAN,
-                palette::BLUE,
+                accent_blue,
+                accent_sky,
                 true,
             );
-        } else if !ocr::has_any_pack() {
-            let msg = notchneik_core::t!(
-                "OCR model is not downloaded yet (PaddleOCR v5, ~13 MB).",
-                "Chưa tải mô hình OCR (PaddleOCR v5, ~13 MB)."
-            );
-            ui.c.text(
-                msg,
-                Rect::new(body.x, body.y + 10.0, body.w, 48.0),
-                &TextStyle::new(12.0).color(palette::TEXT_DIM).wrap().top(),
-            );
-            let dl_r = Rect::new(body.x, body.y + 72.0, body.w, 32.0);
-            let dl_resp = ui.interact(wid("cap.ocr.dl"), dl_r, CursorKind::Hand);
-            ui.c.fill_rrect_gradient(
-                dl_r,
-                8.0,
-                if dl_resp.hovered {
-                    palette::AURORA_CYAN
-                } else {
-                    palette::AURORA_CYAN.with_alpha(0.9)
-                },
-                palette::BLUE,
-                true,
-            );
-            ui.c.text(
-                notchneik_core::t!("Download Vi/En pack", "Tải gói OCR Việt · Anh"),
-                dl_r,
-                &TextStyle::new(12.0).weight(Weight::Semibold).color(Color::hex(0x061019)).center(),
-            );
-            if dl_resp.clicked {
-                cmd = Some(TbCmd::DownloadOcrVi);
-            }
-        } else if state.ocr_busy {
-            ui.c.text(
-                notchneik_core::t!("Recognizing text…", "Đang nhận diện văn bản…"),
-                body,
-                &TextStyle::new(12.0).color(palette::TEXT_DIM).center(),
-            );
-        } else if let Some(err) = ocr_error {
-            ui.c.text(err, body, &TextStyle::new(11.5).color(palette::RED).wrap().top());
-        } else if let Some(res) = ocr_result {
-            let editor_box = body;
-            let text_inner = editor_box.inset(8.0, 7.0);
-            ocr_text_box = Some(editor_box);
-            ocr_text_inner = Some(text_inner);
-            let _ = ui.interact(wid("cap.ocr.text"), editor_box, CursorKind::Text);
-
-            ui.c.fill_rrect(editor_box, 8.0, Color::black(0.32));
-            if ocr_editing {
-                ui.c.stroke_rrect_gradient(
-                    editor_box.inset(0.5, 0.5),
-                    7.5,
-                    palette::AURORA_CYAN.with_alpha(0.85),
-                    palette::AURORA_SKY.with_alpha(0.65),
-                    1.0,
-                );
-            } else {
-                ui.c.stroke_rrect(editor_box.inset(0.5, 0.5), 7.5, Color::white(0.14), 1.0);
-            }
-
-            let txt = ocr_editor.text();
-            let text_st = ocr_text_style();
-            let text_h = if txt.is_empty() {
-                text_inner.h
-            } else {
-                ui.c.measure(&txt, &text_st, text_inner.w).1
+        } else if let Some(pack) = missing_pack {
+            let mb = ((pack.approx_size_bytes() as f64 / (1024.0 * 1024.0)).round() as u64).max(1);
+            let pack_name = match pack {
+                OcrLangPack::ViLatin => notchneik_core::t!("Vietnamese · English · Latin", "Tiếng Việt · Anh · Latin"),
+                OcrLangPack::CjkJa => notchneik_core::t!("Chinese · Japanese", "Tiếng Trung · Nhật"),
+                OcrLangPack::Korean => notchneik_core::t!("Korean", "Tiếng Hàn"),
+                OcrLangPack::Cyrillic => notchneik_core::t!("Russian · Cyrillic", "Tiếng Nga · Cyrillic"),
+                OcrLangPack::Thai => notchneik_core::t!("Thai", "Tiếng Thái"),
             };
-            let caret_local = ui.c.caret_rect(&txt, &text_st, text_inner.w, ocr_editor.caret());
-            let total_h = text_h.max(caret_local.bottom() + 4.0);
-            let max_scroll = (total_h - text_inner.h).max(0.0);
-            if *ocr_scroll_to_caret {
-                if caret_local.y < *ocr_scroll {
-                    *ocr_scroll = caret_local.y;
-                } else if caret_local.bottom() > *ocr_scroll + text_inner.h {
-                    *ocr_scroll = caret_local.bottom() - text_inner.h;
-                }
-                *ocr_scroll_to_caret = false;
-            }
-            *ocr_scroll = ocr_scroll.clamp(0.0, max_scroll);
+            let msg = notchneik_core::tf!(
+                "Download OCR pack {pack_name} (~{mb} MB · SHA-256 · 100% local)",
+                "Cần tải gói OCR {pack_name} (~{mb} MB · SHA-256 · chạy 100% cục bộ)"
+            );
+            ui.c.text(
+                &msg,
+                Rect::new(pr.x + 14.0, content_top + 2.0, pr.w - 28.0, 42.0),
+                &TextStyle::new(12.0).color(palette::TEXT).wrap().line_spacing(1.38).top(),
+            );
 
-            ui.c.clip(text_inner);
-            if let Some((a, b)) = ocr_editor.selection() {
-                for sr in ui.c.selection_rects(&txt, &text_st, text_inner.w, a, b) {
-                    ui.c.fill_rect(
-                        sr.offset(text_inner.x, text_inner.y - *ocr_scroll),
-                        Color::rgba(0.22, 0.74, 0.97, 0.34),
-                    );
-                }
+            let btn_y = pr.bottom() - 44.0;
+            let btn_h = 30.0;
+            let dl_lbl = notchneik_core::tf!("Download (~{mb} MB)", "Tải ngay (~{mb} MB)");
+            let dl_st = TextStyle::new(12.0).weight(Weight::Semibold).color(palette::TEXT);
+            let dl_w = (ui.c.measure(&dl_lbl, &dl_st, 220.0).0 + 38.0).clamp(132.0, 196.0);
+            let dl_r = Rect::new(pr.x + 14.0, btn_y, dl_w, btn_h);
+            let dl_resp = ui.interact(wid("cap.ocr.dl"), dl_r, CursorKind::Hand);
+            ui.c.fill_rrect(dl_r, 8.0, if dl_resp.hovered { Color::hex(0x2563EB) } else { accent_blue });
+            ui.c.icon(
+                Icon::Save,
+                Rect::from_center(Point::new(dl_r.x + 16.0, dl_r.center().y), 13.0, 13.0),
+                palette::TEXT,
+            );
+            ui.c.text(&dl_lbl, Rect::new(dl_r.x + 28.0, dl_r.y, dl_r.w - 34.0, dl_r.h), &dl_st);
+            if dl_resp.clicked {
+                cmd = Some(TbCmd::DownloadOcrPack(pack));
             }
-            if txt.is_empty() && !ocr_editing {
+
+            let cancel_r = Rect::new(dl_r.right() + 8.0, btn_y, 72.0, btn_h);
+            let cancel_resp = ui.interact(wid("cap.ocr.dl.cancel"), cancel_r, CursorKind::Hand);
+            ui.c.fill_rrect(
+                cancel_r,
+                8.0,
+                if cancel_resp.hovered {
+                    Color::white(0.10)
+                } else {
+                    Color::white(0.04)
+                },
+            );
+            ui.c.stroke_rrect(cancel_r.inset(0.5, 0.5), 7.5, Color::white(0.18), 1.0);
+            ui.c.icon(
+                Icon::Close,
+                Rect::from_center(Point::new(cancel_r.x + 16.0, cancel_r.center().y), 11.0, 11.0),
+                palette::TEXT_DIM,
+            );
+            ui.c.text(
+                notchneik_core::t!("Cancel", "Huỷ"),
+                Rect::new(cancel_r.x + 26.0, cancel_r.y, cancel_r.w - 30.0, cancel_r.h),
+                &TextStyle::new(12.0).weight(Weight::Medium).color(palette::TEXT),
+            );
+            if cancel_resp.clicked {
+                cmd = Some(TbCmd::CancelOcrDownloadPrompt);
+            }
+        } else {
+            let body = Rect::new(pr.x + 14.0, content_top, pr.w - 28.0, pr.bottom() - content_top - 52.0);
+            if state.ocr_busy {
+                ui.c.fill_rrect(body, 10.0, Color::rgba(0.03, 0.045, 0.08, 0.85));
+                ui.c.stroke_rrect(body.inset(0.5, 0.5), 9.5, Color::white(0.10), 1.0);
                 ui.c.text(
-                    notchneik_core::t!("No text detected · Click to type", "Không tìm thấy chữ · Nhấp để nhập"),
-                    text_inner,
+                    notchneik_core::t!("Recognizing text…", "Đang nhận diện văn bản…"),
+                    body,
                     &TextStyle::new(12.0).color(palette::TEXT_DIM).center(),
                 );
-            } else if !txt.is_empty() {
-                ui.c.text(
-                    &txt,
-                    Rect::new(text_inner.x, text_inner.y - *ocr_scroll, text_inner.w, total_h + 12.0),
-                    &text_st,
-                );
-            }
-            if ocr_editing {
-                ui.c.fill_rect(caret_local.offset(text_inner.x, text_inner.y - *ocr_scroll), palette::AURORA_CYAN);
-            }
-            ui.c.unclip();
+            } else if let Some(err) = ocr_error {
+                ui.c.fill_rrect(body, 10.0, Color::rgba(0.03, 0.045, 0.08, 0.85));
+                ui.c.stroke_rrect(body.inset(0.5, 0.5), 9.5, palette::RED.with_alpha(0.35), 1.0);
+                ui.c.text(err, body.inset(10.0, 8.0), &TextStyle::new(11.5).color(palette::RED).wrap().top());
+            } else if ocr_result.is_some() {
+                let editor_box = body;
+                let text_inner = editor_box.inset(10.0, 8.0);
+                ocr_text_box = Some(editor_box);
+                ocr_text_inner = Some(text_inner);
+                let _ = ui.interact(wid("cap.ocr.text"), editor_box, CursorKind::Text);
 
-            let meta = format!("{} · {} ms", res.engine_name, res.elapsed_ms);
-            ui.c.text(
-                &meta,
-                Rect::new(pr.x + 14.0, pr.bottom() - 34.0, 210.0, 22.0),
-                &TextStyle::new(10.5).color(palette::TEXT_DIM),
-            );
-            if !txt.trim().is_empty() {
-                let cp_r = Rect::new(pr.right() - 126.0, pr.bottom() - 38.0, 112.0, 28.0);
-                let cp_resp = ui.interact(wid("cap.ocr.copy"), cp_r, CursorKind::Hand);
-                ui.c.fill_rrect_gradient(
-                    cp_r,
-                    8.0,
-                    if ocr_copied_flash {
-                        palette::GREEN
-                    } else if cp_resp.hovered {
-                        palette::AURORA_CYAN
-                    } else {
-                        palette::AURORA_CYAN.with_alpha(0.9)
-                    },
-                    if ocr_copied_flash { palette::GREEN } else { palette::AURORA_SKY },
-                    true,
-                );
-                let cp_lbl = if ocr_copied_flash {
-                    notchneik_core::t!("Copied!", "Đã chép!")
+                ui.c.fill_rrect(editor_box, 10.0, Color::rgba(0.03, 0.045, 0.08, 0.85));
+                if ocr_editing {
+                    ui.c.stroke_rrect(editor_box.inset(0.5, 0.5), 9.5, accent_blue.with_alpha(0.85), 1.0);
                 } else {
-                    notchneik_core::t!("Copy text", "Sao chép chữ")
+                    ui.c.stroke_rrect(editor_box.inset(0.5, 0.5), 9.5, Color::white(0.11), 1.0);
+                }
+
+                let txt = ocr_editor.text();
+                let text_st = ocr_text_style();
+                let text_h = if txt.is_empty() {
+                    text_inner.h
+                } else {
+                    ui.c.measure(&txt, &text_st, text_inner.w).1
                 };
-                ui.c.text(
-                    cp_lbl,
-                    cp_r,
-                    &TextStyle::new(11.5).weight(Weight::Semibold).color(Color::hex(0x061019)).center(),
-                );
-                if cp_resp.clicked {
-                    cmd = Some(TbCmd::CopyOcrText(txt));
+                let caret_local = ui.c.caret_rect(&txt, &text_st, text_inner.w, ocr_editor.caret());
+                let total_h = text_h.max(caret_local.bottom() + 4.0);
+                let max_scroll = (total_h - text_inner.h).max(0.0);
+                if *ocr_scroll_to_caret {
+                    if caret_local.y < *ocr_scroll {
+                        *ocr_scroll = caret_local.y;
+                    } else if caret_local.bottom() > *ocr_scroll + text_inner.h {
+                        *ocr_scroll = caret_local.bottom() - text_inner.h;
+                    }
+                    *ocr_scroll_to_caret = false;
+                }
+                *ocr_scroll = ocr_scroll.clamp(0.0, max_scroll);
+
+                ui.c.clip(text_inner);
+                if let Some((a, b)) = ocr_editor.selection() {
+                    for sr in ui.c.selection_rects(&txt, &text_st, text_inner.w, a, b) {
+                        ui.c.fill_rect(sr.offset(text_inner.x, text_inner.y - *ocr_scroll), accent_blue.with_alpha(0.32));
+                    }
+                }
+                if txt.is_empty() && !ocr_editing {
+                    ui.c.text(
+                        notchneik_core::t!("No text detected · Click to type", "Không tìm thấy chữ · Nhấp để nhập"),
+                        text_inner,
+                        &TextStyle::new(12.0).color(palette::TEXT_DIM).center(),
+                    );
+                } else if !txt.is_empty() {
+                    ui.c.text(
+                        &txt,
+                        Rect::new(text_inner.x, text_inner.y - *ocr_scroll, text_inner.w, total_h + 12.0),
+                        &text_st,
+                    );
+                }
+                if ocr_editing {
+                    ui.c.fill_rect(caret_local.offset(text_inner.x, text_inner.y - *ocr_scroll), accent_sky);
+                }
+                ui.c.unclip();
+
+                // Hàng nút hành động dưới cùng: trái "Chép hết" (viền tối), phải "Chép & Đóng" (xanh nổi bật).
+                if !txt.trim().is_empty() {
+                    let btn_y = pr.bottom() - 42.0;
+                    let btn_h = 30.0;
+                    let cp_r = Rect::new(pr.x + 14.0, btn_y, 102.0, btn_h);
+                    let cp_resp = ui.interact(wid("cap.ocr.copy"), cp_r, CursorKind::Hand);
+                    let cp_bg = if ocr_copied_flash {
+                        palette::GREEN.with_alpha(0.20)
+                    } else if cp_resp.hovered {
+                        Color::white(0.10)
+                    } else {
+                        Color::white(0.04)
+                    };
+                    let cp_border = if ocr_copied_flash {
+                        palette::GREEN.with_alpha(0.70)
+                    } else {
+                        Color::white(0.18)
+                    };
+                    ui.c.fill_rrect(cp_r, 8.0, cp_bg);
+                    ui.c.stroke_rrect(cp_r.inset(0.5, 0.5), 7.5, cp_border, 1.0);
+                    ui.c.icon(
+                        if ocr_copied_flash { Icon::Check } else { Icon::Copy },
+                        Rect::from_center(Point::new(cp_r.x + 16.0, cp_r.center().y), 12.5, 12.5),
+                        if ocr_copied_flash { palette::GREEN } else { palette::TEXT },
+                    );
+                    let cp_lbl = if ocr_copied_flash {
+                        notchneik_core::t!("Copied", "Đã chép")
+                    } else {
+                        notchneik_core::t!("Copy all", "Chép hết")
+                    };
+                    ui.c.text(
+                        cp_lbl,
+                        Rect::new(cp_r.x + 28.0, cp_r.y, cp_r.w - 34.0, cp_r.h),
+                        &TextStyle::new(12.0)
+                            .weight(Weight::Semibold)
+                            .color(if ocr_copied_flash { palette::GREEN } else { palette::TEXT }),
+                    );
+                    if cp_resp.clicked {
+                        cmd = Some(TbCmd::CopyOcrText(txt.clone()));
+                    }
+
+                    let done_lbl = notchneik_core::t!("Copy & Close", "Chép & Đóng");
+                    let done_st = TextStyle::new(12.0).weight(Weight::Semibold).color(palette::TEXT);
+                    let done_w = (ui.c.measure(done_lbl, &done_st, 160.0).0 + 36.0).clamp(112.0, 148.0);
+                    let done_r = Rect::new(pr.right() - 14.0 - done_w, btn_y, done_w, btn_h);
+                    let done_resp = ui.interact(wid("cap.ocr.copyclose"), done_r, CursorKind::Hand);
+                    ui.c.fill_rrect(done_r, 8.0, if done_resp.hovered { Color::hex(0x2563EB) } else { accent_blue });
+                    ui.c.icon(
+                        Icon::Check,
+                        Rect::from_center(Point::new(done_r.x + 16.0, done_r.center().y), 12.5, 12.5),
+                        palette::TEXT,
+                    );
+                    ui.c.text(done_lbl, Rect::new(done_r.x + 28.0, done_r.y, done_r.w - 34.0, done_r.h), &done_st);
+                    if done_resp.clicked {
+                        cmd = Some(TbCmd::CopyOcrAndClose(txt));
+                    }
                 }
             }
+        }
+
+        // Tooltip nổi phía dưới viên chọn ngôn ngữ khi di chuột vào (vẽ sau cùng để nổi lên trên).
+        if let Some((anchor, tip)) = hovered_tip {
+            let tip_st = TextStyle::new(11.5).weight(Weight::Medium).color(palette::TEXT).center();
+            let tw = (ui.c.measure(tip, &tip_st, 280.0).0 + 20.0).clamp(80.0, 260.0);
+            let tx = (anchor.center().x - tw * 0.5).clamp(pr.x + 8.0, pr.right() - tw - 8.0);
+            let tr = Rect::new(tx, anchor.bottom() + 6.0, tw, 26.0);
+            ui.c.fill_rrect(tr.offset(0.0, 3.0), 7.0, Color::black(0.42));
+            ui.c.fill_rrect(tr, 7.0, Color::rgba(0.07, 0.09, 0.14, 0.98));
+            ui.c.stroke_rrect(tr.inset(0.5, 0.5), 6.5, Color::white(0.18), 1.0);
+            ui.c.text(tip, tr, &tip_st);
         }
     }
 

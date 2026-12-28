@@ -1436,6 +1436,10 @@ impl App {
                 CaptureAction::CopyText(text) => {
                     services::clipboard::set_text(self.hwnd, &text);
                 }
+                CaptureAction::CopyTextAndClose(text) => {
+                    services::clipboard::set_text(self.hwnd, &text);
+                    self.close_capture_window();
+                }
                 CaptureAction::Close => {
                     self.close_capture_window();
                 }
