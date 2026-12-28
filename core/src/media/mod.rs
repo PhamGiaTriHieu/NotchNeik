@@ -10,6 +10,7 @@ pub mod nowplaying;
 pub mod recognize;
 pub mod shazam;
 pub mod sponsorblock;
+pub mod spotify;
 pub mod timeline;
 pub mod urlenc;
 pub mod ytmusic;

@@ -23,6 +23,7 @@ pub enum TrackSource {
     Local,
     ZingMp3,
     SoundCloud,
+    Spotify,
     External,
 }
 
@@ -53,7 +54,9 @@ impl HubTrack {
         !self.id.trim().is_empty()
             && !self.title.trim().is_empty()
             && match self.source {
-                TrackSource::YtMusic | TrackSource::ZingMp3 | TrackSource::SoundCloud => !self.video_id.trim().is_empty(),
+                TrackSource::YtMusic | TrackSource::ZingMp3 | TrackSource::SoundCloud | TrackSource::Spotify => {
+                    !self.video_id.trim().is_empty()
+                }
                 TrackSource::Local => !self.file_path.trim().is_empty(),
                 TrackSource::External => true,
             }
@@ -70,11 +73,12 @@ pub enum CollectionKind {
     Playlist,
 }
 
-/// Một kết quả tìm kiếm dạng Album / Nghệ sĩ / Playlist trên YouTube Music.
+/// Một kết quả tìm kiếm dạng Album / Nghệ sĩ / Playlist (hỗ trợ đa nguồn).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct HubCollection {
     pub browse_id: String,
+    pub source: TrackSource,
     pub kind: CollectionKind,
     pub title: String,
     pub subtitle: String,
@@ -109,13 +113,15 @@ pub struct RecommendedTrack {
     pub reason: String,
 }
 
-/// Playlist cá nhân do người dùng tự tạo.
+/// Playlist cá nhân do người dùng tự tạo hoặc nhập từ đường dẫn ngoài.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct UserPlaylist {
     pub id: String,
     pub name: String,
     pub created_at: i64,
+    /// Đường dẫn gốc (Spotify / YouTube Music) dùng để làm mới danh sách mà không tạo bản trùng.
+    pub source_url: String,
     pub tracks: Vec<HubTrack>,
 }
 
@@ -142,6 +148,8 @@ pub struct MusicHubLibrary {
     pub local_tracks: Vec<HubTrack>,
     /// `None`: theo giao diện sáng/tối của Windows; `Some(true)`: tối; `Some(false)`: sáng.
     pub dark_mode: Option<bool>,
+    /// Bật chủ đề Tết (hoa đào, hoa mai, pháo hoa cho cả chế độ Sáng và Tối).
+    pub tet_theme: bool,
     pub autoplay: bool,
     pub shuffle: bool,
     pub repeat: RepeatMode,
@@ -158,6 +166,7 @@ impl Default for MusicHubLibrary {
             local_folders: Vec::new(),
             local_tracks: Vec::new(),
             dark_mode: Some(true),
+            tet_theme: false,
             autoplay: true,
             shuffle: false,
             repeat: RepeatMode::Off,
@@ -292,10 +301,68 @@ impl MusicHubLibrary {
             id,
             name: clean,
             created_at: unix_now,
+            source_url: String::new(),
             tracks: Vec::new(),
         };
         self.playlists.push(pl.clone());
         Some(pl)
+    }
+
+    pub fn find_playlist_by_source_url(&self, source_url: &str) -> Option<&UserPlaylist> {
+        let needle = source_url.trim();
+        if needle.is_empty() {
+            return None;
+        }
+        self.playlists
+            .iter()
+            .find(|p| !p.source_url.is_empty() && p.source_url.eq_ignore_ascii_case(needle))
+    }
+
+    pub fn set_playlist_source_url(&mut self, playlist_id: &str, source_url: &str) -> bool {
+        if let Some(pl) = self.playlists.iter_mut().find(|p| p.id == playlist_id) {
+            pl.source_url = source_url.trim().to_string();
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Cập nhật lại toàn bộ danh sách bài hát của một playlist tại chỗ (không tạo bản trùng),
+    /// đồng thời giữ lại ảnh bìa riêng đã tải trước đó của từng bài Spotify nếu có.
+    pub fn replace_playlist_tracks(&mut self, playlist_id: &str, new_name: Option<&str>, tracks: Vec<HubTrack>) -> bool {
+        let Some(pl) = self.playlists.iter_mut().find(|p| p.id == playlist_id) else {
+            return false;
+        };
+        if let Some(name) = new_name {
+            let clean = clean_title(name, 80);
+            if !clean.is_empty() {
+                pl.name = clean;
+            }
+        }
+        let prev_thumbs: std::collections::HashMap<String, String> = pl
+            .tracks
+            .iter()
+            .filter(|t| !t.thumbnail_url.is_empty())
+            .map(|t| (t.id.clone(), t.thumbnail_url.clone()))
+            .collect();
+
+        let mut seen = HashSet::new();
+        let mut next = Vec::with_capacity(tracks.len());
+        for mut t in tracks {
+            if !t.is_valid() || !seen.insert(t.id.clone()) {
+                continue;
+            }
+            if t.source == TrackSource::Spotify {
+                if let Some(old_thumb) = prev_thumbs.get(&t.id) {
+                    if old_thumb != &t.thumbnail_url {
+                        t.thumbnail_url = old_thumb.clone();
+                    }
+                }
+            }
+            next.push(t);
+        }
+        pl.tracks = next;
+        true
     }
 
     pub fn rename_playlist(&mut self, playlist_id: &str, new_name: &str) -> bool {
@@ -715,6 +782,127 @@ pub fn parse_zing_search_songs(json_text: &str) -> Vec<HubTrack> {
     parse_zing_song_array(songs, 25)
 }
 
+/// Phân tích danh sách Playlist / Album / Nghệ sĩ từ phản hồi `/api/v2/search` của Zing MP3.
+pub fn parse_zing_search_collections(json_text: &str, kind: CollectionKind) -> Vec<HubCollection> {
+    let Ok(root) = serde_json::from_str::<serde_json::Value>(json_text) else {
+        return Vec::new();
+    };
+    if root.get("err").and_then(|v| v.as_i64()).unwrap_or(-1) != 0 {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    match kind {
+        CollectionKind::Artist => {
+            let Some(items) = root.pointer("/data/artists").and_then(|v| v.as_array()) else {
+                return Vec::new();
+            };
+            for item in items {
+                let alias = item.get("alias").and_then(|v| v.as_str()).unwrap_or("").trim();
+                let playlist_id = item.get("playlistId").and_then(|v| v.as_str()).unwrap_or("").trim();
+                let key = if !playlist_id.is_empty() { playlist_id } else { alias };
+                if key.is_empty() || !seen.insert(key.to_string()) {
+                    continue;
+                }
+                let title = item.get("name").and_then(|v| v.as_str()).unwrap_or("").trim();
+                if title.is_empty() {
+                    continue;
+                }
+                let thumb = item
+                    .get("thumbnailM")
+                    .or_else(|| item.get("thumbnail"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim();
+                let browse_id = if !playlist_id.is_empty() {
+                    format!("zing:pl:{playlist_id}")
+                } else {
+                    format!("zing:art:{alias}")
+                };
+                out.push(HubCollection {
+                    browse_id,
+                    source: TrackSource::ZingMp3,
+                    kind: CollectionKind::Artist,
+                    title: title.to_string(),
+                    subtitle: "Zing MP3".to_string(),
+                    thumbnail_url: thumb.to_string(),
+                });
+            }
+        }
+        CollectionKind::Album | CollectionKind::Playlist => {
+            let Some(items) = root.pointer("/data/playlists").and_then(|v| v.as_array()) else {
+                return Vec::new();
+            };
+            for item in items {
+                let is_album = item.get("isAlbum").and_then(|v| v.as_bool()).unwrap_or(false);
+                if kind == CollectionKind::Album && !is_album {
+                    continue;
+                }
+                let Some(encode_id) = item.get("encodeId").and_then(|v| v.as_str()).map(str::trim) else {
+                    continue;
+                };
+                if encode_id.is_empty() || !seen.insert(encode_id.to_string()) {
+                    continue;
+                }
+                let title = item.get("title").and_then(|v| v.as_str()).unwrap_or("").trim();
+                if title.is_empty() {
+                    continue;
+                }
+                let subtitle = item
+                    .get("artistsNames")
+                    .and_then(|v| v.as_str())
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("Zing MP3");
+                let thumb = item
+                    .get("thumbnailM")
+                    .or_else(|| item.get("thumbnail"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim();
+                out.push(HubCollection {
+                    browse_id: format!("zing:pl:{encode_id}"),
+                    source: TrackSource::ZingMp3,
+                    kind,
+                    title: title.to_string(),
+                    subtitle: subtitle.to_string(),
+                    thumbnail_url: thumb.to_string(),
+                });
+            }
+        }
+    }
+    out
+}
+
+/// Phân tích danh sách bài hát trong một playlist/album Zing MP3 (`/api/v2/page/get/playlist`).
+pub fn parse_zing_playlist_songs(json_text: &str) -> (String, String, Vec<HubTrack>) {
+    let Ok(root) = serde_json::from_str::<serde_json::Value>(json_text) else {
+        return (String::new(), String::new(), Vec::new());
+    };
+    if root.get("err").and_then(|v| v.as_i64()).unwrap_or(-1) != 0 {
+        return (String::new(), String::new(), Vec::new());
+    }
+    let title = root
+        .pointer("/data/title")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let thumb = root
+        .pointer("/data/thumbnailM")
+        .or_else(|| root.pointer("/data/thumbnail"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let tracks = root
+        .pointer("/data/song/items")
+        .and_then(|v| v.as_array())
+        .map(|arr| parse_zing_song_array(arr, 100))
+        .unwrap_or_default();
+    (title, thumb, tracks)
+}
+
 /// Phân tích bảng xếp hạng `#zingchart` từ phản hồi `/api/v2/page/get/chart-home` của Zing MP3.
 pub fn parse_zing_chart_songs(json_text: &str, limit: usize) -> Vec<HubTrack> {
     let Ok(root) = serde_json::from_str::<serde_json::Value>(json_text) else {
@@ -815,14 +1003,8 @@ pub fn extract_sc_client_id(js: &str) -> Option<String> {
     None
 }
 
-/// Phân tích danh sách bài hát từ phản hồi `/search/tracks` của SoundCloud API v2.
-pub fn parse_sc_search_tracks(json_text: &str) -> Vec<HubTrack> {
-    let Ok(root) = serde_json::from_str::<serde_json::Value>(json_text) else {
-        return Vec::new();
-    };
-    let Some(items) = root.get("collection").and_then(|v| v.as_array()) else {
-        return Vec::new();
-    };
+/// Phân tích danh sách bài hát từ mảng track JSON của SoundCloud API v2.
+pub fn parse_sc_track_array(items: &[serde_json::Value]) -> Vec<HubTrack> {
     let mut out = Vec::new();
     let mut seen = HashSet::new();
     for item in items {
@@ -833,7 +1015,6 @@ pub fn parse_sc_search_tracks(json_text: &str) -> Vec<HubTrack> {
         if !seen.insert(id_str.clone()) {
             continue;
         }
-        // Bỏ qua các track chỉ cho nghe thử 30s (`snipped`) nếu không có transcoding đầy đủ
         let has_trans = item
             .pointer("/media/transcodings")
             .and_then(|v| v.as_array())
@@ -875,6 +1056,93 @@ pub fn parse_sc_search_tracks(json_text: &str) -> Vec<HubTrack> {
             duration_s: (dur_ms / 1000) as u32,
             thumbnail_url: thumb,
             has_local_art: false,
+        });
+    }
+    out
+}
+
+/// Phân tích danh sách bài hát từ phản hồi `/search/tracks` hoặc `/users/{id}/tracks` của SoundCloud API v2.
+pub fn parse_sc_search_tracks(json_text: &str) -> Vec<HubTrack> {
+    let Ok(root) = serde_json::from_str::<serde_json::Value>(json_text) else {
+        return Vec::new();
+    };
+    let Some(items) = root.get("collection").and_then(|v| v.as_array()) else {
+        return Vec::new();
+    };
+    parse_sc_track_array(items)
+}
+
+/// Phân tích danh sách bài hát từ phản hồi `/playlists/{id}` của SoundCloud API v2.
+pub fn parse_sc_playlist_tracks(json_text: &str) -> Vec<HubTrack> {
+    let Ok(root) = serde_json::from_str::<serde_json::Value>(json_text) else {
+        return Vec::new();
+    };
+    let Some(items) = root.get("tracks").and_then(|v| v.as_array()) else {
+        return Vec::new();
+    };
+    parse_sc_track_array(items)
+}
+
+/// Phân tích danh sách Album / Playlist / Nghệ sĩ từ SoundCloud API v2 (`/search/albums`, `/search/playlists_without_albums`, `/search/users`).
+pub fn parse_sc_search_collections(json_text: &str, kind: CollectionKind) -> Vec<HubCollection> {
+    let Ok(root) = serde_json::from_str::<serde_json::Value>(json_text) else {
+        return Vec::new();
+    };
+    let Some(items) = root.get("collection").and_then(|v| v.as_array()) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    for item in items {
+        let Some(sc_id) = item.get("id").and_then(|v| v.as_u64()) else {
+            continue;
+        };
+        if !seen.insert(sc_id) {
+            continue;
+        }
+        let (browse_id, title, subtitle, raw_art) = match kind {
+            CollectionKind::Artist => {
+                let name = item.get("username").and_then(|v| v.as_str()).unwrap_or("").trim();
+                let tc = item.get("track_count").and_then(|v| v.as_u64()).unwrap_or(0);
+                let sub = if tc > 0 { format!("SoundCloud · {tc}") } else { "SoundCloud".to_string() };
+                let av = item.get("avatar_url").and_then(|v| v.as_str()).unwrap_or("").trim();
+                (format!("sc:usr:{sc_id}"), name, sub, av)
+            }
+            CollectionKind::Album | CollectionKind::Playlist => {
+                let name = item.get("title").and_then(|v| v.as_str()).unwrap_or("").trim();
+                let user = item.pointer("/user/username").and_then(|v| v.as_str()).unwrap_or("").trim();
+                let tc = item.get("track_count").and_then(|v| v.as_u64()).unwrap_or(0);
+                let sub = if !user.is_empty() && tc > 0 {
+                    format!("{user} · {tc}")
+                } else if !user.is_empty() {
+                    user.to_string()
+                } else {
+                    "SoundCloud".to_string()
+                };
+                let art = item
+                    .get("artwork_url")
+                    .and_then(|v| v.as_str())
+                    .or_else(|| item.pointer("/user/avatar_url").and_then(|v| v.as_str()))
+                    .unwrap_or("")
+                    .trim();
+                (format!("sc:pl:{sc_id}"), name, sub, art)
+            }
+        };
+        if title.is_empty() {
+            continue;
+        }
+        let thumb = if raw_art.contains("-large.") {
+            raw_art.replace("-large.", "-t500x500.")
+        } else {
+            raw_art.to_string()
+        };
+        out.push(HubCollection {
+            browse_id,
+            source: TrackSource::SoundCloud,
+            kind,
+            title: title.to_string(),
+            subtitle,
+            thumbnail_url: thumb,
         });
     }
     out

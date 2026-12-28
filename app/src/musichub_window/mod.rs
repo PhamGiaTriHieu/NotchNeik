@@ -4,6 +4,7 @@
 //! WebView2 được giải phóng hoàn toàn; trình phát âm thanh trong `MusicHubService`
 //! vẫn tiếp tục phát ngầm và đồng bộ trực tiếp lên thanh Notch.
 
+pub mod sp_auth;
 pub mod yt_auth;
 
 use crate::paths;
@@ -32,6 +33,8 @@ pub const MUSICHUB_CLASS: PCWSTR = w!("NotchNeik.MusicHub");
 pub const HUB_HTML: &str = include_str!("hub.html");
 pub const BG_DARK_JPG: &[u8] = include_bytes!("assets/bg_dark.jpg");
 pub const BG_LIGHT_JPG: &[u8] = include_bytes!("assets/bg_light.jpg");
+pub const BG_TET_DARK_JPG: &[u8] = include_bytes!("assets/bg_tet_dark.jpg");
+pub const BG_TET_LIGHT_JPG: &[u8] = include_bytes!("assets/bg_tet_light.jpg");
 
 const INITIAL_SIZE: (f32, f32) = (1080.0, 720.0);
 const MIN_SIZE: (f32, f32) = (640.0, 480.0);
@@ -499,6 +502,18 @@ fn handle_incoming_web_message(hwnd: HWND, json_str: &str) {
         "yt_logout" => {
             crate::app::with_app(|app| {
                 app.logout_yt();
+            });
+            return;
+        }
+        "sp_login" => {
+            crate::app::with_app(|app| {
+                app.open_sp_login();
+            });
+            return;
+        }
+        "sp_logout" => {
+            crate::app::with_app(|app| {
+                app.logout_sp();
             });
             return;
         }

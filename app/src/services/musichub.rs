@@ -5,6 +5,7 @@
 
 use crate::commands::MediaCmd;
 use crate::events::{AppEvent, EventSink, LyricsResult};
+use crate::musichub_window::sp_auth::{self, SpAuthSession};
 use crate::musichub_window::yt_auth::{self, YtAuthSession};
 use crate::paths;
 use crate::services::http::{self, Client};
@@ -13,9 +14,15 @@ use crate::state::MediaSession;
 use notchneik_core::lrc::Lyrics;
 use notchneik_core::musichub::{
     annotate_recommendations, extract_local_cover, extract_sc_client_id, extract_zing_bundle_url, extract_zing_client_config,
-    parse_sc_m3u8_segments, parse_sc_search_tracks, parse_zing_chart_songs, parse_zing_search_songs, parse_zing_stream_url,
-    scan_local_folders, CollectionKind, HubCollection, HubTrack, MusicHubLibrary, RecommendedTrack, RepeatMode, TrackSource, UserPlaylist,
-    ZingClientConfig,
+    parse_sc_m3u8_segments, parse_sc_playlist_tracks, parse_sc_search_collections, parse_sc_search_tracks, parse_zing_chart_songs,
+    parse_zing_playlist_songs, parse_zing_search_collections, parse_zing_search_songs, parse_zing_stream_url, scan_local_folders,
+    CollectionKind, HubCollection, HubTrack, MusicHubLibrary, RecommendedTrack, RepeatMode, TrackSource, UserPlaylist, ZingClientConfig,
+};
+use notchneik_core::spotify::{
+    extract_spotify_ref, parse_deezer_catalog_as_spotify_bridge, parse_deezer_collection_tracks, parse_deezer_collections,
+    parse_spotify_album_tracks, parse_spotify_api_tracks, parse_spotify_artist_top_tracks, parse_spotify_embed_html, parse_spotify_me,
+    parse_spotify_user_playlists, parse_spotify_v1_collections, parse_spotify_v1_search, pick_best_bridge_match, SpAccountInfo,
+    SpotifyEmbedResult, SpotifyEntityKind, SpotifyRef,
 };
 use notchneik_core::store::{load_json, save_json_atomic};
 use notchneik_core::timeline::Timeline;
@@ -92,6 +99,9 @@ pub enum HubUiCmd {
     SetDarkMode {
         dark: bool,
     },
+    SetTetTheme {
+        enabled: bool,
+    },
     Enqueue {
         track: HubTrack,
         #[serde(default)]
@@ -136,7 +146,14 @@ pub enum HubUiCmd {
     ImportPlaylistUrl {
         url: String,
     },
+    RefreshPlaylist {
+        playlist_id: String,
+    },
+    EnrichSpotifyArts {
+        track_ids: Vec<String>,
+    },
     RefreshYtLibrary,
+    RefreshSpLibrary,
     AddLocalFolder,
     RemoveLocalFolder {
         folder: String,
@@ -191,9 +208,17 @@ pub struct MostPlayedDto {
 }
 
 #[derive(Clone, Debug, Serialize)]
+struct SpotifyChartDto {
+    id: String,
+    title: String,
+    tracks: Vec<HubTrack>,
+}
+
+#[derive(Clone, Debug, Serialize)]
 struct HubSnapshot<'a> {
     lang: &'static str,
     dark_mode: bool,
+    tet_theme: bool,
     current: Option<HubTrack>,
     playing: bool,
     loading: bool,
@@ -214,6 +239,7 @@ struct HubSnapshot<'a> {
     mood_loading: bool,
     home_discovery: Vec<HubTrack>,
     zing_chart: Vec<HubTrack>,
+    spotify_charts: &'a [SpotifyChartDto],
     liked: Vec<HubTrack>,
     playlists: Vec<UserPlaylist>,
     local_folders: &'a [String],
@@ -222,9 +248,13 @@ struct HubSnapshot<'a> {
     yt_account: Option<&'a YtAccountInfo>,
     yt_playlists: &'a [HubCollection],
     yt_loading: bool,
+    sp_account: Option<&'a SpAccountInfo>,
+    sp_playlists: &'a [HubCollection],
+    sp_loading: bool,
     lyrics: &'a HubLyricsDto,
     lyrics_offset_s: f64,
     toast: Option<&'a str>,
+    toast_seq: u64,
 }
 
 enum ResolvedAudio {
@@ -247,7 +277,16 @@ enum WorkerMsg {
         account: Option<YtAccountInfo>,
         playlists: Vec<HubCollection>,
     },
+    SetSpAuth(Option<SpAuthSession>),
+    SpLibraryLoaded {
+        gen: u64,
+        account: Option<SpAccountInfo>,
+        playlists: Vec<HubCollection>,
+        expired: bool,
+    },
     PlaylistImported {
+        target_playlist_id: Option<String>,
+        source_url: String,
         title: String,
         tracks: Vec<HubTrack>,
     },
@@ -264,10 +303,6 @@ enum WorkerMsg {
         track_key: String,
         art: Option<crate::gfx::Image>,
     },
-    ExternalHdArt {
-        track_key: String,
-        url: Option<String>,
-    },
     LocalFolderPicked(String),
     LocalScanDone(Vec<HubTrack>),
     DiscoveryDone {
@@ -275,6 +310,8 @@ enum WorkerMsg {
         tracks: Vec<HubTrack>,
     },
     ZingChartDone(Vec<HubTrack>),
+    SpotifyChartsDone(Vec<SpotifyChartDto>),
+    SpotifyTrackArts(Vec<(String, String)>),
     SearchDone {
         gen: u64,
         query: String,
@@ -412,6 +449,10 @@ impl MusicHubService {
         let _ = self.tx.send(WorkerMsg::SetYtAuth(session));
     }
 
+    pub fn set_sp_auth(&self, session: Option<SpAuthSession>) {
+        let _ = self.tx.send(WorkerMsg::SetSpAuth(session));
+    }
+
     pub fn on_external_media(&self, session: Option<MediaSession>) {
         let _ = self.tx.send(WorkerMsg::ExternalMedia(session));
     }
@@ -544,6 +585,28 @@ fn handle_loopback_conn(
         );
     }
 
+    if path == "/bg/tet_dark.jpg" {
+        return write_http(
+            &mut stream,
+            "200 OK",
+            "image/jpeg",
+            crate::musichub_window::BG_TET_DARK_JPG,
+            true,
+            is_head,
+        );
+    }
+
+    if path == "/bg/tet_light.jpg" {
+        return write_http(
+            &mut stream,
+            "200 OK",
+            "image/jpeg",
+            crate::musichub_window::BG_TET_LIGHT_JPG,
+            true,
+            is_head,
+        );
+    }
+
     if path == "/ext-art" {
         let (mime, bytes) = ext_art
             .lock()
@@ -629,8 +692,6 @@ struct HubWorker {
     ext_active: bool,
     ext_art_gen: u64,
     ext_has_art: bool,
-    ext_hd_art_url: Option<String>,
-    ext_hd_art_cache: HashMap<String, Option<String>>,
     base_url: String,
     token: String,
 
@@ -664,14 +725,23 @@ struct HubWorker {
     discovery_fetched: bool,
     zing_chart: Vec<HubTrack>,
     zing_chart_fetched: bool,
+    spotify_charts: Vec<SpotifyChartDto>,
+    spotify_charts_fetched: bool,
     local_scanning: bool,
     yt_auth: Option<YtAuthSession>,
     yt_account: Option<YtAccountInfo>,
     yt_playlists: Vec<HubCollection>,
     yt_loading: bool,
     yt_gen: u64,
+    sp_auth: Option<SpAuthSession>,
+    sp_account: Option<SpAccountInfo>,
+    sp_playlists: Vec<HubCollection>,
+    sp_loading: bool,
+    sp_gen: u64,
     lyrics: HubLyricsDto,
     toast: Option<(String, Instant)>,
+    toast_seq: u64,
+    consecutive_skip_fails: u8,
 
     rng_seed: u64,
     play_gen: u64,
@@ -718,8 +788,6 @@ impl HubWorker {
             ext_active: false,
             ext_art_gen: 0,
             ext_has_art: false,
-            ext_hd_art_url: None,
-            ext_hd_art_cache: HashMap::new(),
             base_url,
             token,
             player,
@@ -749,14 +817,23 @@ impl HubWorker {
             discovery_fetched: false,
             zing_chart: Vec::new(),
             zing_chart_fetched: false,
+            spotify_charts: Vec::new(),
+            spotify_charts_fetched: false,
             local_scanning: false,
             yt_auth: yt_auth::load_session(),
             yt_account: None,
             yt_playlists: Vec::new(),
             yt_loading: false,
             yt_gen: 0,
+            sp_auth: sp_auth::load_session(),
+            sp_account: None,
+            sp_playlists: Vec::new(),
+            sp_loading: false,
+            sp_gen: 0,
             lyrics: HubLyricsDto::default(),
             toast: None,
+            toast_seq: 0,
+            consecutive_skip_fails: 0,
             rng_seed: seed,
             play_gen: 0,
             search_gen: 0,
@@ -860,11 +937,18 @@ impl HubWorker {
                         self.zing_chart_fetched = true;
                         self.spawn_zing_chart();
                     }
+                    if !self.spotify_charts_fetched {
+                        self.spotify_charts_fetched = true;
+                        self.spawn_spotify_charts();
+                    }
                     if self.lib.local_tracks.is_empty() && !self.lib.local_folders.is_empty() && !self.local_scanning {
                         self.spawn_local_scan();
                     }
                     if self.yt_auth.is_some() && self.yt_account.is_none() && !self.yt_loading {
                         self.spawn_yt_library_fetch();
+                    }
+                    if self.sp_auth.is_some() && self.sp_account.is_none() && !self.sp_loading {
+                        self.spawn_sp_library_fetch();
                     }
                     if self.player_ready {
                         self.sample_player_timeline();
@@ -903,7 +987,48 @@ impl HubWorker {
                     self.push_full_state();
                 }
             }
-            WorkerMsg::PlaylistImported { title, tracks } => {
+            WorkerMsg::SetSpAuth(session) => {
+                self.sp_auth = session;
+                self.sp_account = None;
+                self.sp_playlists.clear();
+                if self.sp_auth.is_some() {
+                    self.show_toast(t!("Signed in to Spotify", "Đã đăng nhập Spotify"));
+                    self.spawn_sp_library_fetch();
+                } else {
+                    self.sp_loading = false;
+                    self.show_toast(t!("Signed out of Spotify", "Đã đăng xuất Spotify"));
+                    self.push_full_state();
+                }
+            }
+            WorkerMsg::SpLibraryLoaded {
+                gen,
+                account,
+                playlists,
+                expired,
+            } => {
+                if gen == self.sp_gen {
+                    self.sp_loading = false;
+                    if expired && self.sp_auth.is_some() {
+                        // Token Spotify hết hạn sau ~1 giờ; chỉ xóa tệp token (giữ cookie WebView2 để đăng nhập lại trong 1 giây).
+                        self.sp_auth = None;
+                        sp_auth::clear_token_only();
+                        self.show_toast(t!(
+                            "Spotify session expired, click Sign in Spotify to refresh",
+                            "Phiên Spotify đã hết hạn, bấm Đăng nhập Spotify để làm mới nhanh"
+                        ));
+                    } else {
+                        self.sp_account = account;
+                        self.sp_playlists = playlists;
+                    }
+                    self.push_full_state();
+                }
+            }
+            WorkerMsg::PlaylistImported {
+                target_playlist_id,
+                source_url,
+                title,
+                mut tracks,
+            } => {
                 if tracks.is_empty() {
                     self.show_toast(t!(
                         "Could not load tracks from this playlist link",
@@ -911,26 +1036,77 @@ impl HubWorker {
                     ));
                     self.push_full_state();
                 } else {
-                    let now = crate::clock::unix_now();
+                    for trk in &mut tracks {
+                        self.decorate_track(trk);
+                    }
+                    let count = tracks.len();
                     let pl_name = if title.trim().is_empty() {
-                        "YouTube Playlist".to_string()
+                        if source_url.contains("spotify.com") {
+                            "Spotify Playlist".to_string()
+                        } else {
+                            "YouTube Playlist".to_string()
+                        }
                     } else {
                         title.trim().to_string()
                     };
-                    if let Some(pl) = self.lib.create_playlist(&pl_name, now) {
-                        let pl_id = pl.id;
-                        let count = tracks.len();
-                        for mut trk in tracks {
-                            self.decorate_track(&mut trk);
-                            self.lib.add_to_playlist(&pl_id, trk);
+
+                    // Chỉ tải ảnh bìa riêng trước cho 20 bài đầu của playlist Spotify;
+                    // các bài còn lại sẽ tải lười khi cuộn tới hoặc khi bấm phát để tránh 429.
+                    let sp_ids: Vec<String> = tracks
+                        .iter()
+                        .filter(|t| t.source == TrackSource::Spotify && !t.video_id.is_empty() && !t.video_id.starts_with("cat:"))
+                        .take(20)
+                        .map(|t| t.video_id.clone())
+                        .collect();
+
+                    let resolved_pl_id = if let Some(existing_id) = target_playlist_id {
+                        if self.lib.replace_playlist_tracks(&existing_id, Some(&pl_name), tracks) {
+                            if !source_url.is_empty() {
+                                self.lib.set_playlist_source_url(&existing_id, &source_url);
+                            }
+                            self.mark_dirty();
+                            self.show_toast(&tf!(
+                                "Refreshed {} tracks in \"{}\"",
+                                "Đã cập nhật {} bài trong \"{}\"",
+                                count,
+                                pl_name
+                            ));
+                            Some(existing_id)
+                        } else {
+                            None
                         }
-                        self.mark_dirty();
-                        self.show_toast(&tf!("Imported {} tracks into \"{}\"", "Đã nhập {} bài vào \"{}\"", count, pl_name));
-                        self.push_full_state();
+                    } else {
+                        let now = crate::clock::unix_now();
+                        if let Some(pl) = self.lib.create_playlist(&pl_name, now) {
+                            let pl_id = pl.id;
+                            if !source_url.is_empty() {
+                                self.lib.set_playlist_source_url(&pl_id, &source_url);
+                            }
+                            for trk in tracks {
+                                self.lib.add_to_playlist(&pl_id, trk);
+                            }
+                            self.mark_dirty();
+                            self.show_toast(&tf!(
+                                "Imported {} tracks into \"{}\"",
+                                "Đã nhập {} bài vào \"{}\"",
+                                count,
+                                pl_name
+                            ));
+                            Some(pl_id)
+                        } else {
+                            None
+                        }
+                    };
+
+                    self.push_full_state();
+                    if let Some(pl_id) = resolved_pl_id {
                         self.push_event_json(json!({
                             "event": "playlist_imported",
                             "playlist_id": pl_id,
                         }));
+                        if !sp_ids.is_empty() {
+                            self.spawn_spotify_art_enrichment(sp_ids);
+                        }
                     }
                 }
             }
@@ -997,10 +1173,6 @@ impl HubWorker {
                             }
                             self.ext_has_art = false;
                         }
-                        if key_changed {
-                            self.ext_hd_art_url = None;
-                            self.maybe_fetch_ext_hd_art(&s);
-                        }
                         if key_changed && !self.playing && !self.loading {
                             self.lyrics = HubLyricsDto {
                                 track_key: s.track_key.clone(),
@@ -1018,7 +1190,6 @@ impl HubWorker {
                     }
                     None => {
                         self.ext_session = None;
-                        self.ext_hd_art_url = None;
                         if self.ext_active {
                             self.ext_active = false;
                             self.ext_has_art = false;
@@ -1071,20 +1242,6 @@ impl HubWorker {
                     }
                 }
             }
-            WorkerMsg::ExternalHdArt { track_key, url } => {
-                if self.ext_hd_art_cache.len() > 128 {
-                    self.ext_hd_art_cache.clear();
-                }
-                self.ext_hd_art_cache.insert(track_key.clone(), url.clone());
-                if self.ext_session.as_ref().is_some_and(|e| e.track_key == track_key) {
-                    if let Some(hd) = url {
-                        self.ext_hd_art_url = Some(hd);
-                        if self.ext_active {
-                            self.push_full_state();
-                        }
-                    }
-                }
-            }
             WorkerMsg::LocalFolderPicked(folder) => {
                 let trimmed = folder.trim().to_string();
                 if !trimmed.is_empty() {
@@ -1107,6 +1264,78 @@ impl HubWorker {
                 if !tracks.is_empty() {
                     self.zing_chart = tracks;
                     self.push_full_state();
+                }
+            }
+            WorkerMsg::SpotifyChartsDone(charts) => {
+                if charts.is_empty() {
+                    // Cho phép thử tải lại ở lần mở sau nếu lần đầu bị lỗi mạng / giới hạn tạm thời.
+                    self.spotify_charts_fetched = false;
+                } else {
+                    // Chỉ tải nhẹ nhàng ảnh riêng cho 10 bài đang hiển thị đầu tiên của mỗi playlist
+                    // để tránh gửi quá nhiều request cùng lúc lên open.spotify.com.
+                    let mut priority_ids = Vec::new();
+                    for ch in &charts {
+                        for trk in ch.tracks.iter().take(10) {
+                            if trk.source == TrackSource::Spotify && !trk.video_id.is_empty() {
+                                priority_ids.push(trk.video_id.clone());
+                            }
+                        }
+                    }
+                    self.spotify_charts = charts;
+                    self.push_full_state();
+                    if !priority_ids.is_empty() {
+                        self.spawn_spotify_art_enrichment(priority_ids);
+                    }
+                }
+            }
+            WorkerMsg::SpotifyTrackArts(arts) => {
+                if !arts.is_empty() {
+                    let map: HashMap<String, String> = arts.into_iter().collect();
+                    let mut changed = false;
+                    let mut apply = |t: &mut HubTrack| {
+                        if t.source == TrackSource::Spotify {
+                            if let Some(url) = map.get(&t.video_id) {
+                                if t.thumbnail_url != *url {
+                                    t.thumbnail_url = url.clone();
+                                    changed = true;
+                                }
+                            }
+                        }
+                    };
+                    for ch in &mut self.spotify_charts {
+                        for t in &mut ch.tracks {
+                            apply(t);
+                        }
+                    }
+                    for pl in &mut self.lib.playlists {
+                        for t in &mut pl.tracks {
+                            apply(t);
+                        }
+                    }
+                    for t in &mut self.lib.liked {
+                        apply(t);
+                    }
+                    for h in &mut self.lib.history {
+                        apply(&mut h.track);
+                    }
+                    for t in &mut self.queue {
+                        apply(t);
+                    }
+                    let mut cur_updated = None;
+                    if let Some(cur) = self.current.as_mut() {
+                        let before = cur.thumbnail_url.clone();
+                        apply(cur);
+                        if cur.thumbnail_url != before {
+                            cur_updated = Some(cur.clone());
+                        }
+                    }
+                    if let Some(cur_trk) = cur_updated {
+                        self.spawn_notch_art_fetch(&cur_trk);
+                    }
+                    if changed {
+                        self.mark_dirty();
+                        self.push_full_state();
+                    }
                 }
             }
             WorkerMsg::DiscoveryDone { mood_id, tracks } => {
@@ -1234,10 +1463,28 @@ impl HubWorker {
                         self.loading = false;
                         self.playing = false;
                         self.player_ready = false;
-                        self.show_toast(t!(
-                            "Could not load song stream, please try another track",
-                            "Không tải được luồng nhạc, vui lòng thử bài khác"
-                        ));
+                        if track.source == TrackSource::Spotify && !self.queue.is_empty() && self.consecutive_skip_fails < 5 {
+                            self.consecutive_skip_fails += 1;
+                            self.show_toast(&tf!(
+                                "No stream found for \"{}\", skipping to next track…",
+                                "Không tìm thấy nguồn phát cho \"{}\", đang chuyển bài tiếp…",
+                                track.title
+                            ));
+                            self.play_next_in_flow(false);
+                            return;
+                        }
+                        self.consecutive_skip_fails = 0;
+                        if track.source == TrackSource::Spotify {
+                            self.show_toast(t!(
+                                "No playable source found for this Spotify track",
+                                "Không tìm thấy nguồn phát thay thế cho bài Spotify này"
+                            ));
+                        } else {
+                            self.show_toast(t!(
+                                "Could not load song stream, please try another track",
+                                "Không tải được luồng nhạc, vui lòng thử bài khác"
+                            ));
+                        }
                         self.publish_notch_session();
                         self.push_full_state();
                     }
@@ -1250,6 +1497,7 @@ impl HubWorker {
                 self.player_ready = true;
                 self.loading = false;
                 self.playing = true;
+                self.consecutive_skip_fails = 0;
                 if duration_s > 0.5 {
                     self.duration_s = duration_s;
                     if let Some(cur) = self.current.as_mut() {
@@ -1282,6 +1530,11 @@ impl HubWorker {
                             self.retry_current_with_ytdlp(cur);
                             return;
                         }
+                    } else if cur.source == TrackSource::Spotify && !self.retried_ytdlp {
+                        crate::pinfo!("musichub: retrying Spotify track {} via fallback sources", cur.id);
+                        self.retried_ytdlp = true;
+                        self.retry_spotify_fallback(cur);
+                        return;
                     }
                 }
                 self.playing = false;
@@ -1300,6 +1553,14 @@ impl HubWorker {
                 if !self.discovery_fetched {
                     self.discovery_fetched = true;
                     self.spawn_home_discovery(self.active_mood.clone(), String::new());
+                }
+                if !self.zing_chart_fetched {
+                    self.zing_chart_fetched = true;
+                    self.spawn_zing_chart();
+                }
+                if !self.spotify_charts_fetched {
+                    self.spotify_charts_fetched = true;
+                    self.spawn_spotify_charts();
                 }
                 if self.lib.local_tracks.is_empty() && !self.lib.local_folders.is_empty() && !self.local_scanning {
                     self.spawn_local_scan();
@@ -1324,6 +1585,7 @@ impl HubWorker {
                 self.spawn_browse(browse_id, title, thumbnail_url);
             }
             HubUiCmd::PlayTrack { track, context_queue } => {
+                self.consecutive_skip_fails = 0;
                 if let Some(cur) = self.current.take() {
                     if cur.id != track.id {
                         self.past_stack.push(cur);
@@ -1404,6 +1666,16 @@ impl HubWorker {
                 self.lib.dark_mode = Some(dark);
                 self.sink.send(AppEvent::HubThemeChanged(dark));
                 self.mark_dirty();
+                self.push_full_state();
+            }
+            HubUiCmd::SetTetTheme { enabled } => {
+                self.lib.tet_theme = enabled;
+                self.mark_dirty();
+                self.show_toast(if enabled {
+                    t!("Lunar New Year theme enabled", "Đã bật chủ đề Tết")
+                } else {
+                    t!("Default theme restored", "Đã chuyển về nền mặc định")
+                });
                 self.push_full_state();
             }
             HubUiCmd::Enqueue { mut track, play_next } => {
@@ -1520,18 +1792,72 @@ impl HubWorker {
                 }
             }
             HubUiCmd::ImportPlaylistUrl { url } => {
-                if let Some(browse_id) = extract_playlist_browse_id(&url) {
-                    self.show_toast(t!("Importing YouTube playlist...", "Đang nhập playlist từ YouTube..."));
+                if let Some(sp_ref) = extract_spotify_ref(&url) {
+                    let canonical = sp_ref.web_url();
+                    let existing_id = self.lib.find_playlist_by_source_url(&canonical).map(|p| p.id.clone());
+                    self.show_toast(if existing_id.is_some() {
+                        t!("Updating existing Spotify playlist...", "Đang cập nhật playlist Spotify sẵn có...")
+                    } else {
+                        t!("Importing from Spotify...", "Đang nhập danh sách từ Spotify...")
+                    });
                     self.push_full_state();
-                    self.spawn_import_playlist(browse_id);
+                    self.spawn_import_spotify(sp_ref, existing_id, canonical);
+                } else if let Some(browse_id) = extract_playlist_browse_id(&url) {
+                    let list_id = browse_id.strip_prefix("VL").unwrap_or(&browse_id);
+                    let canonical = format!("https://music.youtube.com/playlist?list={list_id}");
+                    let existing_id = self.lib.find_playlist_by_source_url(&canonical).map(|p| p.id.clone());
+                    self.show_toast(if existing_id.is_some() {
+                        t!("Updating existing YouTube playlist...", "Đang cập nhật playlist YouTube sẵn có...")
+                    } else {
+                        t!("Importing YouTube playlist...", "Đang nhập playlist từ YouTube...")
+                    });
+                    self.push_full_state();
+                    self.spawn_import_playlist(browse_id, existing_id, canonical);
                 } else {
-                    self.show_toast(t!("Invalid YouTube playlist link", "Link playlist YouTube không hợp lệ"));
+                    self.show_toast(t!(
+                        "Invalid YouTube or Spotify playlist link",
+                        "Link playlist YouTube hoặc Spotify không hợp lệ"
+                    ));
                     self.push_full_state();
+                }
+            }
+            HubUiCmd::RefreshPlaylist { playlist_id } => {
+                let source_url = self
+                    .lib
+                    .playlists
+                    .iter()
+                    .find(|p| p.id == playlist_id)
+                    .map(|p| p.source_url.clone())
+                    .unwrap_or_default();
+                if let Some(sp_ref) = extract_spotify_ref(&source_url) {
+                    self.show_toast(t!("Refreshing Spotify playlist...", "Đang làm mới playlist Spotify..."));
+                    self.push_full_state();
+                    self.spawn_import_spotify(sp_ref, Some(playlist_id), source_url);
+                } else if let Some(browse_id) = extract_playlist_browse_id(&source_url) {
+                    self.show_toast(t!("Refreshing YouTube playlist...", "Đang làm mới playlist YouTube..."));
+                    self.push_full_state();
+                    self.spawn_import_playlist(browse_id, Some(playlist_id), source_url);
+                } else {
+                    self.show_toast(t!(
+                        "This playlist has no linked source URL",
+                        "Playlist này không có đường dẫn nguồn để làm mới"
+                    ));
+                    self.push_full_state();
+                }
+            }
+            HubUiCmd::EnrichSpotifyArts { track_ids } => {
+                if !track_ids.is_empty() {
+                    self.spawn_spotify_art_enrichment(track_ids);
                 }
             }
             HubUiCmd::RefreshYtLibrary => {
                 if self.yt_auth.is_some() {
                     self.spawn_yt_library_fetch();
+                }
+            }
+            HubUiCmd::RefreshSpLibrary => {
+                if self.sp_auth.is_some() {
+                    self.spawn_sp_library_fetch();
                 }
             }
             HubUiCmd::AddLocalFolder => {
@@ -1565,6 +1891,14 @@ impl HubWorker {
                 TrackSource::ZingMp3 | TrackSource::SoundCloud if track.file_path.starts_with("http") => {
                     crate::shell::open_url(&track.file_path);
                 }
+                TrackSource::Spotify => {
+                    if track.file_path.starts_with("https://open.spotify.com/") {
+                        crate::shell::open_url(&track.file_path);
+                    } else {
+                        let q = urlenc::encode(&format!("{} {}", track.title, track.artist));
+                        crate::shell::open_url(&format!("https://open.spotify.com/search/{q}"));
+                    }
+                }
                 TrackSource::Local if !track.file_path.is_empty() => {
                     let p = PathBuf::from(&track.file_path);
                     if let Some(parent) = p.parent().and_then(|d| d.to_str()) {
@@ -1581,6 +1915,18 @@ impl HubWorker {
     fn begin_play_track(&mut self, mut track: HubTrack, refresh_reco: bool) {
         if !track.is_valid() {
             return;
+        }
+        // Nếu bấm phát bài Spotify chưa có ảnh bìa riêng trong bộ nhớ đệm, tự động tải lười ngay.
+        if track.source == TrackSource::Spotify && !track.video_id.is_empty() && !track.video_id.starts_with("cat:") {
+            let cached_thumb = SPOTIFY_ART_CACHE
+                .get()
+                .and_then(|m| m.lock().ok())
+                .and_then(|g| g.get(&track.video_id).cloned());
+            if let Some(url) = cached_thumb {
+                track.thumbnail_url = url;
+            } else {
+                self.spawn_spotify_art_enrichment(vec![track.video_id.clone()]);
+            }
         }
         self.ext_active = false;
         self.decorate_track(&mut track);
@@ -1637,6 +1983,7 @@ impl HubWorker {
                 let res = match track.source {
                     TrackSource::ZingMp3 => resolve_zing_stream(&track.video_id),
                     TrackSource::SoundCloud => resolve_soundcloud_stream(&track.video_id),
+                    TrackSource::Spotify => resolve_spotify_bridge_stream(&track),
                     _ => resolve_ytmusic_stream(&track.video_id),
                 };
                 let _ = tx.send(WorkerMsg::StreamResolved { gen, track, result: res });
@@ -1658,6 +2005,25 @@ impl HubWorker {
             .spawn(move || {
                 let _mta = http::MtaGuard::new();
                 let res = resolve_via_ytdlp_file(&track.video_id).map(|p| ResolvedAudio::File(PathBuf::from(p)));
+                let _ = tx.send(WorkerMsg::StreamResolved { gen, track, result: res });
+            })
+            .ok();
+    }
+
+    fn retry_spotify_fallback(&mut self, track: HubTrack) {
+        self.play_gen = self.play_gen.wrapping_add(1);
+        let gen = self.play_gen;
+        self.loading = true;
+        self.playing = false;
+        self.publish_notch_session();
+        self.push_full_state();
+
+        let tx = self.tx.clone();
+        std::thread::Builder::new()
+            .name("notchneik-musichub-sp-fallback".into())
+            .spawn(move || {
+                let _mta = http::MtaGuard::new();
+                let res = resolve_spotify_bridge_fallback(&track);
                 let _ = tx.send(WorkerMsg::StreamResolved { gen, track, result: res });
             })
             .ok();
@@ -1917,7 +2283,9 @@ impl HubWorker {
                 super::background_thread();
                 let bytes = match source {
                     TrackSource::Local => extract_local_cover(&file_path).map(|(_, b)| b),
-                    TrackSource::YtMusic | TrackSource::ZingMp3 | TrackSource::SoundCloud if thumb_url.starts_with("https://") => {
+                    TrackSource::YtMusic | TrackSource::ZingMp3 | TrackSource::SoundCloud | TrackSource::Spotify
+                        if thumb_url.starts_with("https://") =>
+                    {
                         let _mta = http::MtaGuard::new();
                         Client::new(WEB_REMIX_UA)
                             .ok()
@@ -1946,9 +2314,7 @@ impl HubWorker {
                 } else {
                     ext.artist.clone()
                 };
-                let thumb = if let Some(hd) = &self.ext_hd_art_url {
-                    hd.clone()
-                } else if self.ext_has_art {
+                let thumb = if self.ext_has_art {
                     format!("{}/ext-art?t={}&v={}", self.base_url, self.token, self.ext_art_gen)
                 } else {
                     String::new()
@@ -2044,6 +2410,7 @@ impl HubWorker {
                 i18n::Lang::En => "en",
             },
             dark_mode: self.lib.dark_mode.unwrap_or(true),
+            tet_theme: self.lib.tet_theme,
             current,
             playing,
             loading,
@@ -2064,6 +2431,7 @@ impl HubWorker {
             mood_loading: self.mood_loading,
             home_discovery,
             zing_chart,
+            spotify_charts: &self.spotify_charts,
             liked,
             playlists,
             local_folders: &self.lib.local_folders,
@@ -2072,9 +2440,13 @@ impl HubWorker {
             yt_account: self.yt_account.as_ref(),
             yt_playlists: &self.yt_playlists,
             yt_loading: self.yt_loading,
+            sp_account: self.sp_account.as_ref(),
+            sp_playlists: &self.sp_playlists,
+            sp_loading: self.sp_loading,
             lyrics: &self.lyrics,
             lyrics_offset_s: self.lyrics_offset_s,
             toast: self.toast.as_ref().map(|(m, _)| m.as_str()),
+            toast_seq: self.toast_seq,
         };
 
         if let Ok(val) = serde_json::to_value(&snap) {
@@ -2096,6 +2468,101 @@ impl HubWorker {
                 let _mta = http::MtaGuard::new();
                 let tracks = fetch_zing_chart(100);
                 let _ = tx.send(WorkerMsg::ZingChartDone(tracks));
+            })
+            .ok();
+    }
+
+    fn spawn_spotify_charts(&self) {
+        let tx = self.tx.clone();
+        std::thread::Builder::new()
+            .name("notchneik-musichub-spcharts".into())
+            .spawn(move || {
+                super::background_thread();
+                let _mta = http::MtaGuard::new();
+                let featured = [
+                    ("37i9dQZF1DX0F4i7Q9pshJ", "Hot Hits Vietnam"),
+                    ("37i9dQZF1DXcBWIGoYBM5M", "Today's Top Hits"),
+                ];
+                let mut charts = Vec::new();
+                for (id, fallback_title) in featured {
+                    let sp_ref = SpotifyRef {
+                        kind: SpotifyEntityKind::Playlist,
+                        id: id.to_string(),
+                    };
+                    if let Some(parsed) = fetch_spotify_embed(&sp_ref) {
+                        if !parsed.tracks.is_empty() {
+                            let title = if parsed.title.trim().is_empty() {
+                                fallback_title.to_string()
+                            } else {
+                                parsed.title
+                            };
+                            charts.push(SpotifyChartDto {
+                                id: id.to_string(),
+                                title,
+                                tracks: parsed.tracks,
+                            });
+                        }
+                    }
+                }
+                let _ = tx.send(WorkerMsg::SpotifyChartsDone(charts));
+            })
+            .ok();
+    }
+
+    fn spawn_spotify_art_enrichment(&self, track_ids: Vec<String>) {
+        let tx = self.tx.clone();
+        std::thread::Builder::new()
+            .name("notchneik-musichub-spart".into())
+            .spawn(move || {
+                super::background_thread();
+                let _mta = http::MtaGuard::new();
+
+                // Khử trùng lặp giữ nguyên thứ tự ưu tiên (10 bài đầu mỗi playlist lên trước).
+                let mut seen = std::collections::HashSet::new();
+                let unique_ids: Vec<String> = track_ids.into_iter().filter(|id| seen.insert(id.clone())).collect();
+                if unique_ids.is_empty() {
+                    return;
+                }
+
+                // Tải nhẹ nhàng theo từng đợt 10 bài với tối đa 2 luồng và giãn cách 80ms
+                // để không bao giờ chạm giới hạn tần suất (429) của open.spotify.com.
+                for chunk in unique_ids.chunks(10) {
+                    let batch_ids: Vec<String> = chunk.to_vec();
+                    let out: Arc<Mutex<Vec<(String, String)>>> = Arc::new(Mutex::new(Vec::new()));
+                    let next_idx = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+                    let ids_arc = Arc::new(batch_ids);
+                    let worker_n = 2.min(ids_arc.len());
+                    let mut handles = Vec::with_capacity(worker_n);
+                    for _ in 0..worker_n {
+                        let out_bg = Arc::clone(&out);
+                        let idx_bg = Arc::clone(&next_idx);
+                        let ids_bg = Arc::clone(&ids_arc);
+                        handles.push(std::thread::spawn(move || {
+                            let _mta = http::MtaGuard::new();
+                            let Ok(client) = Client::new(WEB_REMIX_UA) else { return };
+                            loop {
+                                let i = idx_bg.fetch_add(1, Ordering::Relaxed);
+                                if i >= ids_bg.len() {
+                                    break;
+                                }
+                                let tid = &ids_bg[i];
+                                if let Some(url) = fetch_spotify_track_thumb(&client, tid) {
+                                    if let Ok(mut g) = out_bg.lock() {
+                                        g.push((tid.clone(), url));
+                                    }
+                                }
+                                std::thread::sleep(Duration::from_millis(80));
+                            }
+                        }));
+                    }
+                    for h in handles {
+                        let _ = h.join();
+                    }
+                    let ready = out.lock().map(|mut g| std::mem::take(&mut *g)).unwrap_or_default();
+                    if !ready.is_empty() {
+                        let _ = tx.send(WorkerMsg::SpotifyTrackArts(ready));
+                    }
+                }
             })
             .ok();
     }
@@ -2142,6 +2609,7 @@ impl HubWorker {
         };
 
         let lang = i18n::lang();
+        let sp_token = self.sp_auth.as_ref().map(|a| a.access_token.clone());
         let tx = self.tx.clone();
         std::thread::Builder::new()
             .name("notchneik-musichub-search".into())
@@ -2170,39 +2638,87 @@ impl HubWorker {
                     });
                     return;
                 }
+                if f_norm == "spotify" || extract_spotify_ref(&q_trim).is_some() {
+                    let songs = search_spotify_tracks(&q_trim, sp_token.as_deref());
+                    let _ = tx.send(WorkerMsg::SearchDone {
+                        gen,
+                        query: q_trim,
+                        filter: f_norm,
+                        songs,
+                        collections: Vec::new(),
+                    });
+                    return;
+                }
                 let yt_filter = YtSearchFilter::from_key(&f_norm);
-                let body = build_search_body(&q_trim, yt_filter, lang);
                 let mut songs = Vec::new();
                 let mut collections = Vec::new();
 
-                if let Ok(client) = Client::new(WEB_REMIX_UA) {
-                    if let Ok(resp) = client.post_json_with_headers(
-                        YTM_SEARCH_URL,
-                        &body,
-                        &[("Origin", "https://music.youtube.com"), ("Referer", "https://music.youtube.com/")],
-                        Duration::from_secs(8),
-                    ) {
-                        if resp.status == 200 {
-                            match yt_filter {
-                                YtSearchFilter::Songs => {
-                                    songs.append(&mut local_matches);
-                                    songs.extend(parse_search_songs(&resp.body));
-                                }
-                                YtSearchFilter::Albums => {
-                                    collections = parse_search_collections(&resp.body, CollectionKind::Album);
-                                }
-                                YtSearchFilter::Artists => {
-                                    collections = parse_search_collections(&resp.body, CollectionKind::Artist);
-                                }
-                                YtSearchFilter::Playlists => {
-                                    collections = parse_search_collections(&resp.body, CollectionKind::Playlist);
-                                }
+                if yt_filter == YtSearchFilter::Songs {
+                    let body = build_search_body(&q_trim, yt_filter, lang);
+                    if let Ok(client) = Client::new(WEB_REMIX_UA) {
+                        if let Ok(resp) = client.post_json_with_headers(
+                            YTM_SEARCH_URL,
+                            &body,
+                            &[("Origin", "https://music.youtube.com"), ("Referer", "https://music.youtube.com/")],
+                            Duration::from_secs(8),
+                        ) {
+                            if resp.status == 200 {
+                                songs.append(&mut local_matches);
+                                songs.extend(parse_search_songs(&resp.body));
                             }
                         }
                     }
-                }
-                if songs.is_empty() && !local_matches.is_empty() {
-                    songs = local_matches;
+                    if songs.is_empty() && !local_matches.is_empty() {
+                        songs = local_matches;
+                    }
+                } else {
+                    // Các tab chung (Album, Nghệ sĩ, Playlist): tìm song song trên tất cả nguồn!
+                    let kind = match yt_filter {
+                        YtSearchFilter::Albums => CollectionKind::Album,
+                        YtSearchFilter::Artists => CollectionKind::Artist,
+                        _ => CollectionKind::Playlist,
+                    };
+                    let q_yt = q_trim.clone();
+                    let q_sp = q_trim.clone();
+                    let q_zg = q_trim.clone();
+                    let q_sc = q_trim.clone();
+                    let sp_tok = sp_token.clone();
+
+                    let h_yt = std::thread::spawn(move || {
+                        let _mta = http::MtaGuard::new();
+                        let body = build_search_body(&q_yt, yt_filter, lang);
+                        Client::new(WEB_REMIX_UA)
+                            .ok()
+                            .and_then(|c| {
+                                c.post_json_with_headers(
+                                    YTM_SEARCH_URL,
+                                    &body,
+                                    &[("Origin", "https://music.youtube.com"), ("Referer", "https://music.youtube.com/")],
+                                    Duration::from_secs(8),
+                                )
+                                .ok()
+                            })
+                            .filter(|r| r.status == 200)
+                            .map(|r| parse_search_collections(&r.body, kind))
+                            .unwrap_or_default()
+                    });
+                    let h_sp = std::thread::spawn(move || {
+                        let _mta = http::MtaGuard::new();
+                        search_spotify_collections(&q_sp, kind, sp_tok.as_deref())
+                    });
+                    let h_zg = std::thread::spawn(move || {
+                        let _mta = http::MtaGuard::new();
+                        search_zing_collections(&q_zg, kind)
+                    });
+                    let h_sc = std::thread::spawn(move || {
+                        let _mta = http::MtaGuard::new();
+                        search_soundcloud_collections(&q_sc, kind)
+                    });
+
+                    collections.extend(h_yt.join().unwrap_or_default());
+                    collections.extend(h_sp.join().unwrap_or_default());
+                    collections.extend(h_zg.join().unwrap_or_default());
+                    collections.extend(h_sc.join().unwrap_or_default());
                 }
                 let _ = tx.send(WorkerMsg::SearchDone {
                     gen,
@@ -2220,12 +2736,147 @@ impl HubWorker {
         let gen = self.browse_gen;
         let lang = i18n::lang();
         let auth = self.yt_auth.clone();
+        let sp_auth = self.sp_auth.clone();
         let tx = self.tx.clone();
         std::thread::Builder::new()
             .name("notchneik-musichub-browse".into())
             .spawn(move || {
                 super::background_thread();
                 let _mta = http::MtaGuard::new();
+                if browse_id == "sp:liked"
+                    || browse_id.starts_with("sp:pl:")
+                    || browse_id.starts_with("sp:alb:")
+                    || browse_id.starts_with("sp:art:")
+                {
+                    let mut tracks = Vec::new();
+                    let mut subtitle = "Spotify".to_string();
+                    if let (Some(sp), Ok(client)) = (sp_auth.as_ref(), Client::new(WEB_REMIX_UA)) {
+                        let auth_hdr = format!("Bearer {}", sp.access_token);
+                        if browse_id == "sp:liked" {
+                            if let Ok(resp) = client.get_with_headers(
+                                "https://api.spotify.com/v1/me/tracks?limit=50",
+                                &[("Authorization", &auth_hdr)],
+                                Duration::from_secs(10),
+                            ) {
+                                if resp.status == 200 {
+                                    tracks = parse_spotify_api_tracks(&resp.body);
+                                }
+                            }
+                        } else if let Some(pl_id) = browse_id.strip_prefix("sp:pl:") {
+                            let url = format!("https://api.spotify.com/v1/playlists/{pl_id}/tracks?limit=100");
+                            if let Ok(resp) = client.get_with_headers(&url, &[("Authorization", &auth_hdr)], Duration::from_secs(10)) {
+                                if resp.status == 200 {
+                                    tracks = parse_spotify_api_tracks(&resp.body);
+                                }
+                            }
+                        } else if let Some(alb_id) = browse_id.strip_prefix("sp:alb:") {
+                            let url = format!("https://api.spotify.com/v1/albums/{alb_id}/tracks?limit=50");
+                            if let Ok(resp) = client.get_with_headers(&url, &[("Authorization", &auth_hdr)], Duration::from_secs(10)) {
+                                if resp.status == 200 {
+                                    tracks = parse_spotify_album_tracks(&resp.body, &fallback_title, &fallback_thumb);
+                                }
+                            }
+                        } else if let Some(art_id) = browse_id.strip_prefix("sp:art:") {
+                            let url = format!("https://api.spotify.com/v1/artists/{art_id}/top-tracks?market=VN");
+                            if let Ok(resp) = client.get_with_headers(&url, &[("Authorization", &auth_hdr)], Duration::from_secs(10)) {
+                                if resp.status == 200 {
+                                    tracks = parse_spotify_artist_top_tracks(&resp.body);
+                                }
+                            }
+                        }
+                    }
+                    // Dự phòng bằng trang embed công khai nếu chưa đăng nhập hoặc token tạm hết hạn.
+                    if tracks.is_empty() {
+                        let fallback_ref = browse_id
+                            .strip_prefix("sp:pl:")
+                            .map(|id| SpotifyRef {
+                                kind: SpotifyEntityKind::Playlist,
+                                id: id.to_string(),
+                            })
+                            .or_else(|| {
+                                browse_id.strip_prefix("sp:alb:").map(|id| SpotifyRef {
+                                    kind: SpotifyEntityKind::Album,
+                                    id: id.to_string(),
+                                })
+                            })
+                            .or_else(|| {
+                                browse_id.strip_prefix("sp:art:").map(|id| SpotifyRef {
+                                    kind: SpotifyEntityKind::Artist,
+                                    id: id.to_string(),
+                                })
+                            });
+                        if let Some(sp_ref) = fallback_ref {
+                            if let Some(parsed) = fetch_spotify_embed(&sp_ref) {
+                                tracks = parsed.tracks;
+                            }
+                        }
+                    }
+                    if !tracks.is_empty() {
+                        subtitle = format!("Spotify · {}", tracks.len());
+                    }
+                    let _ = tx.send(WorkerMsg::BrowseDone {
+                        gen,
+                        browse_id,
+                        title: fallback_title,
+                        subtitle,
+                        thumbnail_url: fallback_thumb,
+                        tracks,
+                    });
+                    return;
+                }
+                if browse_id.starts_with("dz:") {
+                    let tracks = fetch_deezer_collection(&browse_id, &fallback_title, &fallback_thumb);
+                    let subtitle = if tracks.is_empty() {
+                        "Spotify".to_string()
+                    } else {
+                        format!("Spotify · {}", tracks.len())
+                    };
+                    let _ = tx.send(WorkerMsg::BrowseDone {
+                        gen,
+                        browse_id,
+                        title: fallback_title,
+                        subtitle,
+                        thumbnail_url: fallback_thumb,
+                        tracks,
+                    });
+                    return;
+                }
+                if browse_id.starts_with("zing:") {
+                    let (t_parsed, cov_parsed, tracks) = fetch_zing_collection(&browse_id, &fallback_title);
+                    let title = if t_parsed.is_empty() { fallback_title } else { t_parsed };
+                    let thumb = if cov_parsed.is_empty() { fallback_thumb } else { cov_parsed };
+                    let subtitle = if tracks.is_empty() {
+                        "Zing MP3".to_string()
+                    } else {
+                        format!("Zing MP3 · {}", tracks.len())
+                    };
+                    let _ = tx.send(WorkerMsg::BrowseDone {
+                        gen,
+                        browse_id,
+                        title,
+                        subtitle,
+                        thumbnail_url: thumb,
+                        tracks,
+                    });
+                    return;
+                }
+                if browse_id.starts_with("sc:") {
+                    let tracks = fetch_soundcloud_collection(&browse_id);
+                    let subtitle = if tracks.is_empty() {
+                        "SoundCloud".to_string()
+                    } else {
+                        format!("SoundCloud · {}", tracks.len())
+                    };
+                    let _ = tx.send(WorkerMsg::BrowseDone {
+                        gen,
+                        browse_id,
+                        title: fallback_title,
+                        subtitle,
+                        thumbnail_url: fallback_thumb,
+                        tracks,
+                    });
+                    return;
+                }
                 let body = build_browse_body(&browse_id, lang);
                 let mut parsed = notchneik_core::ytmusic::BrowseResult::default();
                 if let Ok(client) = Client::new(WEB_REMIX_UA) {
@@ -2248,6 +2899,66 @@ impl HubWorker {
                     subtitle: parsed.subtitle,
                     thumbnail_url: thumb,
                     tracks: parsed.tracks,
+                });
+            })
+            .ok();
+    }
+
+    fn spawn_sp_library_fetch(&mut self) {
+        let Some(auth) = self.sp_auth.clone() else {
+            return;
+        };
+        self.sp_gen = self.sp_gen.wrapping_add(1);
+        let gen = self.sp_gen;
+        self.sp_loading = true;
+        self.push_full_state();
+        let liked_title = t!("Liked Songs (Spotify)", "Bài hát đã thích (Spotify)").to_string();
+        let tx = self.tx.clone();
+        std::thread::Builder::new()
+            .name("notchneik-musichub-splib".into())
+            .spawn(move || {
+                super::background_thread();
+                let _mta = http::MtaGuard::new();
+                let mut account = None;
+                let mut playlists = Vec::new();
+                let mut expired = false;
+                if let Ok(client) = Client::new(WEB_REMIX_UA) {
+                    let auth_hdr = format!("Bearer {}", auth.access_token);
+                    let hdrs = [("Authorization", auth_hdr.as_str())];
+                    if let Ok(resp) = client.get_with_headers("https://api.spotify.com/v1/me", &hdrs, Duration::from_secs(8)) {
+                        if resp.status == 200 {
+                            account = parse_spotify_me(&resp.body);
+                        } else if resp.status == 401 {
+                            expired = true;
+                        }
+                    }
+                    if !expired {
+                        playlists.push(HubCollection {
+                            browse_id: "sp:liked".to_string(),
+                            source: TrackSource::Spotify,
+                            kind: CollectionKind::Playlist,
+                            title: liked_title,
+                            subtitle: "Spotify".to_string(),
+                            thumbnail_url: String::new(),
+                        });
+                        if let Ok(resp) = client.get_with_headers(
+                            "https://api.spotify.com/v1/me/playlists?limit=50",
+                            &hdrs,
+                            Duration::from_secs(10),
+                        ) {
+                            if resp.status == 200 {
+                                playlists.extend(parse_spotify_user_playlists(&resp.body));
+                            } else if resp.status == 401 {
+                                expired = true;
+                            }
+                        }
+                    }
+                }
+                let _ = tx.send(WorkerMsg::SpLibraryLoaded {
+                    gen,
+                    account,
+                    playlists,
+                    expired,
                 });
             })
             .ok();
@@ -2289,7 +3000,35 @@ impl HubWorker {
             .ok();
     }
 
-    fn spawn_import_playlist(&mut self, browse_id: String) {
+    fn spawn_import_spotify(&mut self, sp_ref: SpotifyRef, target_playlist_id: Option<String>, source_url: String) {
+        let tx = self.tx.clone();
+        std::thread::Builder::new()
+            .name("notchneik-musichub-import-sp".into())
+            .spawn(move || {
+                super::background_thread();
+                let _mta = http::MtaGuard::new();
+                let (title, tracks) = match fetch_spotify_embed(&sp_ref) {
+                    Some(parsed) => {
+                        let name = if parsed.title.trim().is_empty() {
+                            "Spotify Playlist".to_string()
+                        } else {
+                            parsed.title
+                        };
+                        (name, parsed.tracks)
+                    }
+                    None => (String::new(), Vec::new()),
+                };
+                let _ = tx.send(WorkerMsg::PlaylistImported {
+                    target_playlist_id,
+                    source_url,
+                    title,
+                    tracks,
+                });
+            })
+            .ok();
+    }
+
+    fn spawn_import_playlist(&mut self, browse_id: String, target_playlist_id: Option<String>, source_url: String) {
         let lang = i18n::lang();
         let auth = self.yt_auth.clone();
         let tx = self.tx.clone();
@@ -2308,6 +3047,8 @@ impl HubWorker {
                     }
                 }
                 let _ = tx.send(WorkerMsg::PlaylistImported {
+                    target_playlist_id,
+                    source_url,
                     title: parsed.title,
                     tracks: parsed.tracks,
                 });
@@ -2469,6 +3210,7 @@ impl HubWorker {
     }
 
     fn show_toast(&mut self, msg: &str) {
+        self.toast_seq = self.toast_seq.wrapping_add(1);
         self.toast = Some((msg.to_string(), Instant::now() + Duration::from_millis(2600)));
     }
 
@@ -2503,199 +3245,6 @@ impl HubWorker {
             items.swap(i, j);
         }
     }
-
-    /// Tự động tìm ảnh bìa độ phân giải cao (800x800) cho bài hát phát từ trình duyệt ngoài
-    /// vì GSMTC của Chrome/Edge thường tự thu nhỏ ảnh bìa xuống ~96–226px gây mờ trên Now Playing.
-    fn maybe_fetch_ext_hd_art(&mut self, s: &MediaSession) {
-        if s.title.trim().is_empty() {
-            return;
-        }
-        if let Some(cached) = self.ext_hd_art_cache.get(&s.track_key) {
-            self.ext_hd_art_url = cached.clone();
-            return;
-        }
-        // 1. Ưu tiên khớp nhanh (0ms) với lịch sử / bài đã thích trong thư viện Music Hub.
-        let needle_title = strip_media_noise(&s.title);
-        let needle_artist = strip_media_noise(&s.artist);
-        let local_hit = self
-            .lib
-            .history
-            .iter()
-            .map(|h| &h.track)
-            .chain(self.lib.liked.iter())
-            .filter(|t| t.thumbnail_url.starts_with("http"))
-            .max_by_key(|t| art_match_score(&needle_title, &needle_artist, &t.title, &t.artist))
-            .filter(|t| art_match_score(&needle_title, &needle_artist, &t.title, &t.artist) >= 60)
-            .map(|t| upgrade_hd_art_url(&t.thumbnail_url));
-        if let Some(url) = local_hit {
-            self.ext_hd_art_cache.insert(s.track_key.clone(), Some(url.clone()));
-            self.ext_hd_art_url = Some(url);
-            return;
-        }
-
-        // 2. Tra cứu bất đồng bộ ảnh HD từ YouTube Music (+ dự phòng iTunes 800x800).
-        self.ext_hd_art_cache.insert(s.track_key.clone(), None);
-        let tx = self.tx.clone();
-        let key = s.track_key.clone();
-        let title = s.title.clone();
-        let artist = s.artist.clone();
-        let lang = i18n::lang();
-        let _ = std::thread::Builder::new().name("musichub-ext-art".into()).spawn(move || {
-            let url = lookup_external_hd_art(&title, &artist, lang);
-            let _ = tx.send(WorkerMsg::ExternalHdArt { track_key: key, url });
-        });
-    }
-}
-
-fn lookup_external_hd_art(title: &str, artist: &str, lang: i18n::Lang) -> Option<String> {
-    let clean_title = strip_media_noise(title);
-    let clean_artist = strip_media_noise(artist);
-    if clean_title.is_empty() {
-        return None;
-    }
-    let query = if clean_artist.is_empty() {
-        clean_title.clone()
-    } else {
-        format!("{clean_title} {clean_artist}")
-    };
-
-    // Ưu tiên 1: YouTube Music InnerTube (khớp sát nhất với YouTube & YouTube Music).
-    if let Ok(client) = Client::new(WEB_REMIX_UA) {
-        let body = build_search_body(&query, YtSearchFilter::Songs, lang);
-        if let Ok(resp) = ytm_post_json(&client, YTM_SEARCH_URL, &body, None) {
-            if resp.status == 200 {
-                let songs = parse_search_songs(&resp.body);
-                if let Some(best) = songs
-                    .into_iter()
-                    .filter(|t| t.thumbnail_url.starts_with("http"))
-                    .max_by_key(|t| art_match_score(&clean_title, &clean_artist, &t.title, &t.artist))
-                    .filter(|t| art_match_score(&clean_title, &clean_artist, &t.title, &t.artist) >= 40)
-                {
-                    return Some(upgrade_hd_art_url(&best.thumbnail_url));
-                }
-            }
-        }
-    }
-
-    // Ưu tiên 2: iTunes Search API (trả về ảnh bìa gốc 800x800 sắc nét, không cần key).
-    search_itunes_hd_art(&query, &clean_title, &clean_artist)
-}
-
-fn search_itunes_hd_art(query: &str, clean_title: &str, clean_artist: &str) -> Option<String> {
-    let url = format!(
-        "https://itunes.apple.com/search?term={}&media=music&entity=song&limit=5",
-        percent_encode_query(query)
-    );
-    let client = Client::new(WEB_REMIX_UA).ok()?;
-    let resp = client.get(&url, Duration::from_secs(5)).ok()?;
-    if resp.status != 200 {
-        return None;
-    }
-    let root: serde_json::Value = serde_json::from_str(&resp.body).ok()?;
-    let results = root.get("results")?.as_array()?;
-    results
-        .iter()
-        .filter_map(|item| {
-            let t = item.get("trackName")?.as_str()?;
-            let a = item.get("artistName").and_then(|v| v.as_str()).unwrap_or("");
-            let art = item
-                .get("artworkUrl100")
-                .or_else(|| item.get("artworkUrl60"))?
-                .as_str()?;
-            let score = art_match_score(clean_title, clean_artist, t, a);
-            Some((score, art))
-        })
-        .max_by_key(|(score, _)| *score)
-        .filter(|(score, _)| *score >= 45)
-        .map(|(_, art)| upgrade_hd_art_url(art))
-}
-
-fn upgrade_hd_art_url(url: &str) -> String {
-    if url.contains("googleusercontent.com") {
-        if let Some((base, _)) = url.split_once('=') {
-            return format!("{base}=w800-h800-l90-rj");
-        }
-    }
-    if url.contains("mzstatic.com") {
-        return url
-            .replace("100x100bb", "800x800bb")
-            .replace("60x60bb", "800x800bb");
-    }
-    url.to_string()
-}
-
-fn strip_media_noise(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    let mut depth_paren = 0u32;
-    let mut depth_bracket = 0u32;
-    for ch in raw.chars() {
-        match ch {
-            '(' => depth_paren += 1,
-            ')' => depth_paren = depth_paren.saturating_sub(1),
-            '[' => depth_bracket += 1,
-            ']' => depth_bracket = depth_bracket.saturating_sub(1),
-            '|' => break,
-            _ if depth_paren == 0 && depth_bracket == 0 => out.push(ch),
-            _ => {}
-        }
-    }
-    out.replace(" - Topic", "")
-        .replace(" - Official", "")
-        .replace(" Official", "")
-        .trim()
-        .to_string()
-}
-
-fn norm_art_words(s: &str) -> Vec<String> {
-    const STOP: &[&str] = &[
-        "official", "video", "music", "mv", "audio", "lyric", "lyrics", "visualizer",
-        "topic", "hd", "4k", "ft", "feat", "prod", "remix", "cover",
-    ];
-    s.to_lowercase()
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|w| !w.is_empty() && !STOP.contains(w))
-        .map(str::to_string)
-        .collect()
-}
-
-fn art_match_score(needle_title: &str, needle_artist: &str, cand_title: &str, cand_artist: &str) -> i32 {
-    let nt = norm_art_words(needle_title);
-    let ct = norm_art_words(cand_title);
-    if nt.is_empty() || ct.is_empty() {
-        return 0;
-    }
-    let matched_t = nt.iter().filter(|w| ct.contains(w)).count();
-    let title_ratio = (matched_t * 100) / nt.len().max(1);
-    let mut score = title_ratio as i32;
-    if matched_t == nt.len() && nt.len() == ct.len() {
-        score += 20;
-    }
-    let na = norm_art_words(needle_artist);
-    let ca = norm_art_words(cand_artist);
-    if !na.is_empty() && !ca.is_empty() {
-        let matched_a = na.iter().filter(|w| ca.contains(w)).count();
-        if matched_a > 0 {
-            score += ((matched_a * 35) / na.len().max(1)) as i32;
-        }
-    }
-    score
-}
-
-fn percent_encode_query(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() * 2);
-    for b in s.bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(b as char);
-            }
-            b' ' => out.push('+'),
-            _ => {
-                use std::fmt::Write;
-                let _ = write!(out, "%{b:02X}");
-            }
-        }
-    }
-    out
 }
 
 // ------------------------------------------------------------ Khởi tạo WasapiPlayer & Giải mã luồng YouTube
@@ -3098,6 +3647,24 @@ fn resolve_ytmusic_stream(video_id: &str) -> Result<ResolvedAudio, String> {
                                         }
                                     }
                                 }
+                                // Kiểm tra nhanh 1 KB ở chunk 2 (~1 MB) để bắt sớm lỗi HTTP 403 của hồ sơ IOS
+                                // trước khi mở trình phát (tránh lỗi "probe audio format: stream chunk 2 failed").
+                                if stream.content_length > 2 * STREAM_CHUNK_SIZE {
+                                    let p_start = 2 * STREAM_CHUNK_SIZE;
+                                    let p_end = (p_start + 1023).min(stream.content_length.saturating_sub(1));
+                                    let probe_url = format!("{}&range={p_start}-{p_end}", stream.url);
+                                    match client.get_bytes(&probe_url, Duration::from_secs(6), 16_384) {
+                                        Ok((pcode, pbytes)) if matches!(pcode, 200 | 206) && !pbytes.is_empty() => {}
+                                        Ok((pcode, _)) => {
+                                            last_err = format!("{profile:?} chunk2 probe HTTP {pcode}");
+                                            continue;
+                                        }
+                                        Err(e) => {
+                                            last_err = format!("{profile:?} chunk2 probe: {e}");
+                                            continue;
+                                        }
+                                    }
+                                }
                                 let dur_s = crate::services::wasapi_player::parse_mp4_mvhd_duration(&chunk0)
                                     .filter(|d| *d > 0.5)
                                     .unwrap_or(stream.duration_s as f64);
@@ -3488,6 +4055,61 @@ fn search_zing_mp3(query: &str) -> Vec<HubTrack> {
     }
 }
 
+fn search_zing_collections(query: &str, kind: CollectionKind) -> Vec<HubCollection> {
+    let Some(zs) = fetch_cached_zing_session() else {
+        return Vec::new();
+    };
+    let Ok(client) = Client::new(WEB_REMIX_UA) else {
+        return Vec::new();
+    };
+    let ctime = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let param_str = format!("ctime={ctime}version={}", zs.cfg.version);
+    let sig = zing_sign(&zs.cfg.secret_key, "/api/v2/search/multi", &param_str);
+    let q_enc = urlenc::encode(query);
+    let url = format!(
+        "https://zingmp3.vn/api/v2/search/multi?q={q_enc}&ctime={ctime}&version={}&sig={sig}&apiKey={}",
+        zs.cfg.version, zs.cfg.api_key
+    );
+    match client.get_with_headers(
+        &url,
+        &[("Cookie", &zs.cookie), ("Referer", "https://zingmp3.vn/")],
+        Duration::from_secs(8),
+    ) {
+        Ok(resp) if resp.status == 200 => parse_zing_search_collections(&resp.body, kind),
+        _ => Vec::new(),
+    }
+}
+
+fn fetch_zing_collection(browse_id: &str, fallback_title: &str) -> (String, String, Vec<HubTrack>) {
+    if let Some(pl_id) = browse_id.strip_prefix("zing:pl:") {
+        let Some(zs) = fetch_cached_zing_session() else {
+            return (String::new(), String::new(), Vec::new());
+        };
+        let Ok(client) = Client::new(WEB_REMIX_UA) else {
+            return (String::new(), String::new(), Vec::new());
+        };
+        let ctime = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        let param_str = format!("ctime={ctime}id={pl_id}version={}", zs.cfg.version);
+        let sig = zing_sign(&zs.cfg.secret_key, "/api/v2/page/get/playlist", &param_str);
+        let url = format!(
+            "https://zingmp3.vn/api/v2/page/get/playlist?id={pl_id}&ctime={ctime}&version={}&sig={sig}&apiKey={}",
+            zs.cfg.version, zs.cfg.api_key
+        );
+        if let Ok(resp) = client.get_with_headers(
+            &url,
+            &[("Cookie", &zs.cookie), ("Referer", "https://zingmp3.vn/")],
+            Duration::from_secs(8),
+        ) {
+            if resp.status == 200 {
+                return parse_zing_playlist_songs(&resp.body);
+            }
+        }
+    }
+    // Với nghệ sĩ chưa có playlistId riêng trên Zing, tìm bài hát theo tên nghệ sĩ.
+    let songs = search_zing_mp3(fallback_title);
+    (fallback_title.to_string(), String::new(), songs)
+}
+
 fn resolve_zing_stream(encode_id: &str) -> Result<ResolvedAudio, String> {
     let sid: String = encode_id.trim().chars().filter(|c| c.is_ascii_alphanumeric()).collect();
     if sid.is_empty() {
@@ -3592,6 +4214,51 @@ fn search_soundcloud(query: &str) -> Vec<HubTrack> {
         Ok(resp) if resp.status == 200 => parse_sc_search_tracks(&resp.body),
         _ => Vec::new(),
     }
+}
+
+fn search_soundcloud_collections(query: &str, kind: CollectionKind) -> Vec<HubCollection> {
+    let Ok(client) = Client::new(WEB_REMIX_UA) else {
+        return Vec::new();
+    };
+    let Some(cid) = fetch_cached_sc_client_id() else {
+        return Vec::new();
+    };
+    let q_enc = urlenc::encode(query);
+    let ep = match kind {
+        CollectionKind::Album => "albums",
+        CollectionKind::Artist => "users",
+        CollectionKind::Playlist => "playlists_without_albums",
+    };
+    let url = format!("https://api-v2.soundcloud.com/search/{ep}?q={q_enc}&client_id={cid}&limit=24");
+    match client.get(&url, Duration::from_secs(8)) {
+        Ok(resp) if resp.status == 200 => parse_sc_search_collections(&resp.body, kind),
+        _ => Vec::new(),
+    }
+}
+
+fn fetch_soundcloud_collection(browse_id: &str) -> Vec<HubTrack> {
+    let Ok(client) = Client::new(WEB_REMIX_UA) else {
+        return Vec::new();
+    };
+    let Some(cid) = fetch_cached_sc_client_id() else {
+        return Vec::new();
+    };
+    if let Some(pl_id) = browse_id.strip_prefix("sc:pl:") {
+        let url = format!("https://api-v2.soundcloud.com/playlists/{pl_id}?client_id={cid}&representation=full");
+        if let Ok(resp) = client.get(&url, Duration::from_secs(10)) {
+            if resp.status == 200 {
+                return parse_sc_playlist_tracks(&resp.body);
+            }
+        }
+    } else if let Some(usr_id) = browse_id.strip_prefix("sc:usr:") {
+        let url = format!("https://api-v2.soundcloud.com/users/{usr_id}/tracks?client_id={cid}&limit=30");
+        if let Ok(resp) = client.get(&url, Duration::from_secs(10)) {
+            if resp.status == 200 {
+                return parse_sc_search_tracks(&resp.body);
+            }
+        }
+    }
+    Vec::new()
 }
 
 fn resolve_soundcloud_stream(track_id: &str) -> Result<ResolvedAudio, String> {
@@ -3753,6 +4420,249 @@ fn resolve_soundcloud_stream(track_id: &str) -> Result<ResolvedAudio, String> {
     }
 
     Err("SoundCloud stream unavailable".into())
+}
+
+// ============================================================================
+// Spotify Metadata (Public Embed) + Audio Bridge (YouTube Music / Zing / SoundCloud)
+// ============================================================================
+
+static SPOTIFY_BRIDGE_CACHE: OnceLock<Mutex<HashMap<String, (TrackSource, String)>>> = OnceLock::new();
+static SPOTIFY_ART_CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+
+fn fetch_spotify_track_thumb(client: &Client, track_id: &str) -> Option<String> {
+    let cache = SPOTIFY_ART_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(g) = cache.lock() {
+        if let Some(url) = g.get(track_id) {
+            return Some(url.clone());
+        }
+    }
+    let url = format!("https://open.spotify.com/oembed?url=https://open.spotify.com/track/{track_id}");
+    let resp = client.get(&url, Duration::from_secs(6)).ok()?;
+    if resp.status != 200 {
+        return None;
+    }
+    let val: serde_json::Value = serde_json::from_str(&resp.body).ok()?;
+    let thumb = val.get("thumbnail_url").and_then(|v| v.as_str())?.trim();
+    if thumb.is_empty() {
+        return None;
+    }
+    let thumb_owned = thumb.to_string();
+    if let Ok(mut g) = cache.lock() {
+        g.insert(track_id.to_string(), thumb_owned.clone());
+    }
+    Some(thumb_owned)
+}
+
+fn fetch_spotify_embed(sp_ref: &SpotifyRef) -> Option<SpotifyEmbedResult> {
+    let client = Client::new(WEB_REMIX_UA).ok()?;
+    for attempt in 0..2 {
+        match client.get(&sp_ref.embed_url(), Duration::from_secs(10)) {
+            Ok(resp) if resp.status == 200 => {
+                if let Some(parsed) = parse_spotify_embed_html(&resp.body, sp_ref) {
+                    return Some(parsed);
+                }
+                crate::pwarn!("musichub: spotify embed parse failed for {}", sp_ref.id);
+                return None;
+            }
+            Ok(resp) => {
+                crate::pwarn!("musichub: spotify embed {} HTTP {}", sp_ref.id, resp.status);
+            }
+            Err(e) => {
+                crate::pwarn!("musichub: spotify embed {} error: {e}", sp_ref.id);
+            }
+        }
+        if attempt == 0 {
+            std::thread::sleep(Duration::from_millis(1200));
+        }
+    }
+    None
+}
+
+fn search_spotify_tracks(query: &str, access_token: Option<&str>) -> Vec<HubTrack> {
+    if let Some(sp_ref) = extract_spotify_ref(query) {
+        return fetch_spotify_embed(&sp_ref).map(|r| r.tracks).unwrap_or_default();
+    }
+    let Ok(client) = Client::new(WEB_REMIX_UA) else {
+        return Vec::new();
+    };
+    let q_enc = urlenc::encode(query);
+    if let Some(tok) = access_token.filter(|s| !s.is_empty()) {
+        let auth_hdr = format!("Bearer {tok}");
+        let sp_url = format!("https://api.spotify.com/v1/search?q={q_enc}&type=track&limit=24");
+        if let Ok(resp) = client.get_with_headers(&sp_url, &[("Authorization", &auth_hdr)], Duration::from_secs(8)) {
+            if resp.status == 200 {
+                let songs = parse_spotify_v1_search(&resp.body);
+                if !songs.is_empty() {
+                    return songs;
+                }
+            }
+        }
+    }
+    let url = format!("https://api.deezer.com/search?q={q_enc}&limit=24");
+    match client.get(&url, Duration::from_secs(8)) {
+        Ok(resp) if resp.status == 200 => parse_deezer_catalog_as_spotify_bridge(&resp.body),
+        _ => Vec::new(),
+    }
+}
+
+fn search_spotify_collections(query: &str, kind: CollectionKind, access_token: Option<&str>) -> Vec<HubCollection> {
+    let Ok(client) = Client::new(WEB_REMIX_UA) else {
+        return Vec::new();
+    };
+    let q_enc = urlenc::encode(query);
+    if let Some(tok) = access_token.filter(|s| !s.is_empty()) {
+        let sp_type = match kind {
+            CollectionKind::Album => "album",
+            CollectionKind::Artist => "artist",
+            CollectionKind::Playlist => "playlist",
+        };
+        let auth_hdr = format!("Bearer {tok}");
+        let url = format!("https://api.spotify.com/v1/search?q={q_enc}&type={sp_type}&limit=24");
+        if let Ok(resp) = client.get_with_headers(&url, &[("Authorization", &auth_hdr)], Duration::from_secs(8)) {
+            if resp.status == 200 {
+                let cols = parse_spotify_v1_collections(&resp.body, kind);
+                if !cols.is_empty() {
+                    return cols;
+                }
+            }
+        }
+    }
+    let dz_ep = match kind {
+        CollectionKind::Album => "album",
+        CollectionKind::Artist => "artist",
+        CollectionKind::Playlist => "playlist",
+    };
+    let url = format!("https://api.deezer.com/search/{dz_ep}?q={q_enc}&limit=24");
+    match client.get(&url, Duration::from_secs(8)) {
+        Ok(resp) if resp.status == 200 => parse_deezer_collections(&resp.body, kind),
+        _ => Vec::new(),
+    }
+}
+
+fn fetch_deezer_collection(browse_id: &str, fallback_title: &str, fallback_cover: &str) -> Vec<HubTrack> {
+    let Ok(client) = Client::new(WEB_REMIX_UA) else {
+        return Vec::new();
+    };
+    let url = if let Some(id) = browse_id.strip_prefix("dz:alb:") {
+        format!("https://api.deezer.com/album/{id}/tracks?limit=50")
+    } else if let Some(id) = browse_id.strip_prefix("dz:art:") {
+        format!("https://api.deezer.com/artist/{id}/top?limit=30")
+    } else if let Some(id) = browse_id.strip_prefix("dz:pl:") {
+        format!("https://api.deezer.com/playlist/{id}/tracks?limit=50")
+    } else {
+        return Vec::new();
+    };
+    match client.get(&url, Duration::from_secs(8)) {
+        Ok(resp) if resp.status == 200 => parse_deezer_collection_tracks(&resp.body, fallback_title, fallback_cover),
+        _ => Vec::new(),
+    }
+}
+
+fn resolve_spotify_bridge_stream(track: &HubTrack) -> Result<ResolvedAudio, String> {
+    let cache = SPOTIFY_BRIDGE_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(g) = cache.lock() {
+        if let Some((src, vid)) = g.get(&track.id).cloned() {
+            let cached_res = match src {
+                TrackSource::YtMusic => resolve_ytmusic_stream(&vid),
+                TrackSource::ZingMp3 => resolve_zing_stream(&vid),
+                TrackSource::SoundCloud => resolve_soundcloud_stream(&vid),
+                _ => Err("unsupported cached source".into()),
+            };
+            if cached_res.is_ok() {
+                return cached_res;
+            }
+        }
+    }
+
+    let query = format!("{} {}", track.title.trim(), track.artist.trim()).trim().to_string();
+    if query.is_empty() {
+        return Err("Spotify track has empty title".into());
+    }
+
+    // 1. Ưu tiên khớp cầu nối sang YouTube Music (đầy đủ nhạc quốc tế & Việt Nam, stream nhanh).
+    if let Ok(client) = Client::new(WEB_REMIX_UA) {
+        let body = build_search_body(&query, YtSearchFilter::Songs, i18n::lang());
+        if let Ok(resp) = client.post_json_with_headers(
+            YTM_SEARCH_URL,
+            &body,
+            &[("Origin", YTM_ORIGIN), ("Referer", "https://music.youtube.com/")],
+            Duration::from_secs(8),
+        ) {
+            if resp.status == 200 {
+                let yt_cands = parse_search_songs(&resp.body);
+                if let Some(best) = pick_best_bridge_match(track, &yt_cands) {
+                    if let Ok(audio) = resolve_ytmusic_stream(&best.video_id) {
+                        if let Ok(mut g) = cache.lock() {
+                            g.insert(track.id.clone(), (TrackSource::YtMusic, best.video_id));
+                        }
+                        return Ok(audio);
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Dự phòng sang Zing MP3 (đặc biệt mạnh với nhạc Việt).
+    let zing_cands = search_zing_mp3(&query);
+    if let Some(best) = pick_best_bridge_match(track, &zing_cands) {
+        if let Ok(audio) = resolve_zing_stream(&best.video_id) {
+            if let Ok(mut g) = cache.lock() {
+                g.insert(track.id.clone(), (TrackSource::ZingMp3, best.video_id));
+            }
+            return Ok(audio);
+        }
+    }
+
+    // 3. Dự phòng cuối cùng sang SoundCloud.
+    let sc_cands = search_soundcloud(&query);
+    if let Some(best) = pick_best_bridge_match(track, &sc_cands) {
+        if let Ok(audio) = resolve_soundcloud_stream(&best.video_id) {
+            if let Ok(mut g) = cache.lock() {
+                g.insert(track.id.clone(), (TrackSource::SoundCloud, best.video_id));
+            }
+            return Ok(audio);
+        }
+    }
+
+    Err("Could not find a matching audio stream for this Spotify track".into())
+}
+
+/// Dự phòng cho bài Spotify khi luồng YouTube đã chọn bị lỗi giữa chừng (ví dụ 403 chunk):
+/// xóa ánh xạ lỗi, ưu tiên thử Zing MP3 / SoundCloud, sau cùng dùng `yt-dlp`.
+fn resolve_spotify_bridge_fallback(track: &HubTrack) -> Result<ResolvedAudio, String> {
+    let cache = SPOTIFY_BRIDGE_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let prev_yt_id = cache.lock().ok().and_then(|mut g| {
+        g.remove(&track.id)
+            .and_then(|(src, vid)| (src == TrackSource::YtMusic).then_some(vid))
+    });
+
+    let query = format!("{} {}", track.title.trim(), track.artist.trim()).trim().to_string();
+    if !query.is_empty() {
+        let zing_cands = search_zing_mp3(&query);
+        if let Some(best) = pick_best_bridge_match(track, &zing_cands) {
+            if let Ok(audio) = resolve_zing_stream(&best.video_id) {
+                if let Ok(mut g) = cache.lock() {
+                    g.insert(track.id.clone(), (TrackSource::ZingMp3, best.video_id));
+                }
+                return Ok(audio);
+            }
+        }
+
+        let sc_cands = search_soundcloud(&query);
+        if let Some(best) = pick_best_bridge_match(track, &sc_cands) {
+            if let Ok(audio) = resolve_soundcloud_stream(&best.video_id) {
+                if let Ok(mut g) = cache.lock() {
+                    g.insert(track.id.clone(), (TrackSource::SoundCloud, best.video_id));
+                }
+                return Ok(audio);
+            }
+        }
+    }
+
+    if let Some(vid) = prev_yt_id {
+        return resolve_via_ytdlp_file(&vid).map(|p| ResolvedAudio::File(PathBuf::from(p)));
+    }
+    Err("Spotify fallback stream unavailable".into())
 }
 
 /// Mã hóa ảnh bìa `gfx::Image` (PBGRA) từ GSMTC sang PNG để phục vụ qua `/ext-art`.

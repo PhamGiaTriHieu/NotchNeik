@@ -89,6 +89,16 @@ pub fn yt_auth_path() -> PathBuf {
     data_dir().join("ytmusic_auth.bin")
 }
 
+/// Hồ sơ WebView2 riêng cho cửa sổ đăng nhập Spotify.
+pub fn webview2_sp_auth_dir() -> PathBuf {
+    cache_dir().join("webview2_sp_auth")
+}
+
+/// Tệp lưu phiên đăng nhập Spotify đã mã hóa bằng Windows DPAPI.
+pub fn sp_auth_path() -> PathBuf {
+    data_dir().join("spotify_auth.bin")
+}
+
 /// Thư mục chứa công cụ nhị phân phụ trợ tự quản lý (vd `yt-dlp.exe` dự phòng).
 pub fn bin_dir() -> PathBuf {
     cache_dir().join("bin")

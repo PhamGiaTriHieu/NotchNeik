@@ -313,6 +313,7 @@ fn parse_two_row_playlist(item: &Value) -> Option<HubCollection> {
     let thumb = extract_best_thumbnail(item).map(|u| upgrade_thumbnail_url(&u)).unwrap_or_default();
     Some(HubCollection {
         browse_id: browse_id.to_string(),
+        source: TrackSource::YtMusic,
         kind: CollectionKind::Playlist,
         title,
         subtitle,
@@ -840,6 +841,7 @@ fn parse_responsive_collection_item(item: &Value, kind: CollectionKind) -> Optio
 
     Some(HubCollection {
         browse_id: browse_id.to_string(),
+        source: TrackSource::YtMusic,
         kind,
         title: title.trim().to_string(),
         subtitle: subtitle.trim().to_string(),

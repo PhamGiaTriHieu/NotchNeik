@@ -1262,13 +1262,7 @@ impl App {
     }
 
     /// Mở cửa sổ Music Hub độc lập (hiển thị lại tức thì nếu đã giữ ấm sẵn).
-    /// Nếu bài hát hiện tại trên Notch đã có lời (LRC), tự động mở thẳng trang Now Playing.
     pub(super) fn open_musichub(&mut self) {
-        let open_now_playing = self.st.media.as_ref().is_some_and(|m| {
-            self.st.lyrics.status == crate::state::LyricsStatus::Found
-                && self.st.lyrics.track_key == m.track_key
-                && self.st.lyrics.lyrics.is_some()
-        });
         if let Some(w) = &mut self.musichub_win {
             if let Some(svc) = &self.musichub {
                 if self.st.volume.known {
@@ -1288,9 +1282,6 @@ impl App {
                     }
                 }
                 svc.set_window_open(true);
-            }
-            if open_now_playing {
-                w.post_json(r#"{"event":"open_now_playing"}"#);
             }
             w.bring_to_front();
             return;
@@ -1331,12 +1322,9 @@ impl App {
         }
         let app_url = svc.app_url().to_string();
         match crate::musichub_window::MusicHubWindow::open(&self.monitor, &app_url, self.musichub_dark) {
-            Ok(mut w) => {
+            Ok(w) => {
                 pinfo!("musichub: window opened");
                 svc.set_window_open(true);
-                if open_now_playing {
-                    w.post_json(r#"{"event":"open_now_playing"}"#);
-                }
                 self.musichub_win = Some(w);
             }
             Err(e) => pwarn!("musichub: window not created ({e})"),
@@ -1460,6 +1448,75 @@ impl App {
         };
         if closed {
             self.yt_login_win = None;
+        }
+        res
+    }
+
+    pub(crate) fn open_sp_login(&mut self) {
+        if let Some(w) = &self.sp_login_win {
+            w.bring_to_front();
+            return;
+        }
+        match crate::musichub_window::sp_auth::SpLoginWindow::open(&self.monitor, self.musichub_dark) {
+            Ok(w) => {
+                pinfo!("sp_login: window opened");
+                self.sp_login_win = Some(w);
+            }
+            Err(e) => pwarn!("sp_login: window not created ({e})"),
+        }
+    }
+
+    pub(crate) fn attach_sp_login_webview(
+        &mut self,
+        hwnd: HWND,
+        ctrl: webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
+        wv: webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+    ) {
+        if let Some(win) = self.sp_login_win.as_mut().filter(|w| w.hwnd == hwnd) {
+            win.attach_webview(ctrl, wv);
+        } else {
+            unsafe {
+                let _ = ctrl.Close();
+            }
+        }
+    }
+
+    pub(crate) fn complete_sp_login(&mut self, hwnd: HWND, session: crate::musichub_window::sp_auth::SpAuthSession) {
+        if let Some(svc) = &self.musichub {
+            svc.set_sp_auth(Some(session));
+        }
+        // Ẩn ngay và đóng bất đồng bộ qua `PostMessageW(WM_CLOSE)` để tránh crash re-entrant COM.
+        if self.sp_login_win.as_ref().is_some_and(|w| w.hwnd == hwnd) {
+            unsafe {
+                let _ = windows::Win32::UI::WindowsAndMessaging::ShowWindow(hwnd, windows::Win32::UI::WindowsAndMessaging::SW_HIDE);
+                let _ = windows::Win32::UI::WindowsAndMessaging::PostMessageW(
+                    hwnd,
+                    windows::Win32::UI::WindowsAndMessaging::WM_CLOSE,
+                    WPARAM(0),
+                    LPARAM(0),
+                );
+            }
+        }
+        if let Some(win) = &self.musichub_win {
+            win.bring_to_front();
+        }
+    }
+
+    pub(crate) fn logout_sp(&mut self) {
+        self.sp_login_win = None;
+        crate::musichub_window::sp_auth::clear_session();
+        if let Some(svc) = &self.musichub {
+            svc.set_sp_auth(None);
+        }
+    }
+
+    pub(super) fn handle_sp_login(&mut self, hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
+        let (res, closed) = {
+            let win = self.sp_login_win.as_mut().filter(|w| w.hwnd == hwnd)?;
+            win.handle_wndproc(msg, wp, lp)
+        };
+        if closed {
+            self.sp_login_win = None;
         }
         res
     }

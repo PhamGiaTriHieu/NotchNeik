@@ -213,6 +213,7 @@ fn run() -> Result<i32> {
         capture_wndproc,
         musichub_wndproc,
         yt_login_wndproc,
+        sp_login_wndproc,
     )?;
     let hwnd = window::create_island_window()?;
     let helper = window::create_helper_window()?;
@@ -436,6 +437,14 @@ unsafe extern "system" fn yt_login_wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp:
     }
 }
 
+/// Cửa sổ đăng nhập Spotify (WebView2).
+unsafe extern "system" fn sp_login_wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    match with_app(|app| app.handle_sp_login(hwnd, msg, wp, lp)) {
+        Some(Some(r)) => r,
+        _ => DefWindowProcW(hwnd, msg, wp, lp),
+    }
+}
+
 fn run_deferred(d: Deferred) {
     match d {
         Deferred::DragOut(ids) => {
@@ -624,6 +633,8 @@ pub struct App {
     musichub_win: Option<crate::musichub_window::MusicHubWindow>,
     /// Cửa sổ WebView2 đăng nhập tài khoản YouTube Music.
     yt_login_win: Option<crate::musichub_window::yt_auth::YtLoginWindow>,
+    /// Cửa sổ WebView2 đăng nhập tài khoản Spotify.
+    sp_login_win: Option<crate::musichub_window::sp_auth::SpLoginWindow>,
     /// Giao diện tối/sáng gần nhất của Music Hub.
     musichub_dark: bool,
     /// `true` khi thanh Notch đang hiển thị phiên phát nội bộ của Music Hub thay vì GSMTC bên ngoài.
@@ -813,6 +824,7 @@ impl App {
             musichub: None,
             musichub_win: None,
             yt_login_win: None,
+            sp_login_win: None,
             musichub_dark: true,
             hub_owns_media: false,
             hub_loading: false,
@@ -1060,6 +1072,7 @@ impl App {
         }
         self.st.landrop = None;
         self.yt_login_win = None;
+        self.sp_login_win = None;
         self.musichub_win = None;
         self.musichub = None;
         self.services = None;

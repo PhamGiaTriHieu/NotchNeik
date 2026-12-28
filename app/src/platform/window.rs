@@ -50,6 +50,7 @@ pub fn register_classes(
     capture_proc: WndProc,
     musichub_proc: WndProc,
     yt_login_proc: WndProc,
+    sp_login_proc: WndProc,
 ) -> Result<()> {
     unsafe {
         let hinst = GetModuleHandleW(None)?;
@@ -139,6 +140,19 @@ pub fn register_classes(
             ..Default::default()
         };
         if RegisterClassExW(&wc7) == 0 {
+            return Err(windows::core::Error::from_win32());
+        }
+        let wc8 = WNDCLASSEXW {
+            cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+            style: CS_DBLCLKS,
+            lpfnWndProc: Some(sp_login_proc),
+            hInstance: hinst.into(),
+            hIcon: icon,
+            hCursor: cursor,
+            lpszClassName: crate::musichub_window::sp_auth::SP_LOGIN_CLASS,
+            ..Default::default()
+        };
+        if RegisterClassExW(&wc8) == 0 {
             return Err(windows::core::Error::from_win32());
         }
         Ok(())
