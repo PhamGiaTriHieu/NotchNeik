@@ -228,10 +228,8 @@ impl WasapiSink {
     }
 
     fn start(&mut self) {
-        if !self.started {
-            if unsafe { self.client.Start() }.is_ok() {
-                self.started = true;
-            }
+        if !self.started && unsafe { self.client.Start() }.is_ok() {
+            self.started = true;
         }
     }
 

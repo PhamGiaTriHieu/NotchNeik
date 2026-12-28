@@ -1262,8 +1262,14 @@ impl App {
     }
 
     /// Mở cửa sổ Music Hub độc lập (hiển thị lại tức thì nếu đã giữ ấm sẵn).
+    /// Nếu bài hát hiện tại trên Notch đã có lời (LRC), tự động mở thẳng trang Now Playing.
     pub(super) fn open_musichub(&mut self) {
-        if let Some(w) = &self.musichub_win {
+        let open_now_playing = self.st.media.as_ref().is_some_and(|m| {
+            self.st.lyrics.status == crate::state::LyricsStatus::Found
+                && self.st.lyrics.track_key == m.track_key
+                && self.st.lyrics.lyrics.is_some()
+        });
+        if let Some(w) = &mut self.musichub_win {
             if let Some(svc) = &self.musichub {
                 if self.st.volume.known {
                     svc.on_system_volume(self.st.volume.level, self.st.volume.muted);
@@ -1282,6 +1288,9 @@ impl App {
                     }
                 }
                 svc.set_window_open(true);
+            }
+            if open_now_playing {
+                w.post_json(r#"{"event":"open_now_playing"}"#);
             }
             w.bring_to_front();
             return;
@@ -1322,9 +1331,12 @@ impl App {
         }
         let app_url = svc.app_url().to_string();
         match crate::musichub_window::MusicHubWindow::open(&self.monitor, &app_url, self.musichub_dark) {
-            Ok(w) => {
+            Ok(mut w) => {
                 pinfo!("musichub: window opened");
                 svc.set_window_open(true);
+                if open_now_playing {
+                    w.post_json(r#"{"event":"open_now_playing"}"#);
+                }
                 self.musichub_win = Some(w);
             }
             Err(e) => pwarn!("musichub: window not created ({e})"),

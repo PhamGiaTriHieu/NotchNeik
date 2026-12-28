@@ -192,7 +192,7 @@ impl MusicHubLibrary {
         let mut seen = HashSet::new();
         self.history.retain(|h| seen.insert(h.track.id.clone()));
         if self.history.len() > MAX_HISTORY_ITEMS {
-            self.history.sort_by(|a, b| b.last_played_at.cmp(&a.last_played_at));
+            self.history.sort_by_key(|a| std::cmp::Reverse(a.last_played_at));
             self.history.truncate(MAX_HISTORY_ITEMS);
         }
 
@@ -234,7 +234,7 @@ impl MusicHubLibrary {
             });
         }
         if self.history.len() > MAX_HISTORY_ITEMS {
-            self.history.sort_by(|a, b| b.last_played_at.cmp(&a.last_played_at));
+            self.history.sort_by_key(|a| std::cmp::Reverse(a.last_played_at));
             self.history.truncate(MAX_HISTORY_ITEMS);
         }
     }
@@ -242,7 +242,7 @@ impl MusicHubLibrary {
     /// Danh sách "Nghe gần đây" sắp xếp mới nhất trước.
     pub fn recent_tracks(&self, limit: usize) -> Vec<HubTrack> {
         let mut items: Vec<&PlayHistoryEntry> = self.history.iter().collect();
-        items.sort_by(|a, b| b.last_played_at.cmp(&a.last_played_at));
+        items.sort_by_key(|a| std::cmp::Reverse(a.last_played_at));
         items.into_iter().take(limit).map(|e| e.track.clone()).collect()
     }
 
@@ -600,7 +600,7 @@ pub fn scan_local_folders(folders: &[String]) -> Vec<HubTrack> {
     }
     files.sort();
     let mut tracks: Vec<HubTrack> = files.iter().filter_map(|p| probe_local_file(p)).collect();
-    tracks.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
+    tracks.sort_by_key(|a| a.title.to_lowercase());
     dedup_tracks(&mut tracks);
     tracks
 }

@@ -142,7 +142,7 @@ fn sha1_hex(data: &[u8]) -> String {
     }
     msg.extend_from_slice(&bit_len.to_be_bytes());
 
-    for chunk in msg.chunks_exact(64) {
+    for chunk in msg.as_chunks::<64>().0 {
         let mut w = [0u32; 80];
         for i in 0..16 {
             w[i] = u32::from_be_bytes([chunk[i * 4], chunk[i * 4 + 1], chunk[i * 4 + 2], chunk[i * 4 + 3]]);
@@ -207,16 +207,17 @@ pub fn extract_playlist_browse_id(input: &str) -> Option<String> {
     }
 
     // 3. Người dùng dán trực tiếp mã playlist (`PL...`, `OLAK5uy_...`, `RDCLAK5uy_...`, `VL...`, `MPREb_...`)
-    if !raw.contains("://") && !raw.contains(' ') && is_valid_yt_id(raw) {
-        if raw.starts_with("PL")
+    if !raw.contains("://")
+        && !raw.contains(' ')
+        && is_valid_yt_id(raw)
+        && (raw.starts_with("PL")
             || raw.starts_with("OLAK5uy_")
             || raw.starts_with("RDCLAK5uy_")
             || raw.starts_with("VL")
             || raw.starts_with("MPREb_")
-            || raw.starts_with("LM")
-        {
-            return Some(normalize_playlist_browse_id(raw));
-        }
+            || raw.starts_with("LM"))
+    {
+        return Some(normalize_playlist_browse_id(raw));
     }
 
     None

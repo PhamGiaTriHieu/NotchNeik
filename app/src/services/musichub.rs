@@ -264,6 +264,10 @@ enum WorkerMsg {
         track_key: String,
         art: Option<crate::gfx::Image>,
     },
+    ExternalHdArt {
+        track_key: String,
+        url: Option<String>,
+    },
     LocalFolderPicked(String),
     LocalScanDone(Vec<HubTrack>),
     DiscoveryDone {
@@ -326,7 +330,7 @@ impl MusicHubService {
         let app_url = format!("{base_url}/?t={token}");
 
         let local_art_map: Arc<Mutex<HashMap<String, String>>> = Arc::new(Mutex::new(HashMap::new()));
-        let ext_art_png: Arc<Mutex<Vec<u8>>> = Arc::new(Mutex::new(Vec::new()));
+        let ext_art_png: Arc<Mutex<(&'static str, Vec<u8>)>> = Arc::new(Mutex::new(("image/png", Vec::new())));
         let server_stop = Arc::new(AtomicBool::new(false));
         let window_open = Arc::new(AtomicBool::new(false));
 
@@ -442,7 +446,7 @@ fn run_loopback_server(
     listener: TcpListener,
     stop: Arc<AtomicBool>,
     art_map: Arc<Mutex<HashMap<String, String>>>,
-    ext_art: Arc<Mutex<Vec<u8>>>,
+    ext_art: Arc<Mutex<(&'static str, Vec<u8>)>>,
     token: String,
 ) {
     while !stop.load(Ordering::Relaxed) {
@@ -471,7 +475,7 @@ fn run_loopback_server(
 fn handle_loopback_conn(
     mut stream: TcpStream,
     art_map: &Arc<Mutex<HashMap<String, String>>>,
-    ext_art: &Arc<Mutex<Vec<u8>>>,
+    ext_art: &Arc<Mutex<(&'static str, Vec<u8>)>>,
     expected_token: &str,
 ) -> std::io::Result<()> {
     let _ = stream.set_nodelay(true);
@@ -541,9 +545,13 @@ fn handle_loopback_conn(
     }
 
     if path == "/ext-art" {
-        let bytes = ext_art.lock().ok().map(|g| g.clone()).unwrap_or_default();
+        let (mime, bytes) = ext_art
+            .lock()
+            .ok()
+            .map(|g| (g.0, g.1.clone()))
+            .unwrap_or(("image/png", Vec::new()));
         if !bytes.is_empty() {
-            return write_http(&mut stream, "200 OK", "image/png", &bytes, false, is_head);
+            return write_http(&mut stream, "200 OK", mime, &bytes, false, is_head);
         }
         return write_http(&mut stream, "404 Not Found", "text/plain", b"No Art", false, is_head);
     }
@@ -616,11 +624,13 @@ struct HubWorker {
     tx: Sender<WorkerMsg>,
     window_open: Arc<AtomicBool>,
     local_art_map: Arc<Mutex<HashMap<String, String>>>,
-    ext_art_png: Arc<Mutex<Vec<u8>>>,
+    ext_art_png: Arc<Mutex<(&'static str, Vec<u8>)>>,
     ext_session: Option<MediaSession>,
     ext_active: bool,
     ext_art_gen: u64,
     ext_has_art: bool,
+    ext_hd_art_url: Option<String>,
+    ext_hd_art_cache: HashMap<String, Option<String>>,
     base_url: String,
     token: String,
 
@@ -671,12 +681,13 @@ struct HubWorker {
 }
 
 impl HubWorker {
+    #[allow(clippy::too_many_arguments)]
     fn new(
         sink: EventSink,
         tx: Sender<WorkerMsg>,
         window_open: Arc<AtomicBool>,
         local_art_map: Arc<Mutex<HashMap<String, String>>>,
-        ext_art_png: Arc<Mutex<Vec<u8>>>,
+        ext_art_png: Arc<Mutex<(&'static str, Vec<u8>)>>,
         base_url: String,
         token: String,
         default_dark: bool,
@@ -707,6 +718,8 @@ impl HubWorker {
             ext_active: false,
             ext_art_gen: 0,
             ext_has_art: false,
+            ext_hd_art_url: None,
+            ext_hd_art_cache: HashMap::new(),
             base_url,
             token,
             player,
@@ -970,19 +983,23 @@ impl HubWorker {
                 match sess {
                     Some(s) => {
                         let key_changed = prev_key.as_deref() != Some(s.track_key.as_str());
-                        if let Some(ref img) = s.art {
-                            if let Some(png) = encode_pbgra_png(img) {
-                                if let Ok(mut g) = self.ext_art_png.lock() {
-                                    *g = png;
-                                }
-                                self.ext_art_gen = self.ext_art_gen.wrapping_add(1);
-                                self.ext_has_art = true;
+                        let raw_art = crate::services::media::latest_raw_art(&s.track_key)
+                            .or_else(|| s.art.as_ref().and_then(encode_pbgra_png).map(|b| ("image/png", b)));
+                        if let Some((mime, bytes)) = raw_art {
+                            if let Ok(mut g) = self.ext_art_png.lock() {
+                                *g = (mime, bytes);
                             }
+                            self.ext_art_gen = self.ext_art_gen.wrapping_add(1);
+                            self.ext_has_art = true;
                         } else if key_changed {
                             if let Ok(mut g) = self.ext_art_png.lock() {
-                                g.clear();
+                                g.1.clear();
                             }
                             self.ext_has_art = false;
+                        }
+                        if key_changed {
+                            self.ext_hd_art_url = None;
+                            self.maybe_fetch_ext_hd_art(&s);
                         }
                         if key_changed && !self.playing && !self.loading {
                             self.lyrics = HubLyricsDto {
@@ -1001,11 +1018,12 @@ impl HubWorker {
                     }
                     None => {
                         self.ext_session = None;
+                        self.ext_hd_art_url = None;
                         if self.ext_active {
                             self.ext_active = false;
                             self.ext_has_art = false;
                             if let Ok(mut g) = self.ext_art_png.lock() {
-                                g.clear();
+                                g.1.clear();
                             }
                             self.push_full_state();
                         }
@@ -1039,16 +1057,30 @@ impl HubWorker {
             }
             WorkerMsg::ExternalArt { track_key, art } => {
                 if self.ext_session.as_ref().is_some_and(|e| e.track_key == track_key) {
-                    if let Some(img) = art {
-                        if let Some(png) = encode_pbgra_png(&img) {
-                            if let Ok(mut g) = self.ext_art_png.lock() {
-                                *g = png;
-                            }
-                            self.ext_art_gen = self.ext_art_gen.wrapping_add(1);
-                            self.ext_has_art = true;
-                            if self.ext_active {
-                                self.push_full_state();
-                            }
+                    let raw_art = crate::services::media::latest_raw_art(&track_key)
+                        .or_else(|| art.as_ref().and_then(encode_pbgra_png).map(|b| ("image/png", b)));
+                    if let Some((mime, bytes)) = raw_art {
+                        if let Ok(mut g) = self.ext_art_png.lock() {
+                            *g = (mime, bytes);
+                        }
+                        self.ext_art_gen = self.ext_art_gen.wrapping_add(1);
+                        self.ext_has_art = true;
+                        if self.ext_active {
+                            self.push_full_state();
+                        }
+                    }
+                }
+            }
+            WorkerMsg::ExternalHdArt { track_key, url } => {
+                if self.ext_hd_art_cache.len() > 128 {
+                    self.ext_hd_art_cache.clear();
+                }
+                self.ext_hd_art_cache.insert(track_key.clone(), url.clone());
+                if self.ext_session.as_ref().is_some_and(|e| e.track_key == track_key) {
+                    if let Some(hd) = url {
+                        self.ext_hd_art_url = Some(hd);
+                        if self.ext_active {
+                            self.push_full_state();
                         }
                     }
                 }
@@ -1914,7 +1946,9 @@ impl HubWorker {
                 } else {
                     ext.artist.clone()
                 };
-                let thumb = if self.ext_has_art {
+                let thumb = if let Some(hd) = &self.ext_hd_art_url {
+                    hd.clone()
+                } else if self.ext_has_art {
                     format!("{}/ext-art?t={}&v={}", self.base_url, self.token, self.ext_art_gen)
                 } else {
                     String::new()
@@ -2469,6 +2503,199 @@ impl HubWorker {
             items.swap(i, j);
         }
     }
+
+    /// Tự động tìm ảnh bìa độ phân giải cao (800x800) cho bài hát phát từ trình duyệt ngoài
+    /// vì GSMTC của Chrome/Edge thường tự thu nhỏ ảnh bìa xuống ~96–226px gây mờ trên Now Playing.
+    fn maybe_fetch_ext_hd_art(&mut self, s: &MediaSession) {
+        if s.title.trim().is_empty() {
+            return;
+        }
+        if let Some(cached) = self.ext_hd_art_cache.get(&s.track_key) {
+            self.ext_hd_art_url = cached.clone();
+            return;
+        }
+        // 1. Ưu tiên khớp nhanh (0ms) với lịch sử / bài đã thích trong thư viện Music Hub.
+        let needle_title = strip_media_noise(&s.title);
+        let needle_artist = strip_media_noise(&s.artist);
+        let local_hit = self
+            .lib
+            .history
+            .iter()
+            .map(|h| &h.track)
+            .chain(self.lib.liked.iter())
+            .filter(|t| t.thumbnail_url.starts_with("http"))
+            .max_by_key(|t| art_match_score(&needle_title, &needle_artist, &t.title, &t.artist))
+            .filter(|t| art_match_score(&needle_title, &needle_artist, &t.title, &t.artist) >= 60)
+            .map(|t| upgrade_hd_art_url(&t.thumbnail_url));
+        if let Some(url) = local_hit {
+            self.ext_hd_art_cache.insert(s.track_key.clone(), Some(url.clone()));
+            self.ext_hd_art_url = Some(url);
+            return;
+        }
+
+        // 2. Tra cứu bất đồng bộ ảnh HD từ YouTube Music (+ dự phòng iTunes 800x800).
+        self.ext_hd_art_cache.insert(s.track_key.clone(), None);
+        let tx = self.tx.clone();
+        let key = s.track_key.clone();
+        let title = s.title.clone();
+        let artist = s.artist.clone();
+        let lang = i18n::lang();
+        let _ = std::thread::Builder::new().name("musichub-ext-art".into()).spawn(move || {
+            let url = lookup_external_hd_art(&title, &artist, lang);
+            let _ = tx.send(WorkerMsg::ExternalHdArt { track_key: key, url });
+        });
+    }
+}
+
+fn lookup_external_hd_art(title: &str, artist: &str, lang: i18n::Lang) -> Option<String> {
+    let clean_title = strip_media_noise(title);
+    let clean_artist = strip_media_noise(artist);
+    if clean_title.is_empty() {
+        return None;
+    }
+    let query = if clean_artist.is_empty() {
+        clean_title.clone()
+    } else {
+        format!("{clean_title} {clean_artist}")
+    };
+
+    // Ưu tiên 1: YouTube Music InnerTube (khớp sát nhất với YouTube & YouTube Music).
+    if let Ok(client) = Client::new(WEB_REMIX_UA) {
+        let body = build_search_body(&query, YtSearchFilter::Songs, lang);
+        if let Ok(resp) = ytm_post_json(&client, YTM_SEARCH_URL, &body, None) {
+            if resp.status == 200 {
+                let songs = parse_search_songs(&resp.body);
+                if let Some(best) = songs
+                    .into_iter()
+                    .filter(|t| t.thumbnail_url.starts_with("http"))
+                    .max_by_key(|t| art_match_score(&clean_title, &clean_artist, &t.title, &t.artist))
+                    .filter(|t| art_match_score(&clean_title, &clean_artist, &t.title, &t.artist) >= 40)
+                {
+                    return Some(upgrade_hd_art_url(&best.thumbnail_url));
+                }
+            }
+        }
+    }
+
+    // Ưu tiên 2: iTunes Search API (trả về ảnh bìa gốc 800x800 sắc nét, không cần key).
+    search_itunes_hd_art(&query, &clean_title, &clean_artist)
+}
+
+fn search_itunes_hd_art(query: &str, clean_title: &str, clean_artist: &str) -> Option<String> {
+    let url = format!(
+        "https://itunes.apple.com/search?term={}&media=music&entity=song&limit=5",
+        percent_encode_query(query)
+    );
+    let client = Client::new(WEB_REMIX_UA).ok()?;
+    let resp = client.get(&url, Duration::from_secs(5)).ok()?;
+    if resp.status != 200 {
+        return None;
+    }
+    let root: serde_json::Value = serde_json::from_str(&resp.body).ok()?;
+    let results = root.get("results")?.as_array()?;
+    results
+        .iter()
+        .filter_map(|item| {
+            let t = item.get("trackName")?.as_str()?;
+            let a = item.get("artistName").and_then(|v| v.as_str()).unwrap_or("");
+            let art = item
+                .get("artworkUrl100")
+                .or_else(|| item.get("artworkUrl60"))?
+                .as_str()?;
+            let score = art_match_score(clean_title, clean_artist, t, a);
+            Some((score, art))
+        })
+        .max_by_key(|(score, _)| *score)
+        .filter(|(score, _)| *score >= 45)
+        .map(|(_, art)| upgrade_hd_art_url(art))
+}
+
+fn upgrade_hd_art_url(url: &str) -> String {
+    if url.contains("googleusercontent.com") {
+        if let Some((base, _)) = url.split_once('=') {
+            return format!("{base}=w800-h800-l90-rj");
+        }
+    }
+    if url.contains("mzstatic.com") {
+        return url
+            .replace("100x100bb", "800x800bb")
+            .replace("60x60bb", "800x800bb");
+    }
+    url.to_string()
+}
+
+fn strip_media_noise(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut depth_paren = 0u32;
+    let mut depth_bracket = 0u32;
+    for ch in raw.chars() {
+        match ch {
+            '(' => depth_paren += 1,
+            ')' => depth_paren = depth_paren.saturating_sub(1),
+            '[' => depth_bracket += 1,
+            ']' => depth_bracket = depth_bracket.saturating_sub(1),
+            '|' => break,
+            _ if depth_paren == 0 && depth_bracket == 0 => out.push(ch),
+            _ => {}
+        }
+    }
+    out.replace(" - Topic", "")
+        .replace(" - Official", "")
+        .replace(" Official", "")
+        .trim()
+        .to_string()
+}
+
+fn norm_art_words(s: &str) -> Vec<String> {
+    const STOP: &[&str] = &[
+        "official", "video", "music", "mv", "audio", "lyric", "lyrics", "visualizer",
+        "topic", "hd", "4k", "ft", "feat", "prod", "remix", "cover",
+    ];
+    s.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty() && !STOP.contains(w))
+        .map(str::to_string)
+        .collect()
+}
+
+fn art_match_score(needle_title: &str, needle_artist: &str, cand_title: &str, cand_artist: &str) -> i32 {
+    let nt = norm_art_words(needle_title);
+    let ct = norm_art_words(cand_title);
+    if nt.is_empty() || ct.is_empty() {
+        return 0;
+    }
+    let matched_t = nt.iter().filter(|w| ct.contains(w)).count();
+    let title_ratio = (matched_t * 100) / nt.len().max(1);
+    let mut score = title_ratio as i32;
+    if matched_t == nt.len() && nt.len() == ct.len() {
+        score += 20;
+    }
+    let na = norm_art_words(needle_artist);
+    let ca = norm_art_words(cand_artist);
+    if !na.is_empty() && !ca.is_empty() {
+        let matched_a = na.iter().filter(|w| ca.contains(w)).count();
+        if matched_a > 0 {
+            score += ((matched_a * 35) / na.len().max(1)) as i32;
+        }
+    }
+    score
+}
+
+fn percent_encode_query(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() * 2);
+    for b in s.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char);
+            }
+            b' ' => out.push('+'),
+            _ => {
+                use std::fmt::Write;
+                let _ = write!(out, "%{b:02X}");
+            }
+        }
+    }
+    out
 }
 
 // ------------------------------------------------------------ Khởi tạo WasapiPlayer & Giải mã luồng YouTube
@@ -2557,7 +2784,7 @@ struct ProgressiveHttpSource {
 
 impl ProgressiveHttpSource {
     fn start(url: String, user_agent: String, total_len: u64, chunk0: &[u8], cache_path: PathBuf) -> Result<Self, String> {
-        let num_chunks = ((total_len + STREAM_CHUNK_SIZE - 1) / STREAM_CHUNK_SIZE).max(1) as usize;
+        let num_chunks = total_len.div_ceil(STREAM_CHUNK_SIZE).max(1) as usize;
         if let Some(parent) = cache_path.parent() {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
@@ -2750,14 +2977,14 @@ fn pick_next_chunk(st: &ProgressiveState, full_cache: bool) -> Option<usize> {
         }
     }
     let end = (st.playhead + PREFETCH_AHEAD_CHUNKS).min(st.chunks.len());
-    for i in st.playhead..end {
-        if st.chunks[i] == ChunkState::Empty {
+    for (i, state) in st.chunks.iter().enumerate().take(end).skip(st.playhead) {
+        if *state == ChunkState::Empty {
             return Some(i);
         }
     }
     if full_cache {
-        for i in 0..st.chunks.len() {
-            if st.chunks[i] == ChunkState::Empty {
+        for (i, state) in st.chunks.iter().enumerate() {
+            if *state == ChunkState::Empty {
                 return Some(i);
             }
         }
@@ -2988,7 +3215,7 @@ fn prune_audio_cache_dir(dir: &PathBuf, keep: usize) {
     if files.len() <= keep {
         return;
     }
-    files.sort_by(|a, b| b.0.cmp(&a.0));
+    files.sort_by_key(|a| std::cmp::Reverse(a.0));
     for (_, old) in files.into_iter().skip(keep) {
         let _ = fs::remove_file(old);
     }
@@ -3536,7 +3763,7 @@ fn encode_pbgra_png(img: &crate::gfx::Image) -> Option<Vec<u8>> {
         return None;
     }
     let mut rgba = Vec::with_capacity(img.pixels.len());
-    for px in img.pixels.chunks_exact(4) {
+    for px in img.pixels.as_chunks::<4>().0 {
         let (b, g, r, a) = (px[0], px[1], px[2], px[3]);
         if a > 0 && a < 255 {
             let af = a as u16;
@@ -3614,7 +3841,7 @@ mod tests {
         }
         let pos2 = player.position_s();
         println!("WASAPI VERIFIED SEEK: pos_after_seek_120s={pos2:.3}s");
-        assert!(pos2 >= 120.3 && pos2 < 125.0, "expected position advancing past 120.3s, got {pos2}");
+        assert!((120.3..125.0).contains(&pos2), "expected position advancing past 120.3s, got {pos2}");
 
         player.pause();
     }
