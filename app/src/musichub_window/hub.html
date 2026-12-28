@@ -2953,6 +2953,97 @@
       color: var(--text-3);
       font-size: 13px;
     }
+
+    /* Hộp thoại xác nhận (Xoá playlist, ...) */
+    .confirm-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 560;
+      background: rgba(5, 8, 16, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s var(--ease);
+    }
+
+    .confirm-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .confirm-card {
+      width: min(360px, 100%);
+      padding: 20px 20px 18px 20px;
+      border-radius: 18px;
+      background: var(--bg-panel);
+      border: 1px solid var(--pill-border);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      transform: translate3d(0, 10px, 0) scale(0.96);
+      transition: transform 0.22s var(--ease);
+    }
+
+    .confirm-backdrop.open .confirm-card {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .confirm-title {
+      font-size: 15.5px;
+      font-weight: 740;
+      color: var(--text);
+      margin-bottom: 7px;
+    }
+
+    .confirm-desc {
+      font-size: 12.8px;
+      line-height: 1.48;
+      color: var(--text-2);
+      margin-bottom: 18px;
+    }
+
+    .confirm-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .confirm-btn {
+      height: 34px;
+      padding: 0 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 660;
+      transition: background 0.15s, filter 0.15s, transform 0.12s var(--ease);
+    }
+
+    .confirm-btn:active {
+      transform: scale(0.96);
+    }
+
+    .confirm-btn.cancel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .confirm-btn.cancel:hover {
+      background: var(--surface-hover);
+    }
+
+    .confirm-btn.danger {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.36);
+    }
+
+    .confirm-btn.danger:hover {
+      filter: brightness(1.08);
+    }
   </style>
 </head>
 
@@ -3447,6 +3538,16 @@
   </section>
 
   <div class="ctx-menu" id="ctxMenu"></div>
+  <div class="confirm-backdrop" id="confirmModal">
+    <div class="confirm-card" role="dialog" aria-modal="true">
+      <div class="confirm-title" id="confirmTitle"></div>
+      <div class="confirm-desc" id="confirmDesc"></div>
+      <div class="confirm-actions">
+        <button class="confirm-btn cancel" id="btnConfirmCancel">Huỷ</button>
+        <button class="confirm-btn danger" id="btnConfirmOk">Xoá</button>
+      </div>
+    </div>
+  </div>
   <div class="toast" id="toastEl"></div>
 
   <script>
@@ -3509,6 +3610,10 @@
           add_folder: 'Thêm thư mục',
           rescan: 'Quét lại',
           del_pl: 'Xoá playlist',
+          del_pl_confirm_title: 'Xoá playlist này?',
+          del_pl_confirm_desc: 'Bạn có chắc chắn muốn xoá playlist "{name}" không? Thao tác này không thể hoàn tác.',
+          cancel: 'Huỷ',
+          confirm_del: 'Xoá playlist',
           refresh_pl: 'Làm mới',
           songs_unit: 'bài',
           idle_title: 'Chưa phát nhạc',
@@ -3593,6 +3698,10 @@
           add_folder: 'Add folder',
           rescan: 'Rescan',
           del_pl: 'Delete playlist',
+          del_pl_confirm_title: 'Delete this playlist?',
+          del_pl_confirm_desc: 'Are you sure you want to delete "{name}"? This action cannot be undone.',
+          cancel: 'Cancel',
+          confirm_del: 'Delete',
           refresh_pl: 'Refresh',
           songs_unit: 'songs',
           idle_title: 'Nothing playing',
@@ -4814,6 +4923,20 @@
         };
       }
 
+      let confirmAction = null;
+      function openConfirm(title, desc, okLabel, onOk) {
+        confirmAction = onOk;
+        $('confirmTitle').textContent = title;
+        $('confirmDesc').textContent = desc;
+        $('btnConfirmCancel').textContent = tr('cancel');
+        $('btnConfirmOk').textContent = okLabel;
+        $('confirmModal').classList.add('open');
+      }
+      function closeConfirm() {
+        confirmAction = null;
+        $('confirmModal').classList.remove('open');
+      }
+
       let toastTimer = null;
       function toast(msg) {
         if (!msg) return;
@@ -5160,7 +5283,21 @@
           if (act === 'rescan-dir') { post({ type: 'rescan_local' }); return; }
           if (act === 'rm-dir') { post({ type: 'remove_local_folder', folder: actEl.dataset.dir }); return; }
           if (act === 'refresh-pl') { post({ type: 'refresh_playlist', playlist_id: actEl.dataset.pl }); return; }
-          if (act === 'del-pl') { post({ type: 'delete_playlist', playlist_id: actEl.dataset.pl }); goView('home', false); return; }
+          if (act === 'del-pl') {
+            const plId = actEl.dataset.pl;
+            const pl = S.playlists.find((p) => p.id === plId);
+            const plName = pl ? pl.name : 'Playlist';
+            openConfirm(
+              tr('del_pl_confirm_title'),
+              tr('del_pl_confirm_desc').replace('{name}', plName),
+              tr('confirm_del'),
+              () => {
+                post({ type: 'delete_playlist', playlist_id: plId });
+                goView('home', false);
+              }
+            );
+            return;
+          }
 
           const row = e.target.closest('[data-tid]');
           if (!row) return;
@@ -5304,6 +5441,14 @@
             syncOverlays();
           }
         });
+        $('btnConfirmCancel').onclick = closeConfirm;
+        $('btnConfirmOk').onclick = () => {
+          const fn = confirmAction;
+          closeConfirm();
+          if (typeof fn === 'function') fn();
+        };
+        $('confirmModal').onclick = (e) => { if (e.target === $('confirmModal')) closeConfirm(); };
+
         document.addEventListener('keydown', (e) => {
           const typing = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA';
           if (e.code === 'Space' && !typing) { e.preventDefault(); post({ type: 'toggle_play' }); }
@@ -5313,6 +5458,7 @@
             goView('search');
             setTimeout(() => { const i = $('searchInput'); if (i) i.focus(); }, 30);
           } else if (e.key === 'Escape') {
+            if ($('confirmModal').classList.contains('open')) { closeConfirm(); return; }
             $('ctxMenu').classList.remove('open');
             if (UI.queueOpen) { UI.queueOpen = false; syncOverlays(); }
             else if (UI.sidebarOpen) { UI.sidebarOpen = false; syncOverlays(); }
