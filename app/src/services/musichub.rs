@@ -195,6 +195,7 @@ struct HubSnapshot<'a> {
     lang: &'static str,
     dark_mode: bool,
     current: Option<HubTrack>,
+    art_color: Option<[u8; 3]>,
     playing: bool,
     loading: bool,
     position_s: f64,
@@ -637,6 +638,7 @@ struct HubWorker {
     lyrics_offset_s: f64,
 
     current: Option<HubTrack>,
+    current_art_color: Option<[u8; 3]>,
     playing: bool,
     loading: bool,
     position_s: f64,
@@ -720,6 +722,7 @@ impl HubWorker {
             lib_dirty: false,
             last_save: Instant::now(),
             current: None,
+            current_art_color: None,
             playing: false,
             loading: false,
             position_s: 0.0,
@@ -1038,19 +1041,22 @@ impl HubWorker {
                 }
             }
             WorkerMsg::ExternalArt { track_key, art } => {
-                if self.ext_session.as_ref().is_some_and(|e| e.track_key == track_key) {
+                let mut updated = false;
+                if let Some(ext) = self.ext_session.as_mut().filter(|e| e.track_key == track_key) {
                     if let Some(img) = art {
+                        ext.art_color = Some(img.accent_color());
                         if let Some(png) = encode_pbgra_png(&img) {
                             if let Ok(mut g) = self.ext_art_png.lock() {
                                 *g = png;
                             }
                             self.ext_art_gen = self.ext_art_gen.wrapping_add(1);
                             self.ext_has_art = true;
-                            if self.ext_active {
-                                self.push_full_state();
-                            }
+                            updated = true;
                         }
                     }
+                }
+                if updated && self.ext_active {
+                    self.push_full_state();
                 }
             }
             WorkerMsg::LocalFolderPicked(folder) => {
@@ -1212,6 +1218,23 @@ impl HubWorker {
                 }
             }
             WorkerMsg::ArtDecoded { track_key, art } => {
+                let matches_cur = self
+                    .current
+                    .as_ref()
+                    .is_some_and(|c| MediaSession::make_track_key(&c.title, &c.artist, &c.album) == track_key);
+                if matches_cur {
+                    self.current_art_color = art.as_ref().map(|img| {
+                        let c = img.accent_color();
+                        [
+                            (c.r.clamp(0.0, 1.0) * 255.0).round() as u8,
+                            (c.g.clamp(0.0, 1.0) * 255.0).round() as u8,
+                            (c.b.clamp(0.0, 1.0) * 255.0).round() as u8,
+                        ]
+                    });
+                    if !self.ext_active {
+                        self.push_full_state();
+                    }
+                }
                 self.sink.send(AppEvent::HubMediaArt { track_key, art });
             }
             WorkerMsg::PlayerOpened { duration_s } => {
@@ -1573,6 +1596,7 @@ impl HubWorker {
         }
 
         self.current = Some(track.clone());
+        self.current_art_color = None;
         self.loading = true;
         self.playing = false;
         self.position_s = 0.0;
@@ -1905,7 +1929,7 @@ impl HubWorker {
         if !self.window_open.load(Ordering::Relaxed) {
             return;
         }
-        let (current, playing, loading, position_s, duration_s) = if self.ext_active {
+        let (current, art_color, playing, loading, position_s, duration_s) = if self.ext_active {
             if let Some(ext) = &self.ext_session {
                 let now = crate::clock::mono();
                 let pos = ext.timeline.position_at(now);
@@ -1919,6 +1943,13 @@ impl HubWorker {
                 } else {
                     String::new()
                 };
+                let rgb = ext.art_color.map(|c| {
+                    [
+                        (c.r.clamp(0.0, 1.0) * 255.0).round() as u8,
+                        (c.g.clamp(0.0, 1.0) * 255.0).round() as u8,
+                        (c.b.clamp(0.0, 1.0) * 255.0).round() as u8,
+                    ]
+                });
                 let trk = HubTrack {
                     id: format!("ext:{}", ext.track_key),
                     source: TrackSource::External,
@@ -1931,16 +1962,16 @@ impl HubWorker {
                     thumbnail_url: thumb,
                     has_local_art: false,
                 };
-                (Some(trk), ext.is_playing(), false, pos, ext.timeline.duration_s)
+                (Some(trk), rgb, ext.is_playing(), false, pos, ext.timeline.duration_s)
             } else {
-                (None, false, false, 0.0, 0.0)
+                (None, None, false, false, 0.0, 0.0)
             }
         } else {
             let mut c = self.current.clone();
             if let Some(ref mut cur) = c {
                 self.decorate_track(cur);
             }
-            (c, self.playing, self.loading, self.position_s, self.duration_s)
+            (c, self.current_art_color, self.playing, self.loading, self.position_s, self.duration_s)
         };
         let mut queue = self.queue.clone();
         for t in &mut queue {
@@ -2011,6 +2042,7 @@ impl HubWorker {
             },
             dark_mode: self.lib.dark_mode.unwrap_or(true),
             current,
+            art_color,
             playing,
             loading,
             position_s,

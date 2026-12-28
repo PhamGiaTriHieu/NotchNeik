@@ -342,7 +342,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Viên thuốc phát nhạc trung tâm tự co giãn gọn gàng trong grid */
+  /* Viên thuốc phát nhạc trung tâm hiện đại, cân đối */
   .pill-center-wrap {
     display: flex;
     justify-content: center;
@@ -351,45 +351,54 @@
   .player-pill {
     position: relative;
     width: 100%;
-    max-width: 440px;
+    max-width: 472px;
     min-width: 0;
-    height: 44px;
-    padding: 0 10px 0 6px;
+    height: 48px;
+    padding: 0 12px 4px 8px;
     border-radius: 999px;
     background: var(--pill-bg);
-    border: 1px solid var(--pill-border);
-    box-shadow: var(--shadow-pill);
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    border: 1.5px solid var(--pill-art-border, var(--pill-border));
+    box-shadow: var(--shadow-pill), var(--pill-art-glow, 0 0 0 transparent), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     overflow: hidden;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition: border-color 0.45s var(--ease), box-shadow 0.45s var(--ease), background 0.22s;
   }
-  .player-pill:hover { border-color: rgba(var(--accent-rgb), 0.38); }
+  html[data-theme="light"] .player-pill {
+    box-shadow: var(--shadow-pill), var(--pill-art-glow, 0 0 0 transparent), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+  .player-pill:hover {
+    border-color: var(--pill-art-border-hover, rgba(var(--accent-rgb), 0.48));
+    box-shadow: var(--shadow-pill), var(--pill-art-glow-hover, 0 0 0 1px rgba(var(--accent-rgb), 0.14)), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
 
   .pill-track {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     min-width: 0;
     flex: 1;
     cursor: pointer;
-    padding: 3px 4px 3px 0;
+    padding: 2px 4px 2px 0;
     border-radius: 999px;
   }
   .pill-art {
-    width: 32px;
-    height: 32px;
+    width: 33px;
+    height: 33px;
     border-radius: 50%;
     overflow: hidden;
     flex-shrink: 0;
     background: var(--surface);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.26);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.30), 0 0 0 1.5px rgba(255, 255, 255, 0.14);
   }
-  .pill-meta { min-width: 0; display: flex; flex-direction: column; line-height: 1.22; }
+  .pill-meta { min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.2; }
   .pill-title {
-    font-size: 12.5px;
-    font-weight: 650;
+    font-size: 12.6px;
+    font-weight: 680;
+    letter-spacing: -0.01em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -402,7 +411,7 @@
     text-overflow: ellipsis;
   }
 
-  .pill-group { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  .pill-group { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
   .pill-sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
 
   .ic-btn {
@@ -414,16 +423,30 @@
     justify-content: center;
     color: var(--text-2);
     position: relative;
-    transition: background 0.14s, color 0.14s, transform 0.12s;
+    transition: background 0.15s, color 0.15s, transform 0.13s var(--ease), box-shadow 0.15s;
   }
   .ic-btn:hover { background: var(--surface-hover); color: var(--text); }
-  .ic-btn:active { transform: scale(0.92); }
+  .ic-btn:active { transform: scale(0.91); }
   .ic-btn.main { color: var(--text); }
+  .ic-btn.play-primary {
+    width: 31px;
+    height: 31px;
+    background: var(--cta-bg);
+    color: var(--cta-fg);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.24);
+  }
+  .ic-btn.play-primary:hover {
+    background: var(--cta-bg);
+    color: var(--cta-fg);
+    transform: scale(1.06);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.30);
+  }
+  .ic-btn.play-primary:active { transform: scale(0.95); }
   .ic-btn.on { color: var(--accent); background: rgba(var(--accent-rgb), 0.16); }
   .ic-btn.is-loading::after {
     content: '';
     position: absolute;
-    inset: 2px;
+    inset: -2px;
     border-radius: 50%;
     border: 2px solid transparent;
     border-top-color: var(--accent);
@@ -439,18 +462,42 @@
     font-weight: 800;
   }
 
-  .pill-prog-track {
+  /* Thanh tiến trình cân đối, có rãnh nền mờ & cho phép bấm tua trực tiếp */
+  .pill-prog-hit {
     position: absolute;
-    left: 16px;
-    right: 16px;
+    left: 26px;
+    right: 26px;
     bottom: 0;
-    height: 2.4px;
-    pointer-events: none;
+    height: 9px;
+    display: flex;
+    align-items: flex-end;
+    padding-bottom: 3px;
+    cursor: pointer;
+    z-index: 4;
+  }
+  .pill-prog-track {
+    width: 100%;
+    height: 2.6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.11);
+    overflow: hidden;
+    transition: height 0.16s var(--ease), background 0.16s;
+  }
+  html[data-theme="light"] .pill-prog-track {
+    background: rgba(15, 23, 42, 0.10);
+  }
+  .pill-prog-hit:hover .pill-prog-track {
+    height: 4px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+  html[data-theme="light"] .pill-prog-hit:hover .pill-prog-track {
+    background: rgba(15, 23, 42, 0.16);
   }
   .pill-prog-fill {
     width: 100%;
     height: 100%;
-    background: linear-gradient(90deg, #22d3ee, #818cf8, #c084fc);
+    border-radius: 99px;
+    background: var(--pill-art-grad, linear-gradient(90deg, #38bdf8 0%, #818cf8 55%, #c084fc 100%));
     transform-origin: left center;
     transform: scaleX(0);
     will-change: transform;
@@ -1853,27 +1900,31 @@
           </div>
           <div class="pill-group">
             <button class="ic-btn main" id="btnPillPrev" title="Bài trước">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+              <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
             </button>
-            <button class="ic-btn main" id="btnPillPlay" title="Phát / Tạm dừng (Space)"></button>
+            <button class="ic-btn play-primary" id="btnPillPlay" title="Phát / Tạm dừng (Space)"></button>
             <button class="ic-btn main" id="btnPillNext" title="Bài tiếp">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+              <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
             </button>
           </div>
           <div class="pill-sep"></div>
-          <div class="pill-group pill-extra-group">
-            <button class="ic-btn" id="btnPillShuffle" title="Phát ngẫu nhiên">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
-            </button>
-            <button class="ic-btn" id="btnPillRepeat" title="Lặp lại">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-              <span class="rep-one" id="pillRepOne" style="display:none">1</span>
+          <div class="pill-group">
+            <div class="pill-group pill-extra-group">
+              <button class="ic-btn" id="btnPillShuffle" title="Phát ngẫu nhiên">
+                <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+              </button>
+              <button class="ic-btn" id="btnPillRepeat" title="Lặp lại">
+                <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                <span class="rep-one" id="pillRepOne" style="display:none">1</span>
+              </button>
+            </div>
+            <button class="ic-btn" id="btnPillNowPlaying" title="Trang Now Playing & Lời bài hát">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             </button>
           </div>
-          <button class="ic-btn" id="btnPillNowPlaying" title="Trang Now Playing & Lời bài hát">
-            <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          </button>
-          <div class="pill-prog-track"><div class="pill-prog-fill" id="pillProgFill"></div></div>
+          <div class="pill-prog-hit" id="pillProgHit" title="Bấm để tua nhanh">
+            <div class="pill-prog-track"><div class="pill-prog-fill" id="pillProgFill"></div></div>
+          </div>
         </div>
       </div>
 
@@ -2272,6 +2323,7 @@
     lang: 'vi',
     dark_mode: true,
     current: null,
+    art_color: null,
     playing: false,
     loading: false,
     position_s: 0,
@@ -2537,6 +2589,26 @@
       drawNowPlayingAmbient(cur ? cur.thumbnail_url : '');
     }
 
+    // Đồng bộ màu viền & ánh sáng thanh phát nhạc theo màu chủ đạo của ảnh bài hát
+    const pillEl = $('playerPill');
+    if (Array.isArray(S.art_color) && S.art_color.length === 3) {
+      const [r, g, b] = S.art_color;
+      const r2 = Math.min(255, Math.round(r * 0.72 + 85));
+      const g2 = Math.min(255, Math.round(g * 0.72 + 70));
+      const b2 = Math.min(255, Math.round(b * 0.72 + 95));
+      pillEl.style.setProperty('--pill-art-border', `rgba(${r}, ${g}, ${b}, ${S.dark_mode ? 0.58 : 0.48})`);
+      pillEl.style.setProperty('--pill-art-border-hover', `rgba(${r}, ${g}, ${b}, ${S.dark_mode ? 0.84 : 0.72})`);
+      pillEl.style.setProperty('--pill-art-glow', `0 0 18px rgba(${r}, ${g}, ${b}, ${S.dark_mode ? 0.26 : 0.16})`);
+      pillEl.style.setProperty('--pill-art-glow-hover', `0 0 24px rgba(${r}, ${g}, ${b}, ${S.dark_mode ? 0.40 : 0.25})`);
+      pillEl.style.setProperty('--pill-art-grad', `linear-gradient(90deg, rgb(${r}, ${g}, ${b}) 0%, rgb(${r2}, ${g2}, ${b2}) 100%)`);
+    } else {
+      pillEl.style.removeProperty('--pill-art-border');
+      pillEl.style.removeProperty('--pill-art-border-hover');
+      pillEl.style.removeProperty('--pill-art-glow');
+      pillEl.style.removeProperty('--pill-art-glow-hover');
+      pillEl.style.removeProperty('--pill-art-grad');
+    }
+
     $('pillTitle').textContent = cur ? cur.title : tr('idle_title');
     $('pillArtist').textContent = cur ? (S.loading ? tr('loading_sub') : cur.artist) : tr('idle_sub');
     $('btnPillPlay').innerHTML = S.playing ? svgPause(15) : svgPlay(15);
@@ -2626,24 +2698,40 @@
     const host = $('viewStage');
 
     if (UI.view === 'home') {
-      const cards = (S.has_real_history ? S.recent : S.home_discovery).slice(0, 6);
+      const moodObj = MOODS.find((m) => m.id === S.active_mood) || MOODS[0];
+      const moodLabel = S.lang === 'en' ? moodObj.en : moodObj.vi;
+      const moodCards = S.home_discovery.slice(0, 6);
+      const recentCards = S.has_real_history ? S.recent.slice(0, 6) : [];
       const top10 = S.most_played.slice(0, 10);
       const zcShown = S.zing_chart.slice(0, UI.zingLimit);
       const cur = S.current;
       const sig = [
         'home', S.lang, S.active_mood, S.mood_loading, UI.heroSlide, UI.zingLimit,
         cur ? `${cur.id}:${S.playing}` : 'none',
-        cards.map((t) => t.id).join(','),
+        moodCards.map((t) => t.id).join(','),
+        recentCards.map((t) => t.id).join(','),
         top10.map((x) => `${x.track.id}:${x.play_count}`).join(','),
         zcShown.map((t) => t.id).join(','),
         S.zing_chart.length,
       ].join('|');
       if (sig === UI.viewSig) { patchLiveBadges(); return; }
       UI.viewSig = sig;
-      ctxList = cards.length ? cards : S.home_discovery;
-      remember(cards);
+      ctxList = recentCards.length ? recentCards : S.home_discovery;
+      remember(moodCards);
+      remember(recentCards);
       remember(top10.map((x) => x.track));
       remember(S.zing_chart);
+
+      const renderCardGrid = (list) => list.map((t) => {
+        const isCur = cur && cur.id === t.id;
+        return `
+        <div class="sq-card ${isCur ? 'is-current' : ''}" data-tid="${esc(t.id)}" data-act="play-row">
+          <div class="sq-art">${coverHtml(t, true)}<div class="sq-play-fab">${isCur && S.playing ? svgPause(14) : svgPlay(14)}</div></div>
+          <div class="sq-title">${esc(t.title)}</div>
+          <div class="sq-sub">${esc(t.artist)}</div>
+        </div>
+      `;
+      }).join('');
 
       const slides = [
         {
@@ -2688,32 +2776,33 @@
         </section>
 
         <div class="home-body">
-          <div class="chip-row">
-            ${MOODS.map((m) => `<button class="chip ${S.active_mood === m.id ? 'active' : ''}" data-act="mood" data-mood="${m.id}">${esc(S.lang === 'en' ? m.en : m.vi)}</button>`).join('')}
-          </div>
+          <section data-ctx-scope="mood">
+            <div class="chip-row" style="margin-bottom:14px">
+              ${MOODS.map((m) => `<button class="chip ${S.active_mood === m.id ? 'active' : ''}" data-act="mood" data-mood="${m.id}">${esc(S.lang === 'en' ? m.en : m.vi)}</button>`).join('')}
+            </div>
+            <div class="sec-head">
+              <div class="sec-title-wrap">
+                <h2 class="sec-title">${esc(moodLabel)}</h2>
+                ${moodCards.length ? `<button class="sec-more" data-act="play-mood">${esc(tr('play_all'))}</button>` : ''}
+              </div>
+            </div>
+            ${S.mood_loading
+              ? `<div class="empty-box">${esc(tr('searching'))}</div>`
+              : (moodCards.length
+                  ? `<div class="cards-grid">${renderCardGrid(moodCards)}</div>`
+                  : `<div class="empty-box">${esc(tr('empty'))}</div>`)}
+          </section>
 
+          ${recentCards.length ? `
           <section>
             <div class="sec-head">
               <div class="sec-title-wrap">
-                <h2 class="sec-title">${esc(S.has_real_history ? tr('recent_sec') : tr('discover_sec'))}</h2>
+                <h2 class="sec-title">${esc(tr('recent_sec'))}</h2>
                 <button class="sec-more" data-act="goto-recent">${esc(tr('see_all'))}</button>
               </div>
             </div>
-            ${S.mood_loading && !cards.length
-              ? `<div class="empty-box">${esc(tr('searching'))}</div>`
-              : `<div class="cards-grid" ${S.has_real_history ? 'data-recent-scope="1"' : ''}>
-                  ${cards.map((t) => {
-                    const isCur = cur && cur.id === t.id;
-                    return `
-                    <div class="sq-card ${isCur ? 'is-current' : ''}" data-tid="${esc(t.id)}" data-act="play-row">
-                      <div class="sq-art">${coverHtml(t, true)}<div class="sq-play-fab">${isCur && S.playing ? svgPause(14) : svgPlay(14)}</div></div>
-                      <div class="sq-title">${esc(t.title)}</div>
-                      <div class="sq-sub">${esc(t.artist)}</div>
-                    </div>
-                  `;
-                  }).join('')}
-                </div>`}
-          </section>
+            <div class="cards-grid" data-recent-scope="1">${renderCardGrid(recentCards)}</div>
+          </section>` : ''}
 
           <section>
             <div class="sec-head"><h2 class="sec-title">${esc(tr('top_sec'))}</h2></div>
@@ -3279,6 +3368,16 @@
     $('btnPillNext').onclick = () => post({ type: 'next' });
     $('btnPillShuffle').onclick = () => post({ type: 'toggle_shuffle' });
     $('btnPillRepeat').onclick = () => post({ type: 'cycle_repeat' });
+    $('pillProgHit').onclick = (e) => {
+      e.stopPropagation();
+      const dur = S.duration_s || (S.current ? S.current.duration_s : 0);
+      if (dur <= 0) return;
+      const rc = $('pillProgHit').getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rc.left) / Math.max(1, rc.width)));
+      S.position_s = ratio * dur;
+      UI.sampleMono = performance.now();
+      post({ type: 'seek', position_s: S.position_s });
+    };
 
     $('btnQueueAutoplay').onclick = () => post({ type: 'toggle_autoplay' });
 
@@ -3435,6 +3534,7 @@
         return;
       }
       if (act === 'play-ctx') { if (ctxList.length) post({ type: 'play_track', track: ctxList[0], context_queue: ctxList }); return; }
+      if (act === 'play-mood') { if (S.home_discovery.length) post({ type: 'play_track', track: S.home_discovery[0], context_queue: S.home_discovery }); return; }
       if (act === 'play-zingchart') { if (S.zing_chart.length) post({ type: 'play_track', track: S.zing_chart[0], context_queue: S.zing_chart }); return; }
       if (act === 'more-zingchart') { UI.zingLimit = Math.min(S.zing_chart.length, UI.zingLimit + 10); UI.viewSig = ''; renderView(); return; }
       if (act === 'add-dir') { post({ type: 'add_local_folder' }); return; }
@@ -3457,8 +3557,14 @@
         if (S.current && S.current.id === track.id) {
           post({ type: 'toggle_play' });
         } else {
-          const isZc = Boolean(row.closest('[data-ctx-scope="zingchart"]'));
-          post({ type: 'play_track', track, context_queue: isZc ? S.zing_chart : ctxList });
+          const scopeEl = row.closest('[data-ctx-scope]');
+          const scope = scopeEl ? scopeEl.dataset.ctxScope : '';
+          const queue = scope === 'zingchart'
+            ? S.zing_chart
+            : scope === 'mood'
+              ? S.home_discovery
+              : ctxList;
+          post({ type: 'play_track', track, context_queue: queue });
         }
       }
     };
