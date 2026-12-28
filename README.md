@@ -14,7 +14,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20(x64%20%C2%B7%20ARM64)-0078D4?style=flat-square&logo=windows">
   <a href="https://github.com/toolbykien/NotchNeik/releases/latest"><img alt="Download Latest Release" src="https://img.shields.io/badge/download-Latest%20Release-10B981?style=flat-square&logo=github"></a>
   <img alt="Language" src="https://img.shields.io/badge/built%20with-Rust-CE422B?style=flat-square&logo=rust">
-  <img alt="Version" src="https://img.shields.io/badge/version-v2.2.1-22D3EE?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-v3.0.1-22D3EE?style=flat-square">
   <img alt="i18n" src="https://img.shields.io/badge/i18n-Ti%E1%BA%BFng%20Vi%E1%BB%87t%20%C2%B7%20English-818CF8?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-30D158?style=flat-square">
 </p>
@@ -45,6 +45,15 @@ Khi thu gọn, Notch hiển thị gọn gàng đồng hồ, ngày dương/âm, m
 - Tự động tìm và đồng bộ **lời bài hát** (ưu tiên khớp từng từ kiểu karaoke), hỗ trợ bản dịch song ngữ và tự căn chỉnh intro MV YouTube qua SponsorBlock.
 - Hiển thị **câu hát trực tiếp ngay trên Notch đóng**, kèm nút bật/tắt micro karaoke và thanh chỉnh **bù độ trễ ±5 giây** để khớp hoàn hảo với nhạc.
 - **Nhận diện bài hát đang phát** chỉ bằng một nút bấm qua **Shazam** (miễn phí, không cần khóa API), hỗ trợ dự phòng bằng AudD.
+
+### 🎧 Music Hub — Trình phát nhạc đa nguồn tích hợp
+- **Cửa sổ độc lập hiện đại**: Mở nhanh từ nút **Mở Music Hub** (khi chưa phát nhạc) hoặc nút mở rộng trên Notch; khung cửa sổ bo góc giữ ấm nền để mở lại tức thì và **đồng bộ 2 chiều** với thanh Notch (hỗ trợ cả nhạc phát từ trình duyệt / Spotify bên ngoài với ảnh bìa độ phân giải gốc).
+- **Đa nguồn nhạc & Cầu nối âm thanh (Audio Bridge)**: Phát trực tiếp bằng trình giải mã thuần Rust **WASAPI + Symphonia** từ **YouTube Music**, **Spotify**, **Zing MP3**, **SoundCloud** và **Nhạc trên máy** (`MP3`, `FLAC`, `M4A`, `WAV`, `OGG`); hỗ trợ **phát dần (progressive streaming)** cho bài hát dài mà không cần chờ tải hết.
+- **Trang chủ khám phá & Bảng xếp hạng**: Gợi ý theo tâm trạng, Nghe gần đây, Nghe nhiều nhất cùng các bảng xếp hạng nổi bật (**Hot Hits Vietnam**, **#zingchart**, **Today's Top Hits**) có ảnh bìa riêng từng bài.
+- **Tìm kiếm tổng hợp đa nguồn**: Tìm bài hát theo từng nguồn riêng, hoặc tìm **Album, Nghệ sĩ, Playlist** song song trên cả **YouTube Music, Spotify, Zing MP3, SoundCloud** — phân nhóm rõ ràng từng nguồn (12 kết quả/nguồn kèm nút *Xem thêm*).
+- **Nhập & làm mới Playlist từ 6 nền tảng**: Dán đường dẫn playlist/album công khai từ **YouTube Music, Spotify, Apple Music, Zing MP3, SoundCloud** và **NhacCuaTui (NCT)**; hỗ trợ nút **Làm mới (↻)** cập nhật tại chỗ không tạo bản trùng, kéo thả sắp xếp hàng đợi và hộp thoại xác nhận khi xoá playlist.
+- **Liên kết tài khoản cá nhân**: Đăng nhập trực tiếp **YouTube Music** và **Spotify** ngay trong ứng dụng (lưu phiên mã hóa bằng **Windows DPAPI**) để xem playlist cá nhân, playlist riêng tư và bài hát đã thích.
+- **Trang Now Playing & Chủ đề Tết**: Giao diện toàn màn hình với nền màu động theo ảnh bìa, lời bài hát đồng bộ từng từ (nút micro karaoke tự phát sáng khi bài hát có LRC), chuyển đổi mượt chế độ **Sáng / Tối** và nút bật/tắt **chủ đề Tết Nguyên Đán** (ảnh nền hoa đào, hoa mai, đèn lồng, pháo hoa riêng cho cả 2 chế độ).
 
 ### 🎬 Quay màn hình MP4, Chụp màn hình & OCR
 - **Quay video màn hình MP4** không giới hạn thời lượng ở chất lượng **30 / 60 FPS**, hỗ trợ ghi âm thanh hệ thống và micro.
@@ -89,6 +98,7 @@ Khi thu gọn, Notch hiển thị gọn gàng đồng hồ, ngày dương/âm, m
 | **`Ctrl+Alt+Z`** *(mặc định)* | Chụp màn hình (ẩn Notch). |
 | **`Ctrl+Shift+Z`** *(mặc định)* | Chụp màn hình (kèm Notch). |
 | **`Ctrl+F`** *(trong Cài đặt)* | Tìm kiếm nhanh tùy chọn cài đặt. |
+| **`Space` / `Ctrl+K` / `Esc`** *(trong Music Hub)* | Phát hoặc tạm dừng / Mở tìm kiếm nhanh / Đóng khung nổi hoặc Now Playing. |
 
 ---
 
@@ -136,7 +146,8 @@ NotchNeik/
 │   └── src/
 │       ├── capture/         # State trình chỉnh sửa ảnh, rasterizer & phím tắt
 │       ├── devices/         # Mô hình thiết bị & cảnh báo pin
-│       ├── media/           # SMTC timeline, LRC/YRC parser, LRCLIB, NetEase, SponsorBlock, Shazam, cache
+│       ├── media/           # SMTC timeline, LRC/YRC parser, LRCLIB, NetEase, SponsorBlock, Shazam,
+│       │                    # Music Hub library, YouTube Music, Spotify Bridge, Zing MP3, SoundCloud, Apple Music, NCT
 │       ├── productivity/    # Pomodoro, Nước, Công việc, Lịch Âm, Kệ tệp, Clipboard, Ghi chú
 │       ├── system/          # Cài đặt, lưu trữ JSON, telemetry, thời tiết, updater & i18n (en/vi)
 │       └── ui/              # Hình học, spring, kính, theme, linh vật, bố cục các trang & QR
@@ -146,10 +157,11 @@ NotchNeik/
 │       ├── app/             # Vòng đời ứng dụng, thông điệp Win32, frame & lệnh
 │       ├── capture_window/  # Overlay chụp màn hình, kính lúp & thanh công cụ chú thích
 │       ├── gfx/             # Renderer Direct2D / DirectComposition, glass & DWM HostBackdrop
+│       ├── musichub_window/ # Cửa sổ Music Hub (WebView2), giao diện, ảnh nền & đăng nhập YT/Spotify (DPAPI)
 │       ├── pages/           # 8 trang Notch, Lịch biểu & điều khiển trình quay MP4
 │       ├── platform/        # Win32: cửa sổ, affinity, kéo-thả OLE, khay hệ thống, đường dẫn
-│       ├── services/        # Media/SMTC, lyrics, recognize, recorder (MP4+WASAPI), OCR ONNX,
-│       │                    # notifications (UIA), weather, telemetry, LAN Drop, clipboard, updater
+│       ├── services/        # Media/SMTC, Music Hub + WASAPI player, lyrics, recognize, recorder (MP4+WASAPI),
+│       │                    # OCR ONNX, notifications (UIA), weather, telemetry, LAN Drop, clipboard, updater
 │       └── settings_window/ # Cửa sổ Cài đặt Dark Mode & tìm kiếm Ctrl+F
 ├── assets/brand/            # Bộ nhận diện thương hiệu (wordmark, icon, preview)
 └── tools/                   # Script đóng gói release
@@ -161,6 +173,7 @@ NotchNeik/
 
 - **Hoạt động cục bộ mặc định:** công việc, nhật ký uống nước, kệ tệp, ghi chú nhanh và cài đặt chỉ lưu trên máy của bạn (`%APPDATA%\NotchNeik`, bộ nhớ đệm và nhật ký tại `%LOCALAPPDATA%\NotchNeik`).
 - **Kết nối mạng tùy chọn & minh bạch:**
+  - **Music Hub:** lịch sử nghe, bài đã thích và playlist lưu cục bộ tại `%APPDATA%\NotchNeik\musichub.json`; phiên đăng nhập **YouTube Music / Spotify** (nếu người dùng chủ động đăng nhập) được mã hóa bằng **Windows DPAPI** theo đúng tài khoản Windows hiện tại (`ytmusic_auth.bin`, `spotify_auth.bin`) và không bao giờ gửi ra máy chủ trung gian; bộ nhớ đệm âm thanh tạm lưu tại `%LOCALAPPDATA%\NotchNeik\audio_cache` (tự dọn giữ tối đa 20 bài gần nhất).
   - **Lời bài hát:** khi bật *Lời bài hát* hoặc *Lời bài hát trực tiếp trên notch đóng*, gửi siêu dữ liệu bài hát tới [LRCLIB](https://lrclib.net), nguồn dự phòng tùy chọn **NetEase Cloud Music** (mặc định tắt), và tiền tố SHA-256 4 ký tự hex tới **SponsorBlock** cho MV YouTube.
   - **Nhận diện bài hát:** chỉ thu 6 giây âm thanh loopback khi bạn bấm *Nhận diện*; mặc định gửi chữ ký âm thanh (fingerprint, không gửi file âm thanh gốc) tới **Shazam** (`amp.shazam.com`), và chỉ dự phòng sang `api.audd.io` khi có cấu hình / Shazam không tìm thấy.
   - **Thời tiết:** chỉ gọi `ipwho.is` (khi để trống tên thành phố) và `api.open-meteo.com` mỗi 30 phút khi bật cả Widget Thời tiết và trang Tổng quan.
