@@ -43,7 +43,14 @@ unsafe extern "system" fn visual_wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: L
     }
 }
 
-pub fn register_classes(island_proc: WndProc, helper_proc: WndProc, settings_proc: WndProc, capture_proc: WndProc) -> Result<()> {
+pub fn register_classes(
+    island_proc: WndProc,
+    helper_proc: WndProc,
+    settings_proc: WndProc,
+    capture_proc: WndProc,
+    musichub_proc: WndProc,
+    yt_login_proc: WndProc,
+) -> Result<()> {
     unsafe {
         let hinst = GetModuleHandleW(None)?;
         let icon = LoadIconW(hinst, PCWSTR(1 as _)).unwrap_or_default();
@@ -106,6 +113,32 @@ pub fn register_classes(island_proc: WndProc, helper_proc: WndProc, settings_pro
             ..Default::default()
         };
         if RegisterClassExW(&wc5) == 0 {
+            return Err(windows::core::Error::from_win32());
+        }
+        let wc6 = WNDCLASSEXW {
+            cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+            style: CS_DBLCLKS,
+            lpfnWndProc: Some(musichub_proc),
+            hInstance: hinst.into(),
+            hIcon: icon,
+            hCursor: cursor,
+            lpszClassName: crate::musichub_window::MUSICHUB_CLASS,
+            ..Default::default()
+        };
+        if RegisterClassExW(&wc6) == 0 {
+            return Err(windows::core::Error::from_win32());
+        }
+        let wc7 = WNDCLASSEXW {
+            cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+            style: CS_DBLCLKS,
+            lpfnWndProc: Some(yt_login_proc),
+            hInstance: hinst.into(),
+            hIcon: icon,
+            hCursor: cursor,
+            lpszClassName: crate::musichub_window::yt_auth::YTM_LOGIN_CLASS,
+            ..Default::default()
+        };
+        if RegisterClassExW(&wc7) == 0 {
             return Err(windows::core::Error::from_win32());
         }
         Ok(())

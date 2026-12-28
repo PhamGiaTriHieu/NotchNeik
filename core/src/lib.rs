@@ -16,7 +16,9 @@ pub mod system;
 pub mod ui;
 
 // Tái xuất ở gốc crate để giữ tương thích và đường dẫn ngắn trong toàn workspace.
-pub use media::{lrc, lrclib, lyrics_cache, lyrics_lookup, netease, nowplaying, recognize, shazam, sponsorblock, timeline, urlenc};
+pub use media::{
+    lrc, lrclib, lyrics_cache, lyrics_lookup, musichub, netease, nowplaying, recognize, shazam, sponsorblock, timeline, urlenc, ytmusic,
+};
 pub use productivity::{cliphist, datetime, lunar, notes, pomodoro, recur, shelf, todo, water};
 pub use system::{activity, addon, alerts, app_notify, i18n, memo, settings, shell_app, store, sysnews, telemetry, updater, weather};
 pub use ui::{

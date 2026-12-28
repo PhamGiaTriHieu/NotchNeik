@@ -77,8 +77,9 @@ impl LyricsService {
         }
     }
 
-    /// Tìm lời bài hát cho `session`. Yêu cầu mới nhất sẽ thắng.
-    pub fn request(&self, session: &MediaSession) {
+    /// Tìm lời bài hát kèm `video_id` YouTube đã biết (từ Music Hub) để căn chỉnh SponsorBlock & lọc tiêu đề MV.
+    pub fn request_with_video(&self, session: &MediaSession, video_id: Option<String>) {
+        let clean_vid = video_id.filter(|v| !v.trim().is_empty());
         let job = Job {
             track_key: session.track_key.clone(),
             app_id: session.app_id.clone(),
@@ -88,9 +89,9 @@ impl LyricsService {
                 album: session.album.clone(),
                 duration_s: duration_secs(session.timeline.duration_s),
             },
-            browser: nowplaying::is_browser(&session.app_id),
+            browser: clean_vid.is_some() || nowplaying::is_browser(&session.app_id),
             is_video: session.is_video(),
-            video_id: None,
+            video_id: clean_vid,
             attempt: 0,
         };
         let mut q = self.shared.lock();

@@ -108,6 +108,11 @@ impl App {
                 let _ = std::fs::remove_dir_all(paths::clip_images_dir());
             }
         }
+        if old.lyrics_sync_offset != new.lyrics_sync_offset {
+            if let Some(hub) = &self.musichub {
+                hub.set_lyrics_offset(crate::pages::lyrics::effective_sync_lag(new.lyrics_sync_offset));
+            }
+        }
         let want_lyrics = new.pages.music || new.closed_lyrics;
         let had_lyrics = old.pages.music || old.closed_lyrics;
         if want_lyrics
@@ -775,6 +780,10 @@ impl App {
                 Command::Todo(c) => self.todo_cmd(c),
                 Command::Shelf(c) => self.shelf_cmd(c),
                 Command::OpenPlanner(task) => self.open_planner(task),
+                Command::OpenMusicHub => {
+                    self.collapse();
+                    self.open_musichub();
+                }
                 Command::OpenSettings => {
                     // Từ biểu tượng bánh răng: đóng notch và mở cửa sổ cài đặt.
                     self.collapse();
@@ -828,12 +837,19 @@ impl App {
                         }
                         _ => {}
                     }
-                    if let Some(s) = &self.services {
+                    if self.hub_owns_media {
+                        if let Some(h) = &self.musichub {
+                            h.media_cmd(cmd);
+                        }
+                    } else if let Some(s) = &self.services {
                         s.media_cmd(cmd);
                     }
                 }
                 Command::ShowMediaWindow => {
-                    if let Some(m) = &self.st.media {
+                    if self.hub_owns_media {
+                        self.collapse();
+                        self.open_musichub();
+                    } else if let Some(m) = &self.st.media {
                         let title = if m.untitled { "" } else { &m.title };
                         crate::shell::show_media_window(&m.app_id, title);
                     }
@@ -844,12 +860,18 @@ impl App {
                     if let Some(s) = &self.services {
                         s.set_volume(level);
                     }
+                    if let Some(hub) = &self.musichub {
+                        hub.on_system_volume(level, self.st.volume.muted);
+                    }
                 }
                 Command::SetMute(muted) => {
                     // Hiển thị ngay lập tức; thông báo từ Windows sẽ xác nhận sau.
                     self.st.volume.muted = muted;
                     if let Some(s) = &self.services {
                         s.set_mute(muted);
+                    }
+                    if let Some(hub) = &self.musichub {
+                        hub.on_system_volume(self.st.volume.level, muted);
                     }
                 }
                 Command::ToggleLyricsMode => {

@@ -17,6 +17,7 @@ pub mod keys;
 pub mod landrop;
 pub mod lyrics;
 pub mod media;
+pub mod musichub;
 pub mod network;
 pub mod notifications;
 pub mod ocr;
@@ -28,6 +29,7 @@ pub mod shelf_worker;
 pub mod sound;
 pub mod telemetry;
 pub mod updater;
+pub mod wasapi_player;
 pub mod weather;
 
 use crate::commands::MediaCmd;
@@ -258,10 +260,10 @@ impl Services {
 
     /// Tìm lời bài hát cho phiên hiện tại (yêu cầu mới nhất sẽ thắng).
     /// Trả về false nếu dịch vụ lời bài hát chưa chạy.
-    pub fn request_lyrics(&self, session: &MediaSession) -> bool {
+    pub fn request_lyrics(&self, session: &MediaSession, video_id: Option<String>) -> bool {
         match &self.lyrics {
             Some(l) => {
-                l.request(session);
+                l.request_with_video(session, video_id);
                 true
             }
             None => false,

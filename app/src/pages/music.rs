@@ -11,7 +11,9 @@ use crate::state::{AppState, LyricsState, LyricsStatus, RecognizeState};
 use crate::ui::{wid, PillStyle, Ui};
 use notchneik_core::geom::{palette, Color, Point, Rect};
 use notchneik_core::i18n::Text;
-use notchneik_core::music_layout::{fmt_times, layout, mute_command, skip_target, video_layout, volume_command, Layout, SKIP_S};
+use notchneik_core::music_layout::{
+    fmt_times, hub_button_rect, layout, mute_command, skip_target, video_layout, volume_command, Layout, SKIP_S,
+};
 use notchneik_core::nowplaying::video_line;
 use notchneik_core::spring::Spring;
 use notchneik_core::timeline::Timeline;
@@ -82,7 +84,7 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect, lyrics_mode: bool) {
     let Some(m) = st.media.as_ref() else {
         mu.art_scale.snap(1.0);
         mu.volume_reveal.snap(0.0);
-        draw_nothing(ui, body, lyrics_mode);
+        draw_nothing(ui, st, body, lyrics_mode);
         return;
     };
     let mut cmds = Vec::new();
@@ -226,6 +228,15 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect, lyrics_mode: bool) {
     // --- âm lượng
     if l.volume_btn.w > 0.0 {
         draw_volume(ui, st, &l, &mut cmds, dt);
+    }
+
+    // --- mở cửa sổ Music Hub (nằm cạnh phía ngoài nút âm lượng)
+    if l.hub_btn.w > 0.0
+        && ui
+            .pill(wid("music.hub"), l.hub_btn, "", Some(Icon::Expand), PillStyle::Utility)
+            .clicked
+    {
+        cmds.push(Command::OpenMusicHub);
     }
 
     // --- nhận diện bài hát (góc trên bên phải) + thanh kết quả cạnh dưới
@@ -439,8 +450,12 @@ fn lyrics_button_style(lyrics_mode: bool, lyrics: &LyricsState, track_key: &str)
     }
 }
 
-/// Khi không có trình phát: biểu tượng và "Nothing playing".
-fn draw_nothing(ui: &mut Ui, body: Rect, lyrics_mode: bool) {
+/// Khi không có trình phát: biểu tượng, "Nothing playing" và nút mở rộng Music Hub ở hàng dưới bên phải.
+fn draw_nothing(ui: &mut Ui, st: &mut AppState, body: Rect, lyrics_mode: bool) {
+    let hub_r = hub_button_rect(body, lyrics_mode);
+    if hub_r.w > 0.0 && ui.pill(wid("music.hub"), hub_r, "", Some(Icon::Expand), PillStyle::Utility).clicked {
+        st.cmds.push(Command::OpenMusicHub);
+    }
     let w = if lyrics_mode {
         notchneik_core::music_layout::LYRICS_SPLIT_X
     } else {

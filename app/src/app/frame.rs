@@ -1261,6 +1261,197 @@ impl App {
         }
     }
 
+    /// Mở cửa sổ Music Hub độc lập (hiển thị lại tức thì nếu đã giữ ấm sẵn).
+    pub(super) fn open_musichub(&mut self) {
+        if let Some(w) = &self.musichub_win {
+            if let Some(svc) = &self.musichub {
+                if self.st.volume.known {
+                    svc.on_system_volume(self.st.volume.level, self.st.volume.muted);
+                }
+                svc.set_lyrics_offset(crate::pages::lyrics::effective_sync_lag(self.st.settings.lyrics_sync_offset));
+                if !self.hub_owns_media {
+                    svc.on_external_media(self.ext_media.clone());
+                    if let Some(lyrics) = &self.st.lyrics.lyrics {
+                        svc.on_lyrics(
+                            self.st.lyrics.track_key.clone(),
+                            crate::events::LyricsResult::Found {
+                                lyrics: lyrics.clone(),
+                                source: self.st.lyrics.source.clone(),
+                            },
+                        );
+                    }
+                }
+                svc.set_window_open(true);
+            }
+            w.bring_to_front();
+            return;
+        }
+        let default_dark = crate::settings_window::windows_dark(self.simulate);
+        if self.musichub.is_none() {
+            match services::musichub::MusicHubService::start(self.sink.clone(), default_dark) {
+                Ok(svc) => {
+                    self.musichub_dark = default_dark;
+                    if self.st.volume.known {
+                        svc.on_system_volume(self.st.volume.level, self.st.volume.muted);
+                    }
+                    svc.set_lyrics_offset(crate::pages::lyrics::effective_sync_lag(self.st.settings.lyrics_sync_offset));
+                    self.musichub = Some(svc);
+                }
+                Err(e) => {
+                    pwarn!("musichub: service failed to start ({e})");
+                    return;
+                }
+            }
+        }
+        let Some(svc) = &self.musichub else { return };
+        if self.st.volume.known {
+            svc.on_system_volume(self.st.volume.level, self.st.volume.muted);
+        }
+        svc.set_lyrics_offset(crate::pages::lyrics::effective_sync_lag(self.st.settings.lyrics_sync_offset));
+        if !self.hub_owns_media {
+            svc.on_external_media(self.ext_media.clone());
+        }
+        if let Some(lyrics) = &self.st.lyrics.lyrics {
+            svc.on_lyrics(
+                self.st.lyrics.track_key.clone(),
+                crate::events::LyricsResult::Found {
+                    lyrics: lyrics.clone(),
+                    source: self.st.lyrics.source.clone(),
+                },
+            );
+        }
+        let app_url = svc.app_url().to_string();
+        match crate::musichub_window::MusicHubWindow::open(&self.monitor, &app_url, self.musichub_dark) {
+            Ok(w) => {
+                pinfo!("musichub: window opened");
+                svc.set_window_open(true);
+                self.musichub_win = Some(w);
+            }
+            Err(e) => pwarn!("musichub: window not created ({e})"),
+        }
+    }
+
+    pub(crate) fn attach_musichub_webview(
+        &mut self,
+        hwnd: HWND,
+        ctrl: webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
+        wv: webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+    ) {
+        if let Some(win) = self.musichub_win.as_mut().filter(|w| w.hwnd == hwnd) {
+            win.attach_webview(ctrl, wv);
+        } else {
+            unsafe {
+                let _ = ctrl.Close();
+            }
+        }
+    }
+
+    pub(crate) fn mark_musichub_nav_ready(&mut self, hwnd: HWND) {
+        if let Some(win) = self.musichub_win.as_mut().filter(|w| w.hwnd == hwnd) {
+            win.on_navigation_completed();
+        }
+    }
+
+    pub(crate) fn forward_musichub_ui_cmd(&mut self, json_str: &str) {
+        if let Some(svc) = &self.musichub {
+            svc.send_ui_json(json_str);
+        }
+    }
+
+    pub(super) fn handle_musichub(&mut self, hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
+        let (res, status) = {
+            let win = self.musichub_win.as_mut().filter(|w| w.hwnd == hwnd)?;
+            win.handle_wndproc(msg, wp, lp)
+        };
+        match status {
+            crate::musichub_window::HubWinStatus::Active => {}
+            crate::musichub_window::HubWinStatus::Hidden => {
+                pinfo!("musichub: window hidden (kept warm)");
+                if let Some(svc) = &self.musichub {
+                    svc.set_window_open(false);
+                }
+            }
+            crate::musichub_window::HubWinStatus::Destroyed => {
+                pinfo!("musichub: window destroyed");
+                self.musichub_win = None;
+                if let Some(svc) = &self.musichub {
+                    svc.set_window_open(false);
+                }
+            }
+        }
+        res
+    }
+
+    pub(crate) fn open_yt_login(&mut self) {
+        if let Some(w) = &self.yt_login_win {
+            w.bring_to_front();
+            return;
+        }
+        match crate::musichub_window::yt_auth::YtLoginWindow::open(&self.monitor, self.musichub_dark) {
+            Ok(w) => {
+                pinfo!("yt_login: window opened");
+                self.yt_login_win = Some(w);
+            }
+            Err(e) => pwarn!("yt_login: window not created ({e})"),
+        }
+    }
+
+    pub(crate) fn attach_yt_login_webview(
+        &mut self,
+        hwnd: HWND,
+        ctrl: webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
+        wv: webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+    ) {
+        if let Some(win) = self.yt_login_win.as_mut().filter(|w| w.hwnd == hwnd) {
+            win.attach_webview(ctrl, wv);
+        } else {
+            unsafe {
+                let _ = ctrl.Close();
+            }
+        }
+    }
+
+    pub(crate) fn complete_yt_login(&mut self, hwnd: HWND, session: crate::musichub_window::yt_auth::YtAuthSession) {
+        if let Some(svc) = &self.musichub {
+            svc.set_yt_auth(Some(session));
+        }
+        // Không đóng/hủy `ICoreWebView2Controller` đồng bộ ngay bên trong callback COM của WebView2
+        // (gây crash re-entrant); ẩn ngay lập tức rồi gửi `WM_CLOSE` bất đồng bộ qua hàng đợi Win32.
+        if self.yt_login_win.as_ref().is_some_and(|w| w.hwnd == hwnd) {
+            unsafe {
+                let _ = windows::Win32::UI::WindowsAndMessaging::ShowWindow(hwnd, windows::Win32::UI::WindowsAndMessaging::SW_HIDE);
+                let _ = windows::Win32::UI::WindowsAndMessaging::PostMessageW(
+                    hwnd,
+                    windows::Win32::UI::WindowsAndMessaging::WM_CLOSE,
+                    WPARAM(0),
+                    LPARAM(0),
+                );
+            }
+        }
+        if let Some(win) = &self.musichub_win {
+            win.bring_to_front();
+        }
+    }
+
+    pub(crate) fn logout_yt(&mut self) {
+        self.yt_login_win = None;
+        crate::musichub_window::yt_auth::clear_session();
+        if let Some(svc) = &self.musichub {
+            svc.set_yt_auth(None);
+        }
+    }
+
+    pub(super) fn handle_yt_login(&mut self, hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
+        let (res, closed) = {
+            let win = self.yt_login_win.as_mut().filter(|w| w.hwnd == hwnd)?;
+            win.handle_wndproc(msg, wp, lp)
+        };
+        if closed {
+            self.yt_login_win = None;
+        }
+        res
+    }
+
     /// Xử lý thông điệp của cửa sổ cài đặt. Vẽ lại với cài đặt hiện tại và áp
     /// dụng thay đổi; khi đóng cửa sổ thì giải phóng hoàn toàn.
     pub(super) fn begin_capture(&mut self, hide_notch: bool) {
