@@ -4134,30 +4134,13 @@
       `;
           }).join('');
 
-          const slides = [
-            {
-              h1: greetingText(),
-              sub: cur ? ((S.playing ? tr('playing_pre') : tr('paused_pre')) + cur.title) : tr('ready_sub'),
-              btnIcon: cur ? (S.playing ? svgPause(14) : svgPlay(14)) : svgPlay(14),
-              btnLabel: cur ? (S.playing ? tr('pause') : tr('resume')) : tr('explore'),
-              act: cur ? 'hero-toggle' : 'hero-explore',
-            },
-            {
-              h1: tr('reco_sec'),
-              sub: S.recommendations[0] ? `${S.recommendations[0].track.title} · ${S.recommendations[0].track.artist}` : tr('ready_sub'),
-              btnIcon: svgPlay(14),
-              btnLabel: tr('play_all'),
-              act: 'hero-reco',
-            },
-            {
-              h1: tr('nav_local'),
-              sub: `${S.local_tracks.length} ${tr('songs_unit')}`,
-              btnIcon: svgPlay(14),
-              btnLabel: S.local_tracks.length ? tr('play_all') : tr('add_folder'),
-              act: 'hero-local',
-            },
-          ];
-          const sl = slides[UI.heroSlide % slides.length];
+          const sl = {
+            h1: greetingText(),
+            sub: cur ? ((S.playing ? tr('playing_pre') : tr('paused_pre')) + cur.title) : tr('ready_sub'),
+            btnIcon: cur ? (S.playing ? svgPause(14) : svgPlay(14)) : svgPlay(14),
+            btnLabel: cur ? (S.playing ? tr('pause') : tr('resume')) : tr('explore'),
+            act: cur ? 'hero-toggle' : 'hero-explore',
+          };
           const left5 = top10.slice(0, 5);
           const right5 = top10.slice(5, 10);
 
@@ -4170,9 +4153,6 @@
               <button class="cta-pill" data-act="${sl.act}">${sl.btnIcon}<span>${esc(sl.btnLabel)}</span></button>
               ${cur ? `<button class="ghost-pill" data-act="open-np">${esc(tr('open_np'))}</button>` : ''}
             </div>
-          </div>
-          <div class="hero-dots">
-            ${slides.map((_, i) => `<button class="h-dot ${i === (UI.heroSlide % slides.length) ? 'active' : ''}" data-act="h-slide" data-idx="${i}"></button>`).join('')}
           </div>
         </section>
 

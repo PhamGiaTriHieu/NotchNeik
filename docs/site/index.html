@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NotchNeik — Thanh Notch sống động, siêu nhẹ và đa năng cho Windows 10/11</title>
-  <meta name="description" content="NotchNeik biến cạnh trên màn hình Windows 10/11 thành thanh Notch thông minh, gọn nhẹ: lời bài hát karaoke, quay video màn hình MP4, chụp ảnh đọc chữ tiếng Việt, lịch Âm, kệ tệp chia sẻ QR và nhiều tiện ích hằng ngày.">
+  <title>NotchNeik — Thanh Notch sống động và đa năng cho Windows 10/11</title>
+  <meta name="description" content="NotchNeik biến cạnh trên màn hình Windows 10/11 thành thanh Notch thông minh, gọn nhẹ: lời bài hát karaoke, Music Hub nghe nhạc trực tuyến, quay video màn hình MP4, chụp ảnh đọc chữ tiếng Việt, lịch Âm và chia sẻ tệp qua QR.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="NotchNeik — Thanh Notch sống động cho Windows 10/11">
-  <meta property="og:description" content="Thanh Notch thông minh cho Windows 10 &amp; 11: lời bài hát karaoke, quay màn hình MP4, đọc chữ từ ảnh không cần mạng, 5 phong cách kính và 5 linh vật dễ thương.">
+  <meta property="og:title" content="NotchNeik — Thanh Notch sống động và đa năng cho Windows 10/11">
+  <meta property="og:description" content="Thanh Notch thông minh kèm Music Hub, lời bài hát karaoke, quay MP4, đọc chữ từ ảnh không cần mạng, Lịch biểu, 5 phong cách kính và 5 linh vật dễ thương.">
   <meta property="og:image" content="./assets/notchneik-brand-preview.png">
   <meta name="theme-color" content="#0B1120">
   <link rel="icon" type="image/svg+xml" href="./assets/notchneik-icon.svg">
   <link rel="icon" type="image/png" sizes="256x256" href="./assets/notchneik-icon-256.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -26,7 +26,7 @@
     <div class="aurora-grid"></div>
   </div>
 
-  <!-- 1. Sticky Glass Navbar -->
+  <!-- Sticky Glass Navbar -->
   <header class="navbar" id="top">
     <div class="container nav-inner">
       <a class="brand-link" href="#top" aria-label="NotchNeik">
@@ -35,10 +35,10 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="#simulator" data-i18n="nav_sim">Trải nghiệm</a>
-        <a href="#features" data-i18n="nav_features">Tính năng</a>
-        <a href="#shortcuts" data-i18n="nav_shortcuts">Phím tắt</a>
-        <a href="#privacy" data-i18n="nav_privacy">Quyền riêng tư</a>
+        <a href="#notch-states" data-i18n="nav_notch">Thanh Notch</a>
+        <a href="#musichub" data-i18n="nav_musichub">Music Hub</a>
+        <a href="#pages" data-i18n="nav_pages">Tiện ích</a>
+        <a href="#windows" data-i18n="nav_windows">Cửa sổ</a>
         <a href="#download" data-i18n="nav_download">Tải xuống</a>
       </nav>
 
@@ -48,7 +48,7 @@
           <span class="lang-sep">/</span>
           <span class="lang-opt" data-lang="en">EN</span>
         </button>
-        <a class="btn-icon-link" href="https://github.com/toolbykien/NotchNeik" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">
+        <a class="btn-icon-link" href="https://github.com/toolbykien/NotchNeik" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
           </svg>
@@ -64,32 +64,30 @@
       </div>
     </div>
     <div class="mobile-nav" id="mobileNav" hidden>
-      <a href="#simulator" data-i18n="nav_sim">Trải nghiệm</a>
-      <a href="#features" data-i18n="nav_features">Tính năng</a>
-      <a href="#shortcuts" data-i18n="nav_shortcuts">Phím tắt</a>
-      <a href="#privacy" data-i18n="nav_privacy">Quyền riêng tư</a>
+      <a href="#notch-states" data-i18n="nav_notch">Thanh Notch</a>
+      <a href="#musichub" data-i18n="nav_musichub">Music Hub</a>
+      <a href="#pages" data-i18n="nav_pages">Tiện ích</a>
+      <a href="#windows" data-i18n="nav_windows">Cửa sổ</a>
       <a href="#download" data-i18n="nav_download">Tải xuống</a>
     </div>
   </header>
 
   <main>
-    <!-- 2. Hero Section & Interactive Notch Simulator -->
-    <section class="hero" id="simulator">
+    <!-- HERO: Static Faithful Desktop Showcase -->
+    <section class="hero">
       <div class="container">
         <div class="hero-copy">
           <div class="hero-badge">
             <span class="pulse-dot"></span>
-            <span id="heroVersionBadge">v2.2.2</span>
+            <span id="heroVersionBadge">v3.0.1</span>
             <span class="badge-sep">·</span>
             <span data-i18n="hero_badge_rest">Miễn phí &amp; Mã nguồn mở · Windows 10 &amp; 11</span>
           </div>
 
-          <h1 class="hero-title" data-i18n="hero_title">
-            Thanh Notch sống động, siêu nhẹ và đa năng cho Windows
-          </h1>
+          <h1 class="hero-title" data-i18n="hero_title">Thanh Notch sống động và đa năng cho Windows</h1>
 
           <p class="hero-subtitle" data-i18n="hero_subtitle">
-            Gói gọn điều khiển nhạc kèm lời karaoke, quay video màn hình MP4, đọc chữ từ ảnh chụp, nhắc việc và chia sẻ tệp qua mã QR ngay ở cạnh trên màn hình. Khởi động tức thì, cực kỳ nhẹ máy và tự động ẩn khi bạn xem phim hay chơi game toàn màn hình.
+            Gói gọn lời bài hát karaoke, trình nghe nhạc Music Hub, quay video màn hình MP4, đọc chữ từ ảnh chụp, lịch biểu và chia sẻ tệp qua mã QR ngay ở cạnh trên màn hình. Siêu nhẹ máy và tự động ẩn khi xem phim hay chơi game toàn màn hình.
           </p>
 
           <div class="hero-ctas">
@@ -119,305 +117,691 @@
           </div>
         </div>
 
-        <!-- Interactive Windows 11 Desktop & Faithful Notch Simulator -->
-        <div class="playground-wrap">
-          <div class="sim-controls" role="toolbar" aria-label="Notch simulator controls">
-            <div class="ctrl-group">
-              <span class="ctrl-label" data-i18n="ctrl_state">Trạng thái</span>
-              <div class="seg-ctrl" data-group="state">
-                <button type="button" class="seg-btn active" data-state="expanded" data-i18n="ctrl_expanded">Mở rộng</button>
-                <button type="button" class="seg-btn" data-state="closed" data-i18n="ctrl_closed">Thu gọn</button>
-                <button type="button" class="seg-btn" data-state="rest" data-i18n="ctrl_rest">Nghỉ · Linh vật</button>
-              </div>
-            </div>
-
-            <div class="ctrl-group">
-              <span class="ctrl-label" data-i18n="ctrl_shape">Hình dáng</span>
-              <div class="seg-ctrl" data-group="shape">
-                <button type="button" class="seg-btn active" data-shape="notch" data-i18n="ctrl_notch">Notch cổ điển</button>
-                <button type="button" class="seg-btn" data-shape="pill" data-i18n="ctrl_pill">Viên thuốc nổi</button>
-              </div>
-            </div>
-
-            <div class="ctrl-group">
-              <span class="ctrl-label" data-i18n="ctrl_look">Phong cách kính</span>
-              <div class="seg-ctrl" data-group="look">
-                <button type="button" class="seg-btn active" data-look="classic" data-i18n="look_classic">Cổ điển</button>
-                <button type="button" class="seg-btn" data-look="smoke" data-i18n="look_smoke">Khói</button>
-                <button type="button" class="seg-btn" data-look="frost" data-i18n="look_frost">Kính mờ</button>
-                <button type="button" class="seg-btn" data-look="liquid" data-i18n="look_liquid">Kính lỏng</button>
-                <button type="button" class="seg-btn" data-look="light" data-i18n="look_light">Sáng</button>
-              </div>
-            </div>
-
-            <div class="ctrl-group">
-              <span class="ctrl-label" data-i18n="ctrl_mascot">Linh vật</span>
-              <div class="seg-ctrl" data-group="mascot">
-                <button type="button" class="seg-btn" data-mascot="bolitas">Bolitas</button>
-                <button type="button" class="seg-btn active" data-mascot="neko">Neko</button>
-                <button type="button" class="seg-btn" data-mascot="pixel">Pixel</button>
-                <button type="button" class="seg-btn" data-mascot="kitsune">Kitsune</button>
-                <button type="button" class="seg-btn" data-mascot="mochi">Mochi</button>
-              </div>
-            </div>
-
-            <div class="ctrl-group">
-              <button type="button" class="seg-btn rec-sim-toggle" id="simRecToggle">
-                <span class="rec-dot-mini"></span>
-                <span data-i18n="ctrl_rec_toggle">Đang quay MP4</span>
-              </button>
-            </div>
+        <!-- Static Desktop Frame with Expanded Split-Lyrics Notch + Detached Dock -->
+        <div class="hero-desktop" aria-label="NotchNeik desktop preview">
+          <div class="wallpaper" aria-hidden="true">
+            <div class="wp-orb wp-orb-1"></div>
+            <div class="wp-orb wp-orb-2"></div>
+            <div class="wp-orb wp-orb-3"></div>
+            <div class="wp-wave"></div>
           </div>
 
-          <div class="desktop-frame">
-            <!-- Mock Windows 11 Wallpaper -->
-            <div class="wallpaper" aria-hidden="true">
-              <div class="wp-orb wp-orb-1"></div>
-              <div class="wp-orb wp-orb-2"></div>
-              <div class="wp-orb wp-orb-3"></div>
-              <div class="wp-wave"></div>
-            </div>
-
-            <!-- Simulated Living Notch + Detached Dock (island.rs + header.rs) -->
-            <div class="notch-stage">
-              <div class="notch-assembly" id="notchAssembly">
-                <div class="notch-shell shape-notch look-classic is-expanded is-lyrics-mode" id="notchShell">
-                  <!-- Concave side shoulders (island.rs: shoulder_for(radius)) -->
-                  <span class="notch-ear ear-left" aria-hidden="true">
-                    <svg viewBox="0 0 26 26" preserveAspectRatio="none"><path d="M0 0 H26 V26 A26 26 0 0 0 0 0 Z" fill="currentColor"/></svg>
-                  </span>
-                  <span class="notch-ear ear-right" aria-hidden="true">
-                    <svg viewBox="0 0 26 26" preserveAspectRatio="none"><path d="M0 0 H26 V26 A26 26 0 0 0 0 0 Z" fill="currentColor"/></svg>
-                  </span>
-
-                  <!-- MODE::REST (150x30 dp) — Mascot lives INSIDE the resting Notch (mascot.rs) -->
-                  <div class="notch-rest-view" id="notchRestView" role="button" tabindex="0" aria-label="Vuốt ve linh vật / Pet mascot">
-                    <div class="rest-mascot-face" id="restMascotFace"></div>
-                  </div>
-
-                  <!-- MODE::CLOSED (30 dp high) — activities.rs: draw_closed -->
-                  <div class="notch-closed-bar" id="notchClosedBar" role="button" tabindex="0" aria-label="Mở thanh Notch">
-                    <div class="nc-left-slot" id="ncLeftSlot"></div>
-                    <div class="nc-center-wrap" id="ncCenterWrap">
-                      <div class="nc-center-text" id="ncCenterText">08:49</div>
-                    </div>
-                    <div class="nc-right-slot" id="ncRightSlot"></div>
-                  </div>
-
-                  <!-- MODE::OPEN (460x156 dp) / MODE::LYRICS (560x156 dp) -->
-                  <div class="notch-expanded-panel" id="notchExpandedPanel">
-                    <div class="ne-grid" id="neGrid">
-                      <div class="ne-main-col">
-                        <!-- Shared status header (header.rs: draw_status, TOP_Y=18) -->
-                        <div class="ne-status-bar" id="neStatusBar">
-                          <div class="ns-status-group">
-                            <div class="ns-devices" id="nsDevices"></div>
-                            <div class="ns-pc-ring" id="nsPcRing"></div>
-                            <span class="ns-date" id="nsDate">27/12</span>
-                            <span class="ns-time" id="nsTime">08:49</span>
-                          </div>
-                          <button type="button" class="ns-right-action" id="nsRightAction" aria-label="Action" hidden></button>
-                        </div>
-
-                        <!-- Dynamic Page Body (all 9 pages) -->
-                        <div class="ne-body" id="notchPageBody"></div>
-                      </div>
-
-                      <!-- Split Lyrics divider & full-height column (music_layout.rs: LYRICS_COLUMN) -->
-                      <div class="ne-lyrics-divider" id="neLyricsDivider" hidden></div>
-                      <div class="ne-lyrics-col" id="neLyricsCol" hidden>
-                        <div class="pg-lyrics-viewport" id="lyricsViewport">
-                          <div class="pg-lyrics-list" id="lyricsList"></div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Shazam recognition strip below main grid (music.rs: draw_recognize_strip) -->
-                    <div class="ne-recog-wrap" id="neRecogWrap" hidden></div>
-
-                    <!-- Subtle bottom grab indicator inside notch (header.rs: 30x2.5) -->
-                    <div class="ne-dock-handle" aria-hidden="true"></div>
-                  </div>
-                </div>
-
-                <!-- DETACHED DOCK floating 7dp below the Notch (header.rs: draw_dock) -->
-                <div class="detached-dock-row" id="detachedDockRow">
-                  <!-- Left detached circular REC button (only visible & blinking red when recording) -->
-                  <button type="button" class="dock-circle dock-rec-btn" id="dockRecBtn" title="Quay màn hình / Screen recording" aria-label="Screen recording" hidden>
-                    <span class="dock-ico" data-icon="Video" data-size="13"></span>
-                  </button>
-
-                  <!-- Main dock pill: 8 PageKind::ALL tabs + vertical divider + Settings Gear -->
-                  <div class="dock-pill" id="dockPill" role="tablist" aria-label="NotchNeik pages">
-                    <!-- Populated from exact PageKind::ALL order in app.js -->
-                  </div>
-
-                  <!-- Right detached circular Pin button -->
-                  <button type="button" class="dock-circle dock-pin-btn" id="dockPinBtn" title="Ghim notch / Pin notch" aria-label="Pin notch">
-                    <span class="dock-ico" id="dockPinIcon" data-icon="Pin" data-size="13"></span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Mock Windows 11 Taskbar -->
-            <div class="mock-taskbar" aria-hidden="true">
-              <div class="tb-icons">
-                <span class="tb-win"><i></i><i></i><i></i><i></i></span>
-                <span class="tb-icon tb-search"></span>
-                <span class="tb-icon tb-exp"></span>
-                <span class="tb-icon tb-term"></span>
-                <span class="tb-icon tb-edge"></span>
-                <span class="tb-icon tb-nn active">
-                  <img src="./assets/notchneik-icon.svg" alt="" width="18" height="18">
+          <div class="hero-notch-stage">
+            <div class="notch-assembly">
+              <!-- Expanded Split-Lyrics Notch -->
+              <div class="notch-hero-shell">
+                <span class="notch-ear ear-left" aria-hidden="true">
+                  <svg viewBox="0 0 26 26" preserveAspectRatio="none"><path d="M0 0 H26 A26 26 0 0 0 0 26 Z" fill="currentColor"/></svg>
                 </span>
+                <span class="notch-ear ear-right" aria-hidden="true">
+                  <svg viewBox="0 0 26 26" preserveAspectRatio="none"><path d="M0 0 H26 A26 26 0 0 0 0 26 Z" fill="currentColor"/></svg>
+                </span>
+
+                <div class="nh-grid">
+                  <!-- Left Music Column -->
+                  <div class="nh-left">
+                    <div class="nh-status">
+                      <div class="nh-rings">
+                        <span class="mini-ring" data-ring-svg="85" data-color="#30D158" data-size="16" data-stroke="2.2">
+                          <span class="mini-ring-ico" data-icon="Headphones" data-size="8"></span>
+                        </span>
+                        <span class="mini-ring" data-ring-svg="42" data-color="#30D158" data-size="16" data-stroke="2.2">
+                          <span class="mini-ring-ico" data-icon="Mouse" data-size="8"></span>
+                        </span>
+                        <span class="mini-ring" data-ring-svg="78" data-color="#30D158" data-size="16" data-stroke="2.2">
+                          <span class="mini-ring-ico" data-icon="Bolt" data-size="8"></span>
+                        </span>
+                      </div>
+                      <span class="nh-date">28/12</span>
+                      <span class="nh-time">22:08</span>
+                      <span class="nh-search-ico" data-icon="Search" data-size="13"></span>
+                    </div>
+
+                    <div class="nh-music-top">
+                      <div class="nh-art"></div>
+                      <div class="nh-meta">
+                        <div class="nh-title-row">
+                          <span class="nh-title" data-i18n="song_title">Mưa Khuya</span>
+                          <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                        </div>
+                        <div class="nh-artist" data-i18n="song_artist">Hải Đăng · Indie Chill</div>
+                      </div>
+                    </div>
+
+                    <div class="nh-prog-row">
+                      <span>1:24</span>
+                      <div class="nh-track"><div class="nh-track-fill" style="width:42%"></div></div>
+                      <span>-1:58</span>
+                    </div>
+
+                    <div class="nh-controls">
+                      <div class="nh-ctrl-grp">
+                        <span class="n-btn sq" data-icon="Open" data-size="12"></span>
+                        <span class="n-btn sq active-cyan" data-icon="Lyrics" data-size="12"></span>
+                      </div>
+                      <div class="nh-ctrl-grp">
+                        <span class="n-btn sq" data-icon="Prev" data-size="12"></span>
+                        <span class="n-btn play-blue" data-icon="Pause" data-size="13"></span>
+                        <span class="n-btn sq" data-icon="Next" data-size="12"></span>
+                      </div>
+                      <div class="nh-ctrl-grp">
+                        <span class="n-btn sq" data-icon="Volume" data-size="12"></span>
+                        <span class="n-btn sq" data-icon="Expand" data-size="11"></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Divider -->
+                  <div class="nh-divider"></div>
+
+                  <!-- Right Split Karaoke Lyrics Column -->
+                  <div class="nh-lyrics">
+                    <div class="nh-ly-line dim" data-i18n="ly_l1">Phố đã lên đèn từ bao giờ</div>
+                    <div class="nh-ly-line current">
+                      <span class="nh-ly-sweep" data-i18n="ly_l2">Gió khẽ lùa qua ô cửa nhỏ</span>
+                    </div>
+                    <div class="nh-ly-trans" data-i18n="ly_trans">A gentle breeze slips through the pane</div>
+                    <div class="nh-ly-line dim" data-i18n="ly_l3">Mình ngồi nghe mưa rơi thật khẽ</div>
+                  </div>
+                </div>
+
+                <div class="nh-grab" aria-hidden="true"></div>
               </div>
-              <div class="tb-tray">
-                <span class="tb-clock" id="taskbarClock">08:49</span>
+
+              <!-- Detached Floating Bottom Dock (header.rs) -->
+              <div class="detached-dock-row" aria-hidden="true">
+                <div class="dock-pill">
+                  <span class="dock-tab active">
+                    <span data-icon="Music" data-size="13"></span>
+                    <span data-i18n="tab_music">Nhạc</span>
+                  </span>
+                  <span class="dock-tab"><span data-icon="Timer" data-size="13"></span></span>
+                  <span class="dock-tab"><span data-icon="Drop" data-size="13"></span></span>
+                  <span class="dock-tab"><span data-icon="Tray" data-size="13"></span></span>
+                  <span class="dock-tab"><span data-icon="ListChecks" data-size="13"></span></span>
+                  <span class="dock-tab"><span data-icon="Battery" data-size="13"></span></span>
+                  <span class="dock-tab"><span data-icon="Clipboard" data-size="13"></span></span>
+                  <span class="dock-tab"><span data-icon="Grid" data-size="13"></span></span>
+                  <span class="dock-divider"></span>
+                  <span class="dock-tab"><span data-icon="Gear" data-size="13"></span></span>
+                </div>
+                <span class="dock-circle"><span data-icon="Pin" data-size="13"></span></span>
               </div>
             </div>
+          </div>
+
+          <div class="hero-caption" aria-hidden="true">
+            <span data-i18n="hero_cap">Chế độ mở rộng kèm lời bài hát song ngữ và thanh dock nổi tách rời phía dưới</span>
+          </div>
+
+          <!-- Mock Windows 11 Taskbar -->
+          <div class="mock-taskbar" aria-hidden="true">
+            <div class="tb-icons">
+              <span class="tb-win"><i></i><i></i><i></i><i></i></span>
+              <span class="tb-icon tb-search"></span>
+              <span class="tb-icon tb-exp"></span>
+              <span class="tb-icon tb-term"></span>
+              <span class="tb-icon tb-edge"></span>
+              <span class="tb-icon tb-nn active">
+                <img src="./assets/notchneik-icon.svg" alt="" width="18" height="18">
+              </span>
+            </div>
+            <div class="tb-tray">22:08</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 3. Technical Metrics Strip -->
-    <section class="metrics-strip">
-      <div class="container metrics-grid">
-        <div class="metric-card">
-          <div class="metric-value grad-text" data-i18n="metric1_val">Siêu nhẹ &amp; Mượt mà</div>
-          <div class="metric-label" data-i18n="metric1_lbl">Hoạt động êm ái, gần như không tốn RAM &amp; pin laptop</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-value grad-text" data-i18n="metric2_val">8+ Tiện ích sẵn có</div>
-          <div class="metric-label" data-i18n="metric2_lbl">Nhạc karaoke, quay MP4 60 FPS, kệ tệp, lịch Âm…</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-value grad-text" data-i18n="metric3_val">Đọc chữ không cần mạng</div>
-          <div class="metric-label" data-i18n="metric3_lbl">Trích xuất chữ tiếng Việt từ ảnh chụp ngay trên máy</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-value grad-text" data-i18n="metric4_val">An toàn &amp; Riêng tư</div>
-          <div class="metric-label" data-i18n="metric4_lbl">Chạy ngay không cần quyền Admin, dữ liệu lưu trên máy</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. Bento Features Grid with Source-Accurate Previews -->
-    <section class="section" id="features">
+    <!-- SECTION 1: Notch States, Mascots & Glass Styles -->
+    <section class="section" id="notch-states">
       <div class="container">
         <div class="section-head">
-          <span class="eyebrow" data-i18n="feat_eyebrow">TÍNH NĂNG NỔI BẬT</span>
-          <h2 class="section-title" data-i18n="feat_title">Mọi tiện ích hằng ngày, gói gọn ngay cạnh trên màn hình</h2>
-          <p class="section-desc" data-i18n="feat_desc">Từ nghe nhạc, ghi chú, hẹn giờ tập trung cho đến chụp và quay màn hình — tất cả đều nằm ngay tầm tay mà không làm vướng không gian làm việc của bạn.</p>
+          <span class="eyebrow" data-i18n="st_eyebrow">THANH NOTCH LINH HOẠT</span>
+          <h2 class="section-title" data-i18n="st_title">Một thanh Notch, biến hóa linh hoạt mọi lúc</h2>
+          <p class="section-desc" data-i18n="st_desc">Gọn gàng khi bạn đang làm việc, sinh động khi nghe nhạc và đáng yêu ngay cả lúc nghỉ ngơi.</p>
         </div>
 
-        <div class="bento-grid">
-          <!-- Feature 1: Split Lyrics Mode (560x156) + Recognize Strip -->
-          <article class="bento-card">
-            <div class="bento-preview pv-lyrics-wrap">
-              <div class="pv-notch-split">
-                <div class="pv-split-top">
-                  <div class="pv-split-left">
-                    <div class="pv-split-hdr">
-                      <span class="pv-ring-sm"></span>
-                      <span class="pv-dim">27/12</span>
-                      <strong>08:49</strong>
-                      <span class="pv-ico-right" data-icon="Search" data-size="11"></span>
-                    </div>
-                    <div class="pv-music-row">
-                      <div class="pv-art-sq"></div>
-                      <div class="pv-m-info">
-                        <div class="pv-m-title"><span data-i18n="sim_song_title">Mưa Khuya</span> <span class="pv-mini-eq"><i></i><i></i><i></i><i></i><i></i></span></div>
-                        <div class="pv-m-sub" data-i18n="sim_song_artist">Hải Đăng · Indie Chill</div>
-                      </div>
-                    </div>
-                    <div class="pv-prog-row">
-                      <span>1:24</span>
-                      <div class="pv-bar"><div class="pv-bar-fill" style="width:38%"></div></div>
-                      <span>-2:18</span>
-                    </div>
-                    <div class="pv-ctrl-row">
-                      <span class="pv-pill-sq pv-pill-cyan" data-icon="Lyrics" data-size="11"></span>
-                      <span class="pv-pill-sq" data-icon="Prev" data-size="11"></span>
-                      <span class="pv-pill-play" data-icon="Pause" data-size="11"></span>
-                      <span class="pv-pill-sq" data-icon="Next" data-size="11"></span>
-                      <span class="pv-pill-sq" data-icon="Open" data-size="11"></span>
-                    </div>
-                  </div>
-                  <div class="pv-split-div"></div>
-                  <div class="pv-split-right">
-                    <div class="pv-ly-line pv-ly-dim" data-i18n="pv1_l1">Phố đã lên đèn từ bao giờ</div>
-                    <div class="pv-ly-line pv-ly-cur"><span class="pv-ly-sweep" id="pvLyricSweep" data-i18n="pv1_l2">Gió khẽ lùa qua ô cửa nhỏ</span></div>
-                    <div class="pv-ly-trans" data-i18n="pv1_trans">A gentle breeze slips through the pane</div>
-                    <div class="pv-ly-line pv-ly-dim" data-i18n="pv1_l3">Mình ngồi nghe mưa rơi thật khẽ</div>
-                  </div>
+        <div class="states-grid">
+          <!-- Card A: Resting + 5 Mascots -->
+          <article class="show-card">
+            <div class="show-stage stage-rest">
+              <div class="rest-notch-main">
+                <span class="notch-ear ear-left ear-sm" aria-hidden="true">
+                  <svg viewBox="0 0 18 18" preserveAspectRatio="none"><path d="M0 0 H18 A18 18 0 0 0 0 18 Z" fill="currentColor"/></svg>
+                </span>
+                <span class="notch-ear ear-right ear-sm" aria-hidden="true">
+                  <svg viewBox="0 0 18 18" preserveAspectRatio="none"><path d="M0 0 H18 A18 18 0 0 0 0 18 Z" fill="currentColor"/></svg>
+                </span>
+                <div data-mascot-svg="neko" data-w="150" data-h="30"></div>
+              </div>
+
+              <div class="mascot-strip">
+                <div class="mascot-tile">
+                  <div class="mascot-pill"><div data-mascot-svg="bolitas" data-w="86" data-h="20"></div></div>
+                  <span>Bolitas</span>
                 </div>
-                <div class="pv-recog-strip">
-                  <span class="pv-recog-dot"></span>
-                  <span class="pv-recog-txt" data-i18n="pv1_recog">Mưa Khuya — Hải Đăng</span>
-                  <span class="pv-recog-acts">
-                    <span data-icon="Copy" data-size="10"></span>
-                    <span data-icon="Close" data-size="10"></span>
-                  </span>
+                <div class="mascot-tile is-featured">
+                  <div class="mascot-pill"><div data-mascot-svg="neko" data-w="86" data-h="20"></div></div>
+                  <span>Neko</span>
+                </div>
+                <div class="mascot-tile">
+                  <div class="mascot-pill"><div data-mascot-svg="pixel" data-w="86" data-h="20"></div></div>
+                  <span>Pixel</span>
+                </div>
+                <div class="mascot-tile">
+                  <div class="mascot-pill"><div data-mascot-svg="kitsune" data-w="86" data-h="20"></div></div>
+                  <span>Kitsune</span>
+                </div>
+                <div class="mascot-tile">
+                  <div class="mascot-pill"><div data-mascot-svg="mochi" data-w="86" data-h="20"></div></div>
+                  <span>Mochi</span>
                 </div>
               </div>
             </div>
-            <div class="bento-head-row">
-              <div class="bento-icon icon-cyan"><span data-icon="Music" data-size="22"></span></div>
-              <h3 data-i18n="f1_title">Điều khiển Nhạc, Lời Karaoke &amp; Tìm bài hát</h3>
-            </div>
-            <p data-i18n="f1_desc">Điều khiển nhạc và video đang phát trên Spotify, YouTube hay mọi trình duyệt. Xem lời bài hát chạy theo từng chữ kiểu karaoke kèm bản dịch song ngữ, tự động khớp nhịp MV và nhận diện nhanh giai điệu đang phát xung quanh chỉ với một cú nhấp.</p>
-            <div class="bento-tags">
-              <span data-i18n="f1_tag_1">Lời nhạc Karaoke</span>
-              <span data-i18n="f1_tag_2">Dịch song ngữ</span>
-              <span data-i18n="f1_tag_3">Tự khớp nhịp MV</span>
-              <span data-i18n="f1_tag_shazam">Nhận diện bài hát</span>
+            <div class="show-copy">
+              <h3 data-i18n="st_a_title">Khi nghỉ cùng 5 linh vật</h3>
+              <p data-i18n="st_a_desc">Khi không bận việc, một trong 5 người bạn nhỏ sẽ sống ngay bên trong thanh Notch và mỉm cười khi bạn chạm vào vuốt ve.</p>
             </div>
           </article>
 
-          <!-- Feature 2: Capture Overlay + toolbar.rs (2-row dock + MP4 + OCR pills) -->
-          <article class="bento-card">
-            <div class="bento-preview pv-capture-wrap">
-              <div class="pv-cap-scene">
-                <!-- Selection box with Vietnamese annotation & Mosaic blur -->
-                <div class="pv-cap-sel">
-                  <div class="pv-cap-annot" data-i18n="pv2_annot">Chú thích tiếng Việt</div>
-                  <div class="pv-cap-mosaic" aria-label="Mosaic blur preview"></div>
-                  <span class="pv-cap-dim">420 × 180</span>
-                </div>
+          <!-- Card B: Smart Closed Bars -->
+          <article class="show-card">
+            <div class="show-stage stage-closed">
+              <div class="closed-bar">
+                <span class="cb-art"></span>
+                <span class="cb-lyric" data-i18n="ly_l2">Gió khẽ lùa qua ô cửa nhỏ</span>
+                <span class="eq-bars eq-sm" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              </div>
+              <div class="closed-bar">
+                <span class="mini-ring" data-ring-svg="80" data-color="#30D158" data-size="14" data-stroke="2">
+                  <span class="mini-ring-ico" data-icon="Bolt" data-size="7"></span>
+                </span>
+                <span class="cb-date" data-i18n="closed_lunar">CN, 28 Thg 12 (20/11 ÂL) · 22:08</span>
+              </div>
+              <div class="closed-bar">
+                <span class="cb-rec-dot"></span>
+                <span class="cb-rec-txt" data-i18n="closed_rec">Đang quay</span>
+                <span class="cb-rec-time">01:24</span>
+                <span class="cb-badge">MP4</span>
+              </div>
+            </div>
+            <div class="show-copy">
+              <h3 data-i18n="st_b_title">Khi thu gọn thông minh</h3>
+              <p data-i18n="st_b_desc">Vẫn hiển thị gọn gàng lời bài hát đang phát, đồng hồ kèm Lịch Âm Việt Nam, mức pin và trạng thái quay màn hình.</p>
+            </div>
+          </article>
 
-                <!-- Top-right floating [MP4] + [Đọc chữ] pills (toolbar.rs: 1 & 1b) -->
-                <div class="pv-cap-top-pills">
-                  <span class="pv-cap-mp4"><span class="ico-red" data-icon="Video" data-size="11"></span> MP4</span>
-                  <span class="pv-cap-ocr"><span class="ico-cyan" data-icon="ScanText" data-size="11"></span> <span data-i18n="pv2_ocr">Đọc chữ</span></span>
-                </div>
-
-                <!-- Bottom-right 2-row dark glass toolbar (toolbar.rs: BAR_W=448) -->
-                <div class="pv-cap-tb">
-                  <div class="pv-tb-row1">
-                    <span class="pv-tb-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
-                    <span class="pv-tb-btn" data-icon="Cursor" data-size="11"></span>
-                    <span class="pv-tb-sep"></span>
-                    <span class="pv-tb-btn active" data-icon="Square" data-size="11"></span>
-                    <span class="pv-tb-btn" data-icon="Circle" data-size="11"></span>
-                    <span class="pv-tb-btn" data-icon="ArrowUpRight" data-size="11"></span>
-                    <span class="pv-tb-btn" data-icon="Slash" data-size="11"></span>
-                    <span class="pv-tb-sep"></span>
-                    <span class="pv-tb-btn" data-icon="Pen" data-size="11"></span>
-                    <span class="pv-tb-btn" data-icon="Highlighter" data-size="11"></span>
-                    <span class="pv-tb-sep"></span>
-                    <span class="pv-tb-btn" data-icon="Type" data-size="11"></span>
-                    <span class="pv-tb-btn" data-icon="Bubble" data-size="11"></span>
-                    <span class="pv-tb-btn" data-icon="Hash" data-size="11"></span>
-                    <span class="pv-tb-btn" data-icon="Blur" data-size="11"></span>
-                    <span class="pv-tb-sep"></span>
-                    <span class="pv-tb-btn" data-icon="Undo" data-size="11"></span>
-                    <span class="pv-tb-btn" data-icon="Redo" data-size="11"></span>
-                    <span class="pv-tb-btn" data-icon="Trash" data-size="11"></span>
+          <!-- Card C: 2 Shapes & 5 Glass Styles -->
+          <article class="show-card">
+            <div class="show-stage stage-styles">
+              <div class="shape-pair">
+                <div class="shape-item">
+                  <div class="mini-desktop">
+                    <div class="mini-notch-classic">
+                      <span class="mn-dot"></span>
+                      <span class="mn-bars"><i></i><i></i><i></i></span>
+                    </div>
                   </div>
-                  <div class="pv-tb-tray">
-                    <div class="pv-tb-colors">
+                  <span data-i18n="shape_classic">Notch cổ điển</span>
+                </div>
+                <div class="shape-item">
+                  <div class="mini-desktop">
+                    <div class="mini-notch-pill">
+                      <span class="mn-dot"></span>
+                      <span class="mn-bars"><i></i><i></i><i></i></span>
+                    </div>
+                  </div>
+                  <span data-i18n="shape_floating">Viên thuốc nổi</span>
+                </div>
+              </div>
+
+              <div class="glass-row">
+                <div class="glass-tile">
+                  <div class="gt-bg gt-classic"><span class="gt-chip"></span></div>
+                  <span data-i18n="look_classic">Cổ điển</span>
+                </div>
+                <div class="glass-tile">
+                  <div class="gt-bg gt-smoke"><span class="gt-chip"></span></div>
+                  <span data-i18n="look_smoke">Khói</span>
+                </div>
+                <div class="glass-tile">
+                  <div class="gt-bg gt-frost"><span class="gt-chip"></span></div>
+                  <span data-i18n="look_frost">Kính mờ</span>
+                </div>
+                <div class="glass-tile">
+                  <div class="gt-bg gt-liquid"><span class="gt-chip"></span></div>
+                  <span data-i18n="look_liquid">Kính lỏng</span>
+                </div>
+                <div class="glass-tile">
+                  <div class="gt-bg gt-light"><span class="gt-chip"></span></div>
+                  <span data-i18n="look_light">Sáng</span>
+                </div>
+              </div>
+            </div>
+            <div class="show-copy">
+              <h3 data-i18n="st_c_title">2 kiểu dáng &amp; 5 phong cách kính</h3>
+              <p data-i18n="st_c_desc">Chọn kiểu gắn mép màn hình hoặc viên thuốc nổi, kết hợp 5 chất liệu mặt kính hợp với mọi hình nền Windows.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Music Hub Full-Width Showcase -->
+    <section class="section section-alt" id="musichub">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">MUSIC HUB</span>
+          <h2 class="section-title" data-i18n="mh_title">NotchNeik Music Hub — Nghe nhạc trực tuyến trọn vẹn</h2>
+          <p class="section-desc" data-i18n="mh_desc">Cửa sổ nghe nhạc riêng đồng bộ liền mạch với thanh Notch, gom gọn YouTube Music, Spotify và nhạc trên máy vào một nơi thật thoáng đãng.</p>
+        </div>
+
+        <!-- Source-faithful full-width redraw of NotchNeik Music Hub -->
+        <div class="mh-window" aria-label="NotchNeik Music Hub window preview">
+          <img src="./assets/musichub-bg-dark.jpg" alt="" class="mh-wallpaper" aria-hidden="true">
+          <div class="mh-wp-fade" aria-hidden="true"></div>
+
+          <!-- Exact Topbar -->
+          <div class="mh-topbar">
+            <div class="mh-tb-left">
+              <span class="mh-pill-btn sq" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>
+                </svg>
+              </span>
+              <span class="mh-pill-btn mh-search-pill">
+                <span data-icon="Search" data-size="13"></span>
+                <span data-i18n="mh_search">Tìm kiếm</span>
+              </span>
+            </div>
+
+            <!-- Center Floating Idle Player Pill -->
+            <div class="mh-player-pill">
+              <div class="mh-pill-track">
+                <div class="mh-pill-art">
+                  <img src="./assets/notchneik-mark.svg" alt="" width="20" height="20">
+                </div>
+                <div class="mh-pill-meta">
+                  <div class="mh-pill-title" data-i18n="mh_idle_title">Chưa phát nhạc</div>
+                  <div class="mh-pill-artist" data-i18n="mh_idle_sub">Chọn bài hát để bắt đầu</div>
+                </div>
+              </div>
+              <div class="mh-pill-controls">
+                <span class="mh-ic-btn" data-icon="Prev" data-size="12"></span>
+                <span class="mh-ic-btn play-white" data-icon="Play" data-size="13"></span>
+                <span class="mh-ic-btn" data-icon="Next" data-size="12"></span>
+              </div>
+              <span class="mh-pill-sep"></span>
+              <div class="mh-pill-controls mh-pill-extra" aria-hidden="true">
+                <span class="mh-ic-btn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+                    <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+                    <line x1="4" y1="4" x2="9" y2="9"/>
+                  </svg>
+                </span>
+                <span class="mh-ic-btn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                    <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+                  </svg>
+                </span>
+                <span class="mh-ic-btn" data-icon="Lyrics" data-size="13"></span>
+              </div>
+            </div>
+
+            <!-- Right Queue CTA, Theme Toggle & Window Controls -->
+            <div class="mh-tb-right">
+              <span class="mh-queue-cta">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+                  <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+                  <circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/>
+                </svg>
+                <span class="mh-queue-lbl" data-i18n="mh_queue">Danh sách phát</span>
+              </span>
+              <span class="mh-pill-btn sq mh-hide-sm" data-icon="Sun" data-size="14"></span>
+              <div class="mh-win-controls mh-hide-sm" aria-hidden="true">
+                <span>─</span><span>□</span><span class="mh-close">×</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Full-Width Main Stage -->
+          <div class="mh-stage">
+            <div class="mh-hero">
+              <h3 class="mh-h1" data-i18n="mh_greeting">Chào buổi tối</h3>
+              <div class="mh-hero-sub" data-i18n="mh_hero_sub">Khám phá YouTube Music &amp; kho nhạc trên máy</div>
+              <div class="mh-hero-actions">
+                <span class="mh-cta-white"><span data-icon="Play" data-size="11"></span> <span data-i18n="mh_explore">Phát khám phá</span></span>
+              </div>
+            </div>
+
+            <div class="mh-chips">
+              <span class="mh-chip active" data-i18n="mh_m1">Chill Việt</span>
+              <span class="mh-chip" data-i18n="mh_m2">Lofi Tập Trung</span>
+              <span class="mh-chip" data-i18n="mh_m3">Acoustic Mộc</span>
+              <span class="mh-chip" data-i18n="mh_m4">V-Pop Thịnh Hành</span>
+              <span class="mh-chip" data-i18n="mh_m5">US-UK Pop</span>
+              <span class="mh-chip" data-i18n="mh_m6">Đêm Sâu Lắng</span>
+            </div>
+
+            <!-- Section 1: 6-Column YouTube Music Cards -->
+            <div class="mh-sec-head">
+              <span class="mh-sec-title" data-i18n="mh_m1">Chill Việt</span>
+              <span class="mh-src-pill yt">YouTube Music</span>
+              <span class="mh-sec-more" data-i18n="mh_play_all">Phát tất cả</span>
+            </div>
+
+            <div class="mh-cards-6">
+              <div class="mh-sq-card">
+                <div class="mh-sq-art mh-cover-1">
+                  <span class="mh-badge yt">YT</span>
+                  <div class="mh-art-decor mh-d1" aria-hidden="true"><span></span></div>
+                </div>
+                <div class="mh-sq-t" data-i18n="mh_t1_t">Mưa Khuya Phố Nhỏ</div>
+                <div class="mh-sq-s" data-i18n="mh_t1_s">Hải Đăng, Minh Anh</div>
+              </div>
+              <div class="mh-sq-card">
+                <div class="mh-sq-art mh-cover-2">
+                  <span class="mh-badge yt">YT</span>
+                  <div class="mh-art-decor mh-d2" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
+                <div class="mh-sq-t" data-i18n="mh_t2_t">Nhạc Piano Đêm Khuya</div>
+                <div class="mh-sq-s" data-i18n="mh_t2_s">Phòng Thu Gió Mùa</div>
+              </div>
+              <div class="mh-sq-card">
+                <div class="mh-sq-art mh-cover-3">
+                  <span class="mh-badge yt">YT</span>
+                  <div class="mh-art-decor mh-d3" aria-hidden="true"></div>
+                </div>
+                <div class="mh-sq-t" data-i18n="mh_t3_t">Sắc Màu Hoàng Hôn</div>
+                <div class="mh-sq-s" data-i18n="mh_t3_s">Mây Trắng và Khôi</div>
+              </div>
+              <div class="mh-sq-card">
+                <div class="mh-sq-art mh-cover-4">
+                  <span class="mh-badge yt">YT</span>
+                  <div class="mh-art-decor mh-d4" aria-hidden="true"></div>
+                </div>
+                <div class="mh-sq-t" data-i18n="mh_t4_t">Dự Báo Trời Có Mưa Rào</div>
+                <div class="mh-sq-s" data-i18n="mh_t4_s">Hoàng Nam</div>
+              </div>
+              <div class="mh-sq-card">
+                <div class="mh-sq-art mh-cover-5">
+                  <span class="mh-badge yt">YT</span>
+                  <div class="mh-art-decor mh-d5" aria-hidden="true"></div>
+                </div>
+                <div class="mh-sq-t" data-i18n="mh_t5_t">Khoảng Trời Riêng Đêm Nay</div>
+                <div class="mh-sq-s" data-i18n="mh_t5_s">Thảo Nhi và Gia Huy</div>
+              </div>
+              <div class="mh-sq-card">
+                <div class="mh-sq-art mh-cover-6">
+                  <span class="mh-badge yt">YT</span>
+                  <div class="mh-art-decor mh-d6" aria-hidden="true"></div>
+                </div>
+                <div class="mh-sq-t" data-i18n="mh_t6_t">Chuyến Xe Cuối Ngày</div>
+                <div class="mh-sq-s" data-i18n="mh_t6_s">Lâm Vy và Tùng</div>
+              </div>
+            </div>
+
+            <!-- Section 2: Recently Played Bottom Peek (ZING + SP badges) -->
+            <div class="mh-sec-head" style="margin-top:22px">
+              <span class="mh-sec-title" data-i18n="mh_recent">Nghe gần đây</span>
+              <span class="mh-sec-more" data-i18n="mh_see_all">Xem hết</span>
+            </div>
+
+            <div class="mh-recent-peek" aria-hidden="true">
+              <div class="mh-sq-art mh-rc-1"><span class="mh-badge zing">ZING</span></div>
+              <div class="mh-sq-art mh-rc-2"><span class="mh-badge zing">ZING</span><span class="mh-rc-line"></span></div>
+              <div class="mh-sq-art mh-rc-3"><span class="mh-badge sp">SP</span></div>
+              <div class="mh-sq-art mh-rc-4"><span class="mh-badge sp">SP</span><span class="mh-rc-moon"></span></div>
+              <div class="mh-sq-art mh-rc-5"><span class="mh-badge sp">SP</span></div>
+              <div class="mh-sq-art mh-rc-6"><span class="mh-badge sp">SP</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 concise highlights under Music Hub -->
+        <div class="tri-grid">
+          <div class="mini-feat">
+            <div class="mf-ico icon-cyan"><span data-icon="Music" data-size="18"></span></div>
+            <h3 data-i18n="mh_f1_t">YouTube Music, Spotify &amp; Nhạc trên máy</h3>
+            <p data-i18n="mh_f1_d">Tìm kiếm, khám phá theo tâm trạng và nghe lại thư viện cá nhân ngay trong một cửa sổ gọn gàng.</p>
+          </div>
+          <div class="mini-feat">
+            <div class="mf-ico icon-violet"><span data-icon="Lyrics" data-size="18"></span></div>
+            <h3 data-i18n="mh_f2_t">Nhập playlist &amp; Lời karaoke toàn màn hình</h3>
+            <p data-i18n="mh_f2_d">Dán link playlist từ nhiều nền tảng để nghe ngay, kèm trang lời bài hát karaoke sắc nét và nhận diện nhạc nhanh.</p>
+          </div>
+          <div class="mini-feat">
+            <div class="mf-ico icon-amber"><span data-icon="Palette" data-size="18"></span></div>
+            <h3 data-i18n="mh_f3_t">Chế độ Sáng / Tối &amp; Chủ đề Tết</h3>
+            <p data-i18n="mh_f3_d">Chuyển đổi nền Sáng/Tối mượt mà theo sở thích và bật sẵn chủ đề Tết ấm áp với sắc hoa đào, hoa mai.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: 8 Everyday Notch Pages (2x2 Grid) -->
+    <section class="section" id="pages">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="pg_eyebrow">TIỆN ÍCH TRÊN NOTCH</span>
+          <h2 class="section-title" data-i18n="pg_title">Tiện ích hằng ngày gói gọn ngay trên thanh Notch</h2>
+          <p class="section-desc" data-i18n="pg_desc">Chỉ cần rê chuột lên cạnh trên màn hình để hẹn giờ tập trung, nhắc uống nước, gửi tệp sang điện thoại hay xem nhanh pin tai nghe.</p>
+        </div>
+
+        <div class="pages-grid">
+          <!-- Card 1: Pomodoro & Water -->
+          <article class="show-card">
+            <div class="show-stage stage-pair">
+              <!-- Pomodoro Panel -->
+              <div class="notch-card-mock">
+                <div class="ncm-pomo-top">
+                  <div class="ncm-pomo-ring">
+                    <span data-ring-svg="38" data-color="#FF7A59" data-size="58" data-stroke="5"></span>
+                    <span class="ring-center-ico" style="color:#FF7A59" data-icon="Timer" data-size="19"></span>
+                  </div>
+                  <div>
+                    <div class="ncm-big-num">24:32</div>
+                    <div class="ncm-sub" data-i18n="pomo_sub">Tập trung · 1 trên 4</div>
+                  </div>
+                </div>
+                <div class="ncm-pomo-btns">
+                  <span class="n-chip" data-i18n="pomo_break">Nghỉ ngắn</span>
+                  <span class="n-chip is-orange"><span data-icon="Pause" data-size="10"></span></span>
+                  <span class="n-chip is-orange-soft" data-i18n="pomo_focus">Tập trung</span>
+                </div>
+              </div>
+
+              <!-- Water Panel -->
+              <div class="notch-card-mock">
+                <div class="ncm-water-top">
+                  <span class="ncm-w-ico" data-icon="Drop" data-size="14"></span>
+                  <strong>1.250</strong><span class="ncm-dim">/ 2.000 ml</span>
+                  <span class="ncm-switch on"><i></i></span>
+                </div>
+                <div class="ncm-water-bars" aria-hidden="true">
+                  <i></i><i></i><i></i><i style="height:45%" class="on"></i><i></i><i style="height:55%" class="on"></i><i style="height:45%" class="on"></i><i></i><i style="height:68%" class="on"></i><i style="height:82%" class="now"></i><i></i><i></i>
+                </div>
+                <div class="ncm-water-foot">
+                  <span class="n-chip is-cyan">+250 ml</span>
+                  <span class="ncm-dim" data-i18n="water_rem">Nhắc mỗi 60 phút</span>
+                </div>
+              </div>
+            </div>
+            <div class="show-copy">
+              <h3 data-i18n="pg1_t">Pomodoro &amp; Nhắc uống nước</h3>
+              <p data-i18n="pg1_d">Giữ nhịp làm việc tập trung theo từng chu kỳ và nhắc bạn uống nước đều đặn kèm biểu đồ lượng nước trong ngày.</p>
+            </div>
+          </article>
+
+          <!-- Card 2: Shelf & LAN Drop QR -->
+          <article class="show-card">
+            <div class="show-stage stage-pair">
+              <div class="notch-card-mock">
+                <div class="ncm-hdr">
+                  <span data-icon="Tray" data-size="12"></span>
+                  <strong data-i18n="shelf_t">Kệ tệp</strong>
+                  <span class="ncm-dim ncm-ml-auto" data-i18n="shelf_cnt">4 mục</span>
+                </div>
+                <div class="ncm-shelf-grid">
+                  <div class="ncm-file-tile"><span class="ico-red" data-icon="Video" data-size="14"></span><span>quay_man_hinh.mp4</span></div>
+                  <div class="ncm-file-tile"><span class="ico-cyan" data-icon="File" data-size="14"></span><span>ghi_chu.png</span></div>
+                  <div class="ncm-file-tile"><span class="ico-amber" data-icon="Folder" data-size="14"></span><span data-i18n="shelf_folder">Tài liệu dự án</span></div>
+                  <div class="ncm-file-tile"><span class="ico-violet" data-icon="File" data-size="14"></span><span>Ke_hoach.pdf</span></div>
+                </div>
+              </div>
+
+              <div class="notch-card-mock ncm-lan">
+                <div class="ncm-lan-top">
+                  <span class="ico-cyan" style="font-weight:700">LAN Drop</span>
+                  <span class="ncm-lan-stop" data-i18n="lan_stop">Dừng</span>
+                </div>
+                <div class="ncm-lan-body">
+                  <div class="ncm-qr-box" data-qr-svg="true"></div>
+                  <div class="ncm-lan-info">
+                    <strong data-i18n="lan_cap">Quét bằng điện thoại</strong>
+                    <span class="ncm-dim" data-i18n="lan_wifi">Chung mạng Wi-Fi</span>
+                    <span class="ncm-lan-url">192.168.1.24:54321</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="show-copy">
+              <h3 data-i18n="pg2_t">Kệ tệp &amp; Gửi tệp qua mã QR</h3>
+              <p data-i18n="pg2_d">Gom tạm các tài liệu đang làm dở vào một chỗ và gửi nhanh sang điện thoại chung Wi-Fi chỉ với một lần quét mã QR.</p>
+            </div>
+          </article>
+
+          <!-- Card 3: Clipboard & Quick Notes -->
+          <article class="show-card">
+            <div class="show-stage stage-pair stage-single-col">
+              <div class="notch-card-mock ncm-clip-mock">
+                <div class="ncm-seg">
+                  <span class="on" data-i18n="clip_hist">Nhớ tạm</span>
+                  <span data-i18n="clip_notes">Ghi chú</span>
+                </div>
+                <div class="ncm-clip-row">
+                  <span class="ico-blue" data-icon="PinFill" data-size="11"></span>
+                  <span class="ncm-thumb"></span>
+                  <span data-i18n="clip_img">Ảnh · 1420×800</span>
+                  <span class="ncm-dim ncm-ml-auto">2m</span>
+                </div>
+                <div class="ncm-clip-row">
+                  <span class="ncm-dim" data-icon="Pin" data-size="11"></span>
+                  <span data-i18n="clip_txt">Họp nhóm thiết kế lúc 15:00 chiều nay</span>
+                  <span class="ncm-dim ncm-ml-auto">14m</span>
+                </div>
+                <div class="ncm-clip-row is-note">
+                  <span class="ico-cyan" data-icon="Clipboard" data-size="11"></span>
+                  <span data-i18n="clip_note_sample">Ghi chú ghim: Ý tưởng bài thuyết trình thứ Hai</span>
+                </div>
+              </div>
+            </div>
+            <div class="show-copy">
+              <h3 data-i18n="pg3_t">Lịch sử sao chép &amp; Ghi chú nhanh</h3>
+              <p data-i18n="pg3_d">Xem lại văn bản và ảnh vừa sao chép để kéo thả sang ứng dụng khác; tự động bỏ qua mật khẩu từ trình quản lý mật khẩu.</p>
+            </div>
+          </article>
+
+          <!-- Card 4: Dashboard, Devices & System HUD -->
+          <article class="show-card">
+            <div class="show-stage stage-pair">
+              <!-- Dashboard Pair -->
+              <div class="notch-card-mock ncm-dash-mock">
+                <div class="ncm-dash-slot">
+                  <div class="ncm-ds-hdr"><span class="ico-sky" data-icon="Cloud" data-size="11"></span><span data-i18n="w_weather">Thời tiết</span></div>
+                  <div class="ncm-wx-row"><strong>28°</strong><div><div data-i18n="w_cond">Ít mây</div><small>H:32° L:24°</small></div></div>
+                </div>
+                <div class="ncm-dash-slot">
+                  <div class="ncm-ds-hdr"><span class="ico-violet" data-icon="Calendar" data-size="11"></span><span data-i18n="w_lunar">Lịch Âm</span></div>
+                  <div class="ncm-lunar-val" data-i18n="w_lunar_val">20/11 ÂL</div>
+                  <small class="ncm-dim" data-i18n="w_lunar_sub">28 Thg 12 · 2026</small>
+                </div>
+              </div>
+
+              <!-- Bluetooth Devices & HUD Pills -->
+              <div class="ncm-dev-hud-col">
+                <div class="notch-card-mock ncm-dev-list">
+                  <div class="ncm-dev-row"><span data-icon="Headphones" data-size="12"></span><span>WH-1000XM5</span><strong class="bat-ok">85%</strong></div>
+                  <div class="ncm-dev-row"><span data-icon="Mouse" data-size="12"></span><span>MX Master 3S</span><strong class="bat-mid">42%</strong></div>
+                  <div class="ncm-dev-row"><span data-icon="Gamepad" data-size="12"></span><span>Xbox Controller</span><strong class="bat-low">18%</strong></div>
+                </div>
+                <div class="hud-mini-row">
+                  <div class="hud-pill"><span data-icon="Volume" data-size="11"></span><div class="hud-bar"><i style="width:72%;background:#22D3EE"></i></div><strong>72</strong></div>
+                  <div class="hud-pill"><span data-icon="Sun" data-size="11"></span><div class="hud-bar"><i style="width:85%;background:#FBBF24"></i></div><strong>85</strong></div>
+                </div>
+                <div class="hud-pill hud-caps"><span class="caps-dot" data-icon="CapsLock" data-size="10"></span><span data-i18n="hud_caps">Đã bật Caps Lock</span></div>
+              </div>
+            </div>
+            <div class="show-copy">
+              <h3 data-i18n="pg4_t">Tổng quan, Pin Bluetooth &amp; Thông báo gọn</h3>
+              <p data-i18n="pg4_d">Xem nhanh Thời tiết, Lịch Âm Việt Nam, mức pin tai nghe/chuột/tay cầm cùng thanh âm lượng, độ sáng và báo Caps Lock tinh tế.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: Dedicated Full Windows (3 Alternating Rows) -->
+    <section class="section section-alt" id="windows">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="win_eyebrow">CỬA SỔ CHUYÊN BIỆT</span>
+          <h2 class="section-title" data-i18n="win_title">Các cửa sổ chuyên biệt khi bạn cần nhiều không gian hơn</h2>
+          <p class="section-desc" data-i18n="win_desc">Từ quay chụp màn hình, lập kế hoạch tháng cho đến tùy biến giao diện — mỗi cửa sổ đều gọn đẹp và đồng nhất.</p>
+        </div>
+
+        <div class="win-rows">
+          <!-- Window 1: Capture Overlay + Toolbar + OCR + MP4 Recorder -->
+          <div class="win-row">
+            <div class="win-visual">
+              <div class="cap-mockup" aria-label="Capture and screen recording preview">
+                <div class="cap-top-pills">
+                  <span class="cap-pill-mp4"><span class="ico-red" data-icon="Video" data-size="11"></span> MP4</span>
+                  <span class="cap-pill-ocr"><span class="ico-cyan" data-icon="ScanText" data-size="11"></span> <span data-i18n="cap_ocr_btn">Đọc chữ</span></span>
+                </div>
+
+                <div class="cap-selection">
+                  <span class="cap-annot" data-i18n="cap_annot">Chú thích tiếng Việt</span>
+                  <div class="cap-mosaic" aria-hidden="true"></div>
+                  <span class="cap-dim">420 × 180</span>
+                </div>
+
+                <!-- Compact floating OCR result popup -->
+                <div class="cap-ocr-popup">
+                  <div class="ocr-p-hdr">
+                    <span class="ico-cyan" data-icon="ScanText" data-size="11"></span>
+                    <strong data-i18n="cap_ocr_title">Văn bản trích xuất</strong>
+                  </div>
+                  <p data-i18n="cap_ocr_sample">Họp tổng kết dự án vào 09:30 thứ Hai tại phòng sáng tạo.</p>
+                </div>
+
+                <!-- Exact 2-row dark glass toolbar (capture_window/toolbar.rs) -->
+                <div class="cap-toolbar">
+                  <div class="tb-r1">
+                    <span class="tb-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                    <span class="tb-tool" data-icon="Cursor" data-size="11"></span>
+                    <span class="tb-sep"></span>
+                    <span class="tb-tool active" data-icon="Square" data-size="11"></span>
+                    <span class="tb-tool" data-icon="Circle" data-size="11"></span>
+                    <span class="tb-tool" data-icon="ArrowUpRight" data-size="11"></span>
+                    <span class="tb-tool" data-icon="Slash" data-size="11"></span>
+                    <span class="tb-sep"></span>
+                    <span class="tb-tool" data-icon="Pen" data-size="11"></span>
+                    <span class="tb-tool" data-icon="Highlighter" data-size="11"></span>
+                    <span class="tb-sep"></span>
+                    <span class="tb-tool" data-icon="Type" data-size="11"></span>
+                    <span class="tb-tool" data-icon="Bubble" data-size="11"></span>
+                    <span class="tb-tool" data-icon="Hash" data-size="11"></span>
+                    <span class="tb-tool" data-icon="Blur" data-size="11"></span>
+                    <span class="tb-sep"></span>
+                    <span class="tb-tool" data-icon="Undo" data-size="11"></span>
+                    <span class="tb-tool" data-icon="Redo" data-size="11"></span>
+                    <span class="tb-tool" data-icon="Trash" data-size="11"></span>
+                  </div>
+                  <div class="tb-r2">
+                    <div class="tb-colors">
                       <i style="background:#ef4444" class="active"></i>
                       <i style="background:#f97316"></i>
                       <i style="background:#facc15"></i>
@@ -427,320 +811,302 @@
                       <i style="background:#ffffff"></i>
                       <i style="background:#111827"></i>
                     </div>
-                    <span class="pv-tb-sep"></span>
-                    <div class="pv-tb-sizes"><span>S</span><span class="active">M</span><span>L</span><span>XL</span></div>
-                    <span class="pv-tb-sep"></span>
-                    <div class="pv-tb-blur">
-                      <span class="active" data-i18n="pv2_mosaic">Ô vuông</span>
-                      <span data-i18n="pv2_blur">Mờ mịn</span>
+                    <span class="tb-sep"></span>
+                    <div class="tb-sizes"><span>S</span><span class="active">M</span><span>L</span><span>XL</span></div>
+                    <span class="tb-sep"></span>
+                    <div class="tb-blur">
+                      <span class="active" data-i18n="cap_mosaic">Ô vuông</span>
+                      <span data-i18n="cap_blur">Mờ mịn</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Compact MP4 recording bar -->
+                <div class="cap-rec-bar">
+                  <span class="cb-rec-dot"></span>
+                  <strong data-i18n="closed_rec">Đang quay</strong>
+                  <span class="cr-time">01:24</span>
+                  <span class="cr-fps">60 FPS</span>
+                  <span class="cr-stop" data-i18n="rec_stop">Dừng &amp; lưu</span>
+                </div>
+              </div>
+            </div>
+            <div class="win-copy">
+              <span class="eyebrow" data-i18n="w1_eye">CHỤP &amp; QUAY MÀN HÌNH</span>
+              <h3 data-i18n="w1_title">Chụp ảnh, chú thích tiếng Việt, đọc chữ &amp; quay MP4</h3>
+              <p data-i18n="w1_desc">Đầy đủ công cụ vẽ, làm mờ thông tin nhạy cảm và đọc chữ từ ảnh ngay trên máy mà không cần mở thêm ứng dụng khác.</p>
+              <ul class="win-bullets">
+                <li data-i18n="w1_b1">Quay video MP4 30 / 60 FPS kèm âm thanh máy tính và micro</li>
+                <li data-i18n="w1_b2">Thanh công cụ 2 tầng: khung, mũi tên, bút vẽ, chèn chữ, làm mờ</li>
+                <li data-i18n="w1_b3">Đọc chữ tiếng Việt từ ảnh hoàn toàn ngoại tuyến, tự gửi lên Kệ tệp</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Window 2: Planner Calendar (planner.rs) -->
+          <div class="win-row is-reverse">
+            <div class="win-visual">
+              <div class="planner-mockup" aria-label="Planner calendar window preview">
+                <div class="pl-glow-c" aria-hidden="true"></div>
+                <div class="pl-glow-v" aria-hidden="true"></div>
+
+                <div class="pl-topbar">
+                  <div class="pl-month-nav">
+                    <span class="pl-arrow" data-icon="ChevronLeft" data-size="13"></span>
+                    <strong data-i18n="pl_month">Tháng 12, 2026</strong>
+                    <span class="pl-arrow" data-icon="ChevronRight" data-size="13"></span>
+                  </div>
+                  <div class="pl-top-right">
+                    <span class="pl-today-pill" data-i18n="pl_today">Hôm nay</span>
+                    <div class="pl-seg">
+                      <span class="on" data-i18n="pl_tab_month">Tháng</span>
+                      <span data-i18n="pl_tab_week">7 ngày tới</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="pl-body">
+                  <!-- Left Calendar Card -->
+                  <div class="pl-cal-card">
+                    <div class="pl-wk">
+                      <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
+                    </div>
+                    <div class="pl-grid">
+                      <span class="pl-d out">30</span>
+                      <span class="pl-d">1<small>23/10</small></span>
+                      <span class="pl-d">2<small>24/10</small></span>
+                      <span class="pl-d">3<small>25/10</small></span>
+                      <span class="pl-d">4<small>26/10</small><i class="dot" style="background:#62B6FF"></i></span>
+                      <span class="pl-d">5<small>27/10</small></span>
+                      <span class="pl-d">6<small>28/10</small></span>
+
+                      <span class="pl-d">7<small>29/10</small></span>
+                      <span class="pl-d">8<small>30/10</small></span>
+                      <span class="pl-d">9<small>M1/11</small><i class="dot" style="background:#A855F7"></i></span>
+                      <span class="pl-d">10<small>2/11</small></span>
+                      <span class="pl-d">11<small>3/11</small></span>
+                      <span class="pl-d">12<small>4/11</small></span>
+                      <span class="pl-d">13<small>5/11</small></span>
+
+                      <span class="pl-d">14<small>6/11</small></span>
+                      <span class="pl-d">15<small>7/11</small></span>
+                      <span class="pl-d">16<small>8/11</small><i class="dot" style="background:#4FD9B0"></i></span>
+                      <span class="pl-d">17<small>9/11</small></span>
+                      <span class="pl-d">18<small>10/11</small></span>
+                      <span class="pl-d">19<small>11/11</small></span>
+                      <span class="pl-d">20<small>12/11</small></span>
+
+                      <span class="pl-d">21<small>13/11</small></span>
+                      <span class="pl-d">22<small>14/11</small></span>
+                      <span class="pl-d">23<small>15/11</small><i class="dot" style="background:#FBBF24"></i></span>
+                      <span class="pl-d">24<small>16/11</small></span>
+                      <span class="pl-d">25<small>17/11</small></span>
+                      <span class="pl-d">26<small>18/11</small></span>
+                      <span class="pl-d">27<small>19/11</small></span>
+
+                      <span class="pl-d is-today">28<small>20/11</small><i class="dot" style="background:#22D3EE"></i></span>
+                      <span class="pl-d">29<small>21/11</small></span>
+                      <span class="pl-d">30<small>22/11</small><i class="dot" style="background:#FF7F6E"></i></span>
+                      <span class="pl-d">31<small>23/11</small></span>
+                      <span class="pl-d out">1</span>
+                      <span class="pl-d out">2</span>
+                      <span class="pl-d out">3</span>
+                    </div>
+                  </div>
+
+                  <div class="pl-div"></div>
+
+                  <!-- Right Task Column -->
+                  <div class="pl-tasks">
+                    <div class="pl-sec-hdr" data-i18n="pl_day_hdr">Thứ Hai, 28 Thg 12</div>
+                    <div class="pl-task-row">
+                      <span class="pl-chk" style="border-color:#62B6FF"></span>
+                      <span class="pl-task-t" data-i18n="pl_t1">Gửi báo cáo tuần cho nhóm</span>
+                      <span class="pl-time">09:30</span>
+                    </div>
+                    <div class="pl-task-row is-done">
+                      <span class="pl-chk done" style="background:#4FD9B0;border-color:#4FD9B0"><span data-icon="Check" data-size="9"></span></span>
+                      <span class="pl-task-t" data-i18n="pl_t2">Kiểm tra pin tai nghe trước giờ họp</span>
+                      <span class="pl-time">14:00</span>
+                    </div>
+                    <div class="pl-task-row">
+                      <span class="pl-chk" style="border-color:#FF7F6E"></span>
+                      <span class="pl-task-t" data-i18n="pl_t3">Chuyển ảnh sang điện thoại qua QR</span>
+                      <span class="pl-time">16:30</span>
+                    </div>
+
+                    <div class="pl-sec-hdr" style="margin-top:14px" data-i18n="pl_nodate">Chưa có ngày</div>
+                    <div class="pl-task-row">
+                      <span class="pl-chk" style="border-color:#A855F7"></span>
+                      <span class="pl-task-t" data-i18n="pl_t4">Lên ý tưởng bài thuyết trình mới</span>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-            <div class="bento-head-row">
-              <div class="bento-icon icon-violet"><span data-icon="Video" data-size="22"></span></div>
-              <h3 data-i18n="f2_title">Quay màn hình MP4, Chụp ảnh &amp; Đọc chữ</h3>
+            <div class="win-copy">
+              <span class="eyebrow" data-i18n="w2_eye">LỊCH BIỂU &amp; CÔNG VIỆC</span>
+              <h3 data-i18n="w2_title">Quản lý lịch trình tháng &amp; 7 ngày tới kèm Lịch Âm</h3>
+              <p data-i18n="w2_desc">Mở rộng thanh Notch thành cửa sổ lập kế hoạch rộng rãi để sắp xếp công việc theo ngày, đặt lặp lại và xem Lịch Âm Việt Nam ngay trên từng ô lịch.</p>
+              <ul class="win-bullets">
+                <li data-i18n="w2_b1">Kéo thả công việc sang ngày khác để dời lịch tức thì</li>
+                <li data-i18n="w2_b2">Phân loại màu sắc rõ ràng cho từng danh sách công việc</li>
+                <li data-i18n="w2_b3">Chuyển nhanh giữa xem cả tháng và lịch trình 7 ngày tới</li>
+              </ul>
             </div>
-            <p data-i18n="f2_desc">Quay video màn hình MP4 sắc nét 60 khung hình/giây kèm tiếng máy tính và micro, tự động đưa video vừa quay lên Kệ tệp để gửi ngay. Khi chụp ảnh màn hình, bạn có thể vẽ khung, thêm chữ tiếng Việt, che mờ thông tin nhạy cảm hoặc trích xuất văn bản từ ảnh mà không cần Internet.</p>
-            <div class="bento-tags">
-              <span data-i18n="f2_tag_1">Quay MP4 60 FPS</span>
-              <span data-i18n="f2_tag_2">Thu âm máy &amp; micro</span>
-              <span data-i18n="f2_tag_3">Đọc chữ từ ảnh</span>
-              <span data-i18n="f2_tag_vn">Vẽ &amp; che mờ nhanh</span>
-            </div>
-          </article>
+          </div>
 
-          <!-- Feature 3: Dashboard 2-col Carousel & Vietnamese Lunar Calendar -->
-          <article class="bento-card">
-            <div class="bento-preview pv-dash-wrap">
-              <div class="pv-closed-lunar">
-                <span class="pv-ring-sm"></span>
-                <span data-i18n="pv3_closed">CN, 27 Thg 12 (19/11 ÂL) · 08:49</span>
-              </div>
-              <div class="pv-dash-pair">
-                <div class="pv-dash-card">
-                  <div class="pv-dc-hdr">
-                    <span class="ico-sky" data-icon="Cloud" data-size="11"></span>
-                    <span data-i18n="sim_w_weather">Thời tiết</span>
-                    <span class="pv-dc-chev">&lt; &gt;</span>
+          <!-- Window 3: Fluent Dark Settings Window (settings_window/mod.rs & settings_theme.rs) -->
+          <div class="win-row">
+            <div class="win-visual">
+              <div class="settings-mockup" aria-label="Settings window preview">
+                <aside class="st-sidebar">
+                  <div class="st-search">
+                    <span data-icon="Search" data-size="11"></span>
+                    <span data-i18n="st_search">Tìm cài đặt… (Ctrl+F)</span>
                   </div>
-                  <div class="pv-dc-wx">
-                    <strong>28°</strong>
-                    <div>
-                      <div class="pv-wx-cond" data-i18n="pv3_cond">Ít mây</div>
-                      <div class="pv-dim">H:32°  L:24°</div>
+                  <div class="st-nav">
+                    <div class="st-nav-item"><span data-icon="Gear" data-size="11"></span><span data-i18n="sn_1">Chung</span></div>
+                    <div class="st-nav-item active"><span data-icon="Palette" data-size="11"></span><span data-i18n="sn_2">Giao diện</span></div>
+                    <div class="st-nav-item"><span data-icon="Cloud" data-size="11"></span><span data-i18n="sn_3">Tiện ích &amp; Lịch Âm</span></div>
+                    <div class="st-nav-item"><span data-icon="Bell" data-size="11"></span><span data-i18n="sn_4">Thông báo và HUD</span></div>
+                    <div class="st-nav-item"><span data-icon="Battery" data-size="11"></span><span data-i18n="sn_5">Thiết bị</span></div>
+                    <div class="st-nav-item"><span data-icon="Face" data-size="11"></span><span data-i18n="sn_6">Linh vật</span></div>
+                    <div class="st-nav-item"><span data-icon="Music" data-size="11"></span><span data-i18n="sn_7">Nhạc &amp; video</span></div>
+                    <div class="st-nav-item"><span data-icon="Timer" data-size="11"></span><span>Pomodoro</span></div>
+                    <div class="st-nav-item"><span data-icon="Drop" data-size="11"></span><span data-i18n="sn_8">Uống nước</span></div>
+                    <div class="st-nav-item"><span data-icon="ListChecks" data-size="11"></span><span data-i18n="sn_9">Công việc</span></div>
+                    <div class="st-nav-item"><span data-icon="Camera" data-size="11"></span><span data-i18n="sn_10">Quay/Chụp màn hình</span></div>
+                    <div class="st-nav-item"><span data-icon="Info" data-size="11"></span><span data-i18n="sn_11">Giới thiệu</span></div>
+                  </div>
+                </aside>
+
+                <div class="st-content">
+                  <div class="st-topbar">
+                    <span data-i18n="sn_2">Giao diện</span>
+                  </div>
+                  <div class="st-sec-lbl" data-i18n="st_shape_hdr">Hình dáng &amp; kiểu dáng</div>
+                  <div class="st-card st-shape-pair">
+                    <div class="st-choice active">
+                      <div class="st-mini-scr"><span class="st-mn-classic"></span></div>
+                      <div>
+                        <strong data-i18n="shape_classic">Notch cổ điển</strong>
+                        <small data-i18n="st_c_sub">Dính cạnh trên</small>
+                      </div>
+                    </div>
+                    <div class="st-choice">
+                      <div class="st-mini-scr"><span class="st-mn-pill"></span></div>
+                      <div>
+                        <strong data-i18n="shape_floating">Viên thuốc nổi</strong>
+                        <small data-i18n="st_f_sub">Bo tròn 4 góc</small>
+                      </div>
                     </div>
                   </div>
-                  <div class="pv-dim" style="font-size:0.64rem" data-i18n="pv3_city">TP. Hồ Chí Minh</div>
-                  <div class="pv-dc-dots"><i class="on" style="background:#38BDF8"></i><i></i><i></i><i></i><i></i><i></i></div>
-                </div>
-                <div class="pv-dash-card">
-                  <div class="pv-dc-hdr">
-                    <span class="ico-violet" data-icon="Calendar" data-size="11"></span>
-                    <span data-i18n="sim_w_calendar">Lịch</span>
-                    <span class="pv-dc-chev">&lt; &gt;</span>
-                  </div>
-                  <div class="pv-dc-cal">
-                    <strong data-i18n="pv3_date">27 Thg 12</strong>
-                    <div class="pv-lunar-pill" data-i18n="sim_w_lunar_val">19/11 ÂL</div>
-                    <div class="pv-dim" style="font-size:0.63rem" data-i18n="sim_w_lunar_sub">Bính Ngọ · Đông Chí</div>
-                  </div>
-                  <div class="pv-dc-dots"><i></i><i></i><i></i><i></i><i class="on" style="background:#A855F7"></i><i></i></div>
-                </div>
-              </div>
-            </div>
-            <div class="bento-head-row">
-              <div class="bento-icon icon-sky"><span data-icon="Grid" data-size="22"></span></div>
-              <h3 data-i18n="f3_title">Bảng tiện ích nhanh &amp; Lịch Âm Việt Nam</h3>
-            </div>
-            <p data-i18n="f3_desc">Xem nhanh Thời tiết, mức dùng máy, đồng hồ Pomodoro, lượng nước uống, Lịch và pin thiết bị trong hai ô tiện ích linh hoạt. Tích hợp sẵn Lịch Âm Việt Nam để bạn bật xem trên lịch tháng, bảng tổng quan hoặc ngay trên thanh Notch thu gọn.</p>
-            <div class="bento-tags">
-              <span data-i18n="f3_tag_lunar">Lịch Âm Việt Nam</span>
-              <span data-i18n="f3_tag_2">Thời tiết trực tiếp</span>
-              <span data-i18n="f3_tag_3">6 tiện ích mini</span>
-            </div>
-          </article>
 
-          <!-- Feature 4: Clipboard + Notes & Shelf LAN Drop QR -->
-          <article class="bento-card">
-            <div class="bento-preview pv-clip-shelf-wrap">
-              <div class="pv-mini-notch">
-                <div class="pv-seg-tabs">
-                  <span class="on-blue" data-i18n="clip_tab_hist">Nhớ tạm</span>
-                  <span data-i18n="clip_tab_notes">Ghi chú</span>
-                </div>
-                <div class="pv-clip-row">
-                  <span class="ico-blue" data-icon="PinFill" data-size="10"></span>
-                  <span class="pv-thumb-img"></span>
-                  <span data-i18n="pv4_img">Ảnh · 1420×800</span>
-                  <span class="pv-dim pv-ml-auto">2m</span>
-                </div>
-                <div class="pv-clip-row">
-                  <span class="pv-dim" data-icon="Pin" data-size="10"></span>
-                  <span data-i18n="pv4_txt">Họp nhóm thiết kế lúc 15:00</span>
-                  <span class="pv-dim pv-ml-auto">14m</span>
-                </div>
-              </div>
-              <div class="pv-mini-notch pv-lan-box">
-                <div class="pv-lan-top">
-                  <span class="ico-cyan" style="font-weight:700">LAN Drop</span>
-                  <span class="pv-lan-stop" data-i18n="sim_shelf_stop">Dừng</span>
-                </div>
-                <div class="pv-lan-body">
-                  <div class="pv-qr-white" id="bentoQrSlot"></div>
-                  <div class="pv-lan-info">
-                    <div data-i18n="sim_shelf_qr_cap">Quét bằng điện thoại</div>
-                    <div class="pv-lan-url">192.168.1.24:54321</div>
+                  <div class="st-card st-styles-card">
+                    <div class="st-style-item active"><div class="gt-bg gt-classic"></div><span data-i18n="look_classic">Cổ điển</span></div>
+                    <div class="st-style-item"><div class="gt-bg gt-smoke"></div><span data-i18n="look_smoke">Khói</span></div>
+                    <div class="st-style-item"><div class="gt-bg gt-frost"></div><span data-i18n="look_frost">Kính mờ</span></div>
+                    <div class="st-style-item"><div class="gt-bg gt-liquid"></div><span data-i18n="look_liquid">Kính lỏng</span></div>
+                    <div class="st-style-item"><div class="gt-bg gt-light"></div><span data-i18n="look_light">Sáng</span></div>
+                  </div>
+
+                  <div class="st-card st-toggles">
+                    <div class="st-row">
+                      <div>
+                        <strong data-i18n="st_t1">Tự ẩn khi toàn màn hình</strong>
+                        <small data-i18n="st_t1_d">Không che khuất khi xem phim hoặc chơi game</small>
+                      </div>
+                      <span class="st-sw on"><i></i></span>
+                    </div>
+                    <div class="st-row">
+                      <div>
+                        <strong data-i18n="st_t2">Khởi động cùng Windows</strong>
+                        <small data-i18n="st_t2_d">Sẵn sàng ngay khi bạn mở máy</small>
+                      </div>
+                      <span class="st-sw on"><i></i></span>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-            <div class="bento-head-row">
-              <div class="bento-icon icon-indigo"><span data-icon="Clipboard" data-size="22"></span></div>
-              <h3 data-i18n="f4_title">Lịch sử sao chép, Ghi chú &amp; Gửi tệp qua QR</h3>
+            <div class="win-copy">
+              <span class="eyebrow" data-i18n="w3_eye">CÀI ĐẶT TRỰC QUAN</span>
+              <h3 data-i18n="w3_title">Tùy biến mọi chi tiết theo gu riêng của bạn</h3>
+              <p data-i18n="w3_desc">Giao diện Cài đặt gọn gàng theo phong cách Windows 11, tự động đổi Sáng/Tối theo hệ thống và hỗ trợ tìm nhanh mọi tùy chọn.</p>
+              <ul class="win-bullets">
+                <li data-i18n="w3_b1">12 mục phân loại rõ ràng, nhấn Ctrl + F để tìm kiếm tức thì</li>
+                <li data-i18n="w3_b2">Tùy chọn bật/tắt từng trang tiện ích, linh vật và Lịch Âm</li>
+                <li data-i18n="w3_b3">Hỗ trợ song ngữ Tiếng Việt &amp; English cùng kiểm tra bản mới</li>
+              </ul>
             </div>
-            <p data-i18n="f4_desc">Xem lại văn bản và hình ảnh vừa sao chép để kéo thả nhanh sang ứng dụng khác, hoặc lưu lại các ghi chú và đường dẫn quan trọng. Kệ tệp giúp giữ tạm tài liệu đang làm dở và gửi thẳng sang điện thoại chung Wi-Fi chỉ bằng một lần quét mã QR.</p>
-            <div class="bento-tags">
-              <span data-i18n="f4_tag_1">Lưu chữ &amp; ảnh copy</span>
-              <span data-i18n="f4_tag_2">Quét QR nhận tệp</span>
-              <span data-i18n="f4_tag_notes">Ghi chú ghim</span>
-            </div>
-          </article>
-
-          <!-- Feature 5: Exact System HUDs (220x36) & System Peek (310x60) -->
-          <article class="bento-card">
-            <div class="bento-preview pv-hud-wrap">
-              <div class="pv-hud-stack">
-                <div class="pv-hud-pill">
-                  <span class="pv-hud-ico" data-icon="Volume" data-size="13"></span>
-                  <div class="pv-hud-track"><div class="pv-hud-fill-vol" style="width:72%"></div></div>
-                  <strong>72</strong>
-                </div>
-                <div class="pv-hud-pill">
-                  <span class="pv-hud-ico" data-icon="Sun" data-size="13"></span>
-                  <div class="pv-hud-track"><div class="pv-hud-fill-bri" style="width:85%"></div></div>
-                  <strong>85</strong>
-                </div>
-                <div class="pv-hud-pill pv-hud-center">
-                  <span class="pv-caps-badge" data-icon="CapsLock" data-size="11"></span>
-                  <strong data-i18n="pv5_caps">Đã bật Caps Lock</strong>
-                </div>
-              </div>
-              <div class="pv-peek-card">
-                <div class="pv-peek-badge"><span data-icon="Headphones" data-size="15"></span></div>
-                <div class="pv-peek-txt">
-                  <strong>WH-1000XM5</strong>
-                  <span data-i18n="pv5_connected">Đã kết nối</span>
-                </div>
-                <div class="pv-peek-bat">
-                  <span class="pv-ring-lg"></span>
-                  <strong>85%</strong>
-                </div>
-              </div>
-            </div>
-            <div class="bento-head-row">
-              <div class="bento-icon icon-orchid"><span data-icon="Bell" data-size="22"></span></div>
-              <h3 data-i18n="f5_title">Tập trung, Pin Bluetooth &amp; Thông báo gọn gàng</h3>
-            </div>
-            <p data-i18n="f5_desc">Hẹn giờ làm việc Pomodoro, nhắc uống nước đều đặn mỗi ngày và quản lý công việc theo lịch trực quan. Theo dõi phần trăm pin tai nghe, chuột hay tay cầm không dây, đồng thời hiển thị thanh âm lượng, độ sáng và báo Caps Lock thật tinh tế.</p>
-            <div class="bento-tags">
-              <span data-i18n="f5_tag_1">Pomodoro &amp; Nhắc nước</span>
-              <span data-i18n="f5_tag_2">Pin tai nghe &amp; chuột</span>
-              <span data-i18n="f5_tag_3">Âm lượng &amp; Độ sáng</span>
-            </div>
-          </article>
-
-          <!-- Feature 6: All 5 Real Mascots (mascot.rs, 150x30) + Settings Sidebar -->
-          <article class="bento-card">
-            <div class="bento-preview pv-mascots-wrap">
-              <div class="pv-mascot-strip" id="bentoMascotStrip"></div>
-              <div class="pv-settings-mini">
-                <div class="pv-st-search"><span data-icon="Search" data-size="10"></span> <span data-i18n="pv6_search">Tìm cài đặt… (Ctrl+F)</span></div>
-                <div class="pv-st-items">
-                  <span><span data-icon="Gear" data-size="10"></span> <span data-i18n="pv6_s1">Chung</span></span>
-                  <span class="on"><span data-icon="Palette" data-size="10"></span> <span data-i18n="pv6_s2">Giao diện</span></span>
-                  <span><span data-icon="Face" data-size="10"></span> <span data-i18n="pv6_s3">Linh vật</span></span>
-                  <span><span data-icon="Camera" data-size="10"></span> <span data-i18n="pv6_s4">Quay/Chụp</span></span>
-                </div>
-              </div>
-            </div>
-            <div class="bento-head-row">
-              <div class="bento-icon icon-cyan"><span data-icon="Palette" data-size="22"></span></div>
-              <h3 data-i18n="f6_title">5 Phong cách kính &amp; Linh vật đáng yêu</h3>
-            </div>
-            <p data-i18n="f6_desc">Tùy biến kiểu dáng Notch cổ điển hoặc Viên thuốc nổi cùng 5 hiệu ứng mặt kính sang trọng hợp mọi hình nền. Khi không bận việc, một trong 5 người bạn nhỏ Bolitas, Neko, Pixel, Kitsune hoặc Mochi sẽ nằm nghỉ ngay trên thanh Notch và mỉm cười khi bạn chạm vào.</p>
-            <div class="bento-tags">
-              <span data-i18n="f6_tag_1">5 Phong cách kính</span>
-              <span data-i18n="f6_tag_2">5 Linh vật tương tác</span>
-              <span data-i18n="f6_tag_3">Tìm nhanh cài đặt</span>
-            </div>
-          </article>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 5. Shortcuts & Quick Actions -->
-    <section class="section section-alt" id="shortcuts">
+    <!-- SECTION 5: Shortcuts & Trust Strip -->
+    <section class="section" id="highlights">
       <div class="container">
         <div class="section-head">
-          <span class="eyebrow" data-i18n="sc_eyebrow">THAO TÁC &amp; PHÍM TẮT</span>
-          <h2 class="section-title" data-i18n="sc_title">Làm chủ mọi tiện ích chỉ trong một giây</h2>
-          <p class="section-desc" data-i18n="sc_desc">Tất cả thao tác chuột và phím tắt đều được thiết kế trực quan, có thể tùy chỉnh lại trong cửa sổ Cài đặt.</p>
+          <span class="eyebrow" data-i18n="sc_eyebrow">THAO TÁC &amp; SỰ AN TÂM</span>
+          <h2 class="section-title" data-i18n="sc_title">Dùng mượt ngay từ phút đầu tiên</h2>
+          <p class="section-desc" data-i18n="sc_desc">Các phím tắt và cử chỉ đều trực quan, có thể đổi lại dễ dàng trong cửa sổ Cài đặt.</p>
         </div>
 
         <div class="shortcuts-grid">
           <div class="sc-item">
             <div class="sc-keys"><kbd data-i18n="sc1_k">Rê chuột / Nhấp</kbd></div>
-            <div class="sc-desc" data-i18n="sc1_v">Mở thanh điều khiển từ Notch đóng.</div>
+            <div class="sc-desc" data-i18n="sc1_v">Mở thanh điều khiển từ Notch thu gọn.</div>
           </div>
           <div class="sc-item">
-            <div class="sc-keys"><kbd data-i18n="sc2_k">Rê cạnh dưới Notch mở</kbd></div>
-            <div class="sc-desc" data-i18n="sc2_v">Hiện thanh dock nổi tách rời (8 tab, Cài đặt, Ghim &amp; nút Quay).</div>
+            <div class="sc-keys"><kbd data-i18n="sc2_k">Nhấp đúp khoảng trống</kbd></div>
+            <div class="sc-desc" data-i18n="sc2_v">Ghim hoặc bỏ ghim giữ thanh Notch luôn mở.</div>
           </div>
           <div class="sc-item">
-            <div class="sc-keys"><kbd data-i18n="sc3_k">Nhấp đơn / Nhấp đúp</kbd></div>
-            <div class="sc-desc" data-i18n="sc3_v">Đóng Notch hoặc ghim/bỏ ghim giữ Notch luôn mở tại khoảng trống.</div>
-          </div>
-          <div class="sc-item">
-            <div class="sc-keys"><kbd class="kbd-rec">●</kbd> <kbd data-i18n="sc4_k">Nút tròn đỏ nhấp nháy</kbd></div>
-            <div class="sc-desc" data-i18n="sc4_v">Điều khiển dừng/lưu video MP4 trong khi vẫn dùng được các tab khác.</div>
-          </div>
-          <div class="sc-item">
-            <div class="sc-keys"><kbd data-i18n="sc5_k">Chuột phải lên Notch</kbd></div>
-            <div class="sc-desc" data-i18n="sc5_v">Bật/tắt chế độ tối giản hoặc chuyển sang tab tiếp theo (tùy chọn).</div>
-          </div>
-          <div class="sc-item">
-            <div class="sc-keys"><kbd>Alt</kbd> + <kbd data-i18n="sc6_k">Kéo chuột trái</kbd></div>
-            <div class="sc-desc" data-i18n="sc6_v">Di chuyển tự do vị trí Notch ở bất kỳ đâu trên màn hình.</div>
+            <div class="sc-keys"><kbd>Alt</kbd> + <kbd data-i18n="sc3_k">Kéo chuột trái</kbd></div>
+            <div class="sc-desc" data-i18n="sc3_v">Di chuyển tự do vị trí thanh Notch trên màn hình.</div>
           </div>
           <div class="sc-item">
             <div class="sc-keys"><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Z</kbd></div>
-            <div class="sc-desc" data-i18n="sc7_v">Chụp màn hình (ẩn Notch) — phím tắt mặc định.</div>
+            <div class="sc-desc" data-i18n="sc4_v">Chụp màn hình (ẩn Notch) — phím tắt mặc định.</div>
           </div>
           <div class="sc-item">
             <div class="sc-keys"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></div>
-            <div class="sc-desc" data-i18n="sc8_v">Chụp màn hình (kèm Notch) — phím tắt mặc định.</div>
+            <div class="sc-desc" data-i18n="sc5_v">Chụp màn hình (kèm Notch) — phím tắt mặc định.</div>
           </div>
           <div class="sc-item">
             <div class="sc-keys"><kbd>Ctrl</kbd> + <kbd>F</kbd></div>
-            <div class="sc-desc" data-i18n="sc9_v">Tìm kiếm nhanh tùy chọn trong cửa sổ Cài đặt.</div>
+            <div class="sc-desc" data-i18n="sc6_v">Tìm kiếm nhanh tùy chọn trong cửa sổ Cài đặt.</div>
+          </div>
+        </div>
+
+        <div class="trust-grid">
+          <div class="trust-card">
+            <span class="trust-ico icon-cyan" data-icon="Monitor" data-size="18"></span>
+            <h3 data-i18n="tr1_t">Tự ẩn khi xem phim &amp; chơi game</h3>
+            <p data-i18n="tr1_d">Tự động nhường chỗ khi bạn mở video, thuyết trình hay trò chơi toàn màn hình.</p>
+          </div>
+          <div class="trust-card">
+            <span class="trust-ico icon-violet" data-icon="Activity" data-size="18"></span>
+            <h3 data-i18n="tr2_t">Nhẹ nhàng cho PC &amp; laptop</h3>
+            <p data-i18n="tr2_d">Khởi động tức thì, chạy êm ái cả ngày mà không làm chậm máy hay hao pin.</p>
+          </div>
+          <div class="trust-card">
+            <span class="trust-ico icon-green" data-icon="CheckCircle" data-size="18"></span>
+            <h3 data-i18n="tr3_t">Dữ liệu lưu ngay trên máy</h3>
+            <p data-i18n="tr3_d">Công việc, ghi chú và cài đặt của bạn luôn nằm trên máy tính, không theo dõi người dùng.</p>
+          </div>
+          <div class="trust-card">
+            <span class="trust-ico icon-amber" data-icon="Shield" data-size="18"></span>
+            <h3 data-i18n="tr4_t">Tự động bỏ qua mật khẩu</h3>
+            <p data-i18n="tr4_d">Lịch sử sao chép tự nhận biết và không lưu lại mật khẩu nhạy cảm của bạn.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 6. Architecture & Transparent Privacy -->
-    <section class="section" id="privacy">
-      <div class="container">
-        <div class="two-col-grid">
-          <div class="panel-card">
-            <span class="eyebrow" data-i18n="exp_eyebrow">TRẢI NGHIỆM MƯỢT MÀ</span>
-            <h2 class="panel-title" data-i18n="exp_title">Tinh tế từng khoảnh khắc, không làm phiền bạn</h2>
-            <p class="panel-desc" data-i18n="exp_desc">NotchNeik được chăm chút để hòa vào màn hình Windows tự nhiên như một tính năng có sẵn của máy — luôn sẵn sàng khi bạn cần và lặng lẽ nhường chỗ khi bạn tập trung.</p>
-
-            <div class="arch-tree" role="region" aria-label="Everyday experience">
-              <div class="arch-node">
-                <div class="arch-name" data-i18n="exp1_t">Tự ẩn khi xem phim &amp; chơi game</div>
-                <div class="arch-info" data-i18n="exp1_d">Tự động biến mất khi bạn mở video, thuyết trình hoặc trò chơi toàn màn hình để không bao giờ che khuất nội dung.</div>
-              </div>
-              <div class="arch-node">
-                <div class="arch-name" data-i18n="exp2_t">Nhẹ nhàng cho cả máy bàn lẫn laptop</div>
-                <div class="arch-info" data-i18n="exp2_d">Khởi động trong tích tắc, vận hành êm ái cả ngày dài mà không làm chậm máy hay hao pin.</div>
-              </div>
-              <div class="arch-node">
-                <div class="arch-name" data-i18n="exp3_t">Đẹp sắc nét trên mọi màn hình</div>
-                <div class="arch-info" data-i18n="exp3_d">Hỗ trợ màn hình độ phân giải cao, nhiều màn hình cùng lúc và cho phép kéo đặt thanh Notch ở bất kỳ vị trí nào bạn thích.</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="panel-card">
-            <span class="eyebrow" data-i18n="priv_eyebrow">QUYỀN RIÊNG TƯ</span>
-            <h2 class="panel-title" data-i18n="priv_title">Dữ liệu của bạn luôn thuộc về bạn</h2>
-            <ul class="priv-list">
-              <li>
-                <span class="priv-check" aria-hidden="true">✓</span>
-                <div>
-                  <strong data-i18n="p1_t">Lưu trữ ngay trên máy tính:</strong>
-                  <span data-i18n="p1_d">công việc, ghi chú, lịch sử uống nước, kệ tệp và mọi tùy chỉnh cá nhân đều được lưu trực tiếp trên máy của bạn, không tải lên đám mây.</span>
-                </div>
-              </li>
-              <li>
-                <span class="priv-check" aria-hidden="true">✓</span>
-                <div>
-                  <strong data-i18n="p2_t">Không theo dõi, không cần quyền Admin:</strong>
-                  <span data-i18n="p2_d">ứng dụng chạy an toàn như một tiện ích thông thường, không thu thập thói quen sử dụng và không ghi lại thao tác bàn phím.</span>
-                </div>
-              </li>
-              <li>
-                <span class="priv-check" aria-hidden="true">✓</span>
-                <div>
-                  <strong data-i18n="p3_t">Tự động bỏ qua mật khẩu nhạy cảm:</strong>
-                  <span data-i18n="p3_d">lịch sử sao chép tự động nhận biết và không lưu lại mật khẩu khi bạn sao chép từ các ứng dụng quản lý mật khẩu.</span>
-                </div>
-              </li>
-              <li>
-                <span class="priv-check" aria-hidden="true">✓</span>
-                <div>
-                  <strong data-i18n="p4_t">Chỉ kết nối mạng khi thật sự cần:</strong>
-                  <span data-i18n="p4_d">chỉ dùng Internet cho các tính năng bạn chọn như tải lời bài hát, nhận diện nhạc, cập nhật thời tiết hoặc kiểm tra phiên bản mới.</span>
-                </div>
-              </li>
-              <li>
-                <span class="priv-check" aria-hidden="true">✓</span>
-                <div>
-                  <strong data-i18n="p5_t">Đọc chữ &amp; chia sẻ tệp an toàn:</strong>
-                  <span data-i18n="p5_d">tính năng đọc chữ từ ảnh hoạt động hoàn toàn trên máy. Chia sẻ tệp bằng mã QR chỉ mở trong mạng Wi-Fi nhà bạn lúc bạn bật và đóng ngay khi tắt.</span>
-                </div>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 7. Download & Quick Start -->
+    <!-- SECTION 6: Download & 3-Step Quick Start -->
     <section class="section section-alt" id="download">
       <div class="container">
         <div class="section-head">
@@ -753,7 +1119,7 @@
           <div class="dl-card dl-card-featured">
             <div class="dl-card-top">
               <span class="dl-arch" data-i18n="dl_x64_sub">Phổ biến nhất · Intel / AMD</span>
-              <span class="dl-badge" id="dlBadgeX64" data-i18n="dl_recommended">Khuyên dùng</span>
+              <span class="dl-badge" data-i18n="dl_recommended">Khuyên dùng</span>
             </div>
             <h3 data-i18n="dl_x64_title">Dành cho hầu hết máy tính Windows</h3>
             <p class="dl-note" data-i18n="dl_x64_note">Phù hợp với đại đa số PC và laptop Windows 10/11 hiện nay. Chỉ cần tải về, giải nén là mở dùng ngay.</p>
@@ -763,7 +1129,7 @@
           <div class="dl-card">
             <div class="dl-card-top">
               <span class="dl-arch" data-i18n="dl_arm_sub">Snapdragon / Surface ARM</span>
-              <span class="dl-badge dl-badge-muted" id="dlBadgeArm64" data-i18n="dl_arm_badge">Tối ưu pin</span>
+              <span class="dl-badge dl-badge-muted" data-i18n="dl_arm_badge">Tối ưu pin</span>
             </div>
             <h3 data-i18n="dl_arm_title">Dành cho laptop Windows chip ARM</h3>
             <p class="dl-note" data-i18n="dl_arm_note">Phiên bản tối ưu riêng cho các dòng laptop mỏng nhẹ dùng chip Snapdragon X, Copilot+ PC và Surface Pro ARM.</p>
@@ -806,7 +1172,7 @@
     </section>
   </main>
 
-  <!-- 8. Footer -->
+  <!-- Footer -->
   <footer class="footer">
     <div class="container footer-inner">
       <div class="footer-brand">
