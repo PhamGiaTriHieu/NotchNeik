@@ -1528,7 +1528,9 @@
       border-radius: 18px;
       border: 0px solid var(--border);
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24);
-      transition: width 0.30s var(--ease), margin-right 0.30s var(--ease), border-width 0.24s var(--ease), background 0.35s var(--ease);
+      opacity: 0;
+      pointer-events: none;
+      transition: width 0.30s var(--ease), margin-right 0.30s var(--ease), border-width 0.24s var(--ease), opacity 0.22s var(--ease), background 0.35s var(--ease);
       z-index: 30;
     }
 
@@ -1536,6 +1538,8 @@
       width: var(--queue-w);
       margin-right: 12px;
       border-width: 1px;
+      opacity: 1;
+      pointer-events: auto;
     }
 
     .queue-pane-inner {
@@ -1562,10 +1566,10 @@
       bottom: 14px;
       height: auto;
       margin: 0;
-      width: min(352px, calc(100vw - 28px));
+      width: 0;
       z-index: 140;
       border-radius: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 0px solid rgba(255, 255, 255, 0.14);
       background: rgba(12, 15, 26, 0.88);
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
@@ -1724,16 +1728,22 @@
         bottom: 12px;
         height: auto;
         margin: 0 !important;
-        width: min(344px, calc(100vw - 24px)) !important;
-        border: 1px solid var(--border) !important;
+        width: 0;
+        border: 0px solid var(--border);
         border-radius: 18px !important;
         z-index: 82;
         box-shadow: 0 18px 46px rgba(0, 0, 0, 0.44);
+        opacity: 0;
+        pointer-events: none;
         transform: translate3d(110%, 0, 0);
-        transition: transform 0.28s var(--ease);
+        transition: transform 0.28s var(--ease), opacity 0.22s var(--ease);
       }
 
       html:not(.np-open) .shell.queue-open .queue-pane {
+        width: min(344px, calc(100vw - 24px)) !important;
+        border-width: 1px !important;
+        opacity: 1;
+        pointer-events: auto;
         transform: translate3d(0, 0, 0);
       }
 
@@ -5292,6 +5302,12 @@
           if (!e.target.closest('#ytAcctBox')) {
             if ($('acctPop')) $('acctPop').classList.remove('open');
             if ($('btnAcctToggle')) $('btnAcctToggle').classList.remove('open');
+          }
+          if (!e.target.closest('#plImportBox') && !e.target.closest('#btnTogglePlImport')) {
+            if ($('plImportBox')) $('plImportBox').classList.remove('open');
+          }
+          if (!e.target.closest('#plInlineBox') && !e.target.closest('#btnTogglePlAdd')) {
+            if ($('plInlineBox')) $('plInlineBox').classList.remove('open');
           }
           // Khi đang mở Danh sách phát (cả trên Trang chủ lẫn Now Playing), click ra ngoài sẽ đóng danh sách phát.
           if (
