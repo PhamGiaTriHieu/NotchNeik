@@ -49,6 +49,8 @@ pub struct Layout {
     pub lyrics_btn: Rect,
     pub volume_btn: Rect,
     pub volume_slider: Rect,
+    /// Nút mở cửa sổ Music Hub độc lập nằm cạnh phía ngoài nút âm lượng.
+    pub hub_btn: Rect,
     /// Nút tìm kiếm / nhận diện bài hát ở góc trên bên phải.
     pub recognize_btn: Rect,
     /// Thanh hiển thị kết quả nhận diện bài hát dọc cạnh dưới notch.
@@ -77,18 +79,20 @@ pub fn layout(body: Rect, lyrics_mode: bool) -> Layout {
     let play = Rect::from_center(Point::new(x0 + play_x, btn_y), PLAY_W, BTN);
     let prev = Rect::new(play.x - BTN_GAP - SKIP_W, play.y, SKIP_W, BTN);
     let next = Rect::new(play.right() + BTN_GAP, play.y, SKIP_W, BTN);
-    let (volume_btn, volume_slider, recognize_btn, open_btn, lyrics_btn) = if lyrics_mode {
+    let (volume_btn, volume_slider, recognize_btn, open_btn, lyrics_btn, hub_btn) = if lyrics_mode {
         let lyrics = square_at(x0 + 52.0, btn_y, BTN);
-        let open = square_at(x0 + 232.0, btn_y, BTN);
+        let open = square_at(x0 + 228.0, btn_y, BTN);
+        let hub = Rect::new(open.right() + BTN_GAP, open.y, BTN, BTN);
         let rec = square_at(x0 + LYRICS_SPLIT_X - 18.0, y0 + 18.0, 20.0);
-        (Rect::new(0.0, 0.0, 0.0, 0.0), Rect::new(0.0, 0.0, 0.0, 0.0), rec, open, lyrics)
+        (Rect::new(0.0, 0.0, 0.0, 0.0), Rect::new(0.0, 0.0, 0.0, 0.0), rec, open, lyrics, hub)
     } else {
         let open = square_at(x0 + 53.0, btn_y, BTN);
         let lyrics = Rect::new(open.right() + BTN_GAP, open.y, BTN, BTN);
-        let vb = square_at(x0 + 424.0, btn_y, BTN);
+        let hub = square_at(x0 + 424.0, btn_y, BTN);
+        let vb = Rect::new(hub.x - BTN_GAP - BTN, hub.y, BTN, BTN);
         let rec = square_at(x0 + body.w - 25.0, y0 + 18.0, 20.0);
         let vs = Rect::new(vb.x - BTN_GAP - VOLUME_W, btn_y - 7.0, VOLUME_W, 14.0);
-        (vb, vs, rec, open, lyrics)
+        (vb, vs, rec, open, lyrics, hub)
     };
     let recognize_bar = if lyrics_mode {
         Rect::new(x0 + 22.0, y0 + 148.0, LYRICS_SPLIT_X - 34.0, 22.0)
@@ -109,6 +113,7 @@ pub fn layout(body: Rect, lyrics_mode: bool) -> Layout {
         lyrics_btn,
         volume_btn,
         volume_slider,
+        hub_btn,
         recognize_btn,
         recognize_bar,
         back: Rect::new(0.0, 0.0, 0.0, 0.0),
@@ -187,6 +192,11 @@ pub fn mute_command(known: bool, muted: bool) -> Option<bool> {
     known.then_some(!muted)
 }
 
+/// Vị trí nút mở rộng Music Hub ở hàng điều khiển phía dưới (dùng chung cả khi chưa có nhạc đang phát).
+pub fn hub_button_rect(body: Rect, lyrics_mode: bool) -> Rect {
+    layout(body, lyrics_mode).hub_btn
+}
+
 /// Hình vuông tâm `(cx, cy)` cạnh `d`.
 pub fn square_at(cx: f32, cy: f32, d: f32) -> Rect {
     Rect::from_center(Point::new(cx, cy), d, d)
@@ -229,6 +239,12 @@ mod tests {
         assert_eq!((l.open_btn.center().x, l.open_btn.center().y), (53.0, 126.0));
         assert_eq!((l.lyrics_btn.center().x, l.lyrics_btn.center().y), (83.0, 126.0));
         assert_eq!(l.volume_btn.center().y, 126.0);
+        assert_eq!(l.hub_btn.center().y, 126.0);
+        assert_eq!(
+            l.volume_btn.right() + BTN_GAP,
+            l.hub_btn.x,
+            "nút mở Music Hub nằm cạnh phía ngoài nút âm lượng"
+        );
         assert!(l.recognize_btn.bottom() <= l.title.y, "nút tìm kiếm nằm ở góc trên phải");
         assert!(l.recognize_btn.right() <= 460.0 - 15.0);
         assert!(l.recognize_bar.y >= l.play.bottom());
@@ -256,7 +272,17 @@ mod tests {
         assert_eq!((v.bar, v.elapsed, v.remaining), (m.bar, m.elapsed, m.remaining));
         assert_eq!((v.play, v.volume_btn, v.volume_slider), (m.play, m.volume_btn, m.volume_slider));
         assert_eq!((v.open_btn.center().x, v.lyrics_btn.center().x), (53.0, 83.0));
-        let row = [v.open_btn, v.lyrics_btn, v.prev, v.back, v.play, v.forward, v.next, v.volume_btn];
+        let row = [
+            v.open_btn,
+            v.lyrics_btn,
+            v.prev,
+            v.back,
+            v.play,
+            v.forward,
+            v.next,
+            v.volume_btn,
+            v.hub_btn,
+        ];
         for p in row.windows(2) {
             assert!(p[1].x - p[0].right() >= BTN_GAP, "{:?} sát {:?}", p[0], p[1]);
         }

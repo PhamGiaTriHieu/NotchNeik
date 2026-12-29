@@ -23,9 +23,11 @@ serde_json.workspace = true
 image = { version = "0.25", default-features = false, features = ["png"] }
 sha2 = "0.10"
 tract-onnx = "0.23"
+symphonia = { version = "0.5", default-features = false, features = ["aac", "isomp4", "mp3", "flac", "ogg", "vorbis", "wav", "pcm", "mkv", "opt-simd"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-core = "=0.58.0"
+webview2-com = "=0.34.0"
 
 [target.'cfg(windows)'.dependencies.windows]
 version = "=0.58.0"
@@ -41,7 +43,11 @@ features = [
     "Storage_Streams",
     "System_Power",
     "Networking_Connectivity",
+    "Media",
     "Media_Control",
+    "Media_Core",
+    "Media_Playback",
+    "Storage",
     "Storage_Streams",
     "Web_Http",
     "Web_Http_Filters",
@@ -52,6 +58,7 @@ features = [
     "Win32_Devices_Properties",
     "Win32_Foundation",
     "Win32_Security",
+    "Win32_Security_Cryptography",
     "Win32_Globalization",
     "Win32_Graphics_Direct2D",
     "Win32_Graphics_Direct2D_Common",
@@ -87,6 +94,7 @@ features = [
     "Win32_System_Variant",
     "Win32_System_Wmi",
     "Win32_UI_HiDpi",
+    "Win32_UI_Controls",
     "Win32_UI_Input",
     "Win32_UI_Input_Ime",
     "Win32_UI_Input_KeyboardAndMouse",

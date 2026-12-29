@@ -18,6 +18,7 @@ use notchneik_core::timeline::Timeline;
 
 // Văn bản giao diện (D111).
 const NOTHING_PLAYING: Text = Text::new("Nothing playing", "Không có nhạc đang phát");
+const OPEN_MUSIC_HUB: Text = Text::new("Open Music Hub", "Mở Music Hub");
 const LISTENING: Text = Text::new("Listening…", "Đang nghe…");
 const NO_MATCH: Text = Text::new("No match found", "Không tìm thấy bài hát");
 
@@ -82,7 +83,7 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect, lyrics_mode: bool) {
     let Some(m) = st.media.as_ref() else {
         mu.art_scale.snap(1.0);
         mu.volume_reveal.snap(0.0);
-        draw_nothing(ui, body, lyrics_mode);
+        draw_nothing(ui, st, body, lyrics_mode);
         return;
     };
     let mut cmds = Vec::new();
@@ -226,6 +227,15 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect, lyrics_mode: bool) {
     // --- âm lượng
     if l.volume_btn.w > 0.0 {
         draw_volume(ui, st, &l, &mut cmds, dt);
+    }
+
+    // --- mở cửa sổ Music Hub (nằm cạnh phía ngoài nút âm lượng)
+    if l.hub_btn.w > 0.0
+        && ui
+            .pill(wid("music.hub"), l.hub_btn, "", Some(Icon::Expand), PillStyle::Utility)
+            .clicked
+    {
+        cmds.push(Command::OpenMusicHub);
     }
 
     // --- nhận diện bài hát (góc trên bên phải) + thanh kết quả cạnh dưới
@@ -439,25 +449,37 @@ fn lyrics_button_style(lyrics_mode: bool, lyrics: &LyricsState, track_key: &str)
     }
 }
 
-/// Khi không có trình phát: biểu tượng và "Nothing playing".
-fn draw_nothing(ui: &mut Ui, body: Rect, lyrics_mode: bool) {
+/// Khi không có trình phát: biểu tượng, "Nothing playing" và nút nổi bật "Mở Music Hub" căn giữa bên dưới.
+fn draw_nothing(ui: &mut Ui, st: &mut AppState, body: Rect, lyrics_mode: bool) {
     let w = if lyrics_mode {
         notchneik_core::music_layout::LYRICS_SPLIT_X
     } else {
         body.w
     };
-    let area = Rect::new(body.x, body.y + 36.0, w, 96.0);
-    let c = area.center();
+    let cx = body.x + w * 0.5;
     ui.c.icon(
         Icon::Music,
-        Rect::from_center(Point::new(c.x, c.y - 14.0), 22.0, 22.0),
+        Rect::from_center(Point::new(cx, body.y + 42.0), 20.0, 20.0),
         palette::TEXT_FAINT,
     );
     ui.c.text(
         &NOTHING_PLAYING,
-        Rect::new(area.x, c.y + 2.0, area.w, 24.0),
+        Rect::new(body.x, body.y + 56.0, w, 22.0),
         &TextStyle::headline().weight(Weight::Regular).color(palette::TEXT_DIM).center(),
     );
+    let hub_r = Rect::from_center(Point::new(cx, body.y + 102.0), 146.0, 28.0);
+    if ui
+        .pill(
+            wid("music.hub"),
+            hub_r,
+            &OPEN_MUSIC_HUB,
+            Some(Icon::Expand),
+            PillStyle::Primary(palette::BLUE),
+        )
+        .clicked
+    {
+        st.cmds.push(Command::OpenMusicHub);
+    }
 }
 
 #[cfg(test)]

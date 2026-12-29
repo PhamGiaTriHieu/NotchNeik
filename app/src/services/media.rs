@@ -144,6 +144,33 @@ enum Msg {
     Quit,
 }
 
+fn detect_image_mime(bytes: &[u8]) -> &'static str {
+    if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
+        "image/png"
+    } else if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
+        "image/webp"
+    } else if bytes.starts_with(b"BM") {
+        "image/bmp"
+    } else {
+        "image/jpeg"
+    }
+}
+
+type RawArtSlot = Option<(String, &'static str, Vec<u8>)>;
+
+fn raw_art_store() -> &'static std::sync::Mutex<RawArtSlot> {
+    static STORE: std::sync::OnceLock<std::sync::Mutex<RawArtSlot>> = std::sync::OnceLock::new();
+    STORE.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+/// Lấy bản sao byte ảnh bìa độ phân giải gốc từ GSMTC (chưa thu nhỏ cho thanh Notch)
+/// để trang Now Playing của Music Hub hiển thị sắc nét.
+pub fn latest_raw_art(track_key: &str) -> Option<(&'static str, Vec<u8>)> {
+    let g = raw_art_store().lock().ok()?;
+    let (k, mime, bytes) = g.as_ref()?;
+    (k == track_key && !bytes.is_empty()).then(|| (*mime, bytes.clone()))
+}
+
 fn worker_main(sink: EventSink, tx: Sender<Msg>, rx: Receiver<Msg>) {
     let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
     if hr.is_err() {
@@ -1238,6 +1265,9 @@ impl Worker {
             return;
         }
         self.art.hash = Some(hash);
+        if let Ok(mut g) = raw_art_store().lock() {
+            *g = Some((key.to_string(), detect_image_mime(&bytes), bytes.clone()));
+        }
         let decoded = crate::services::imaging::decode_art(&bytes, ART_PX.load(Ordering::Relaxed));
         self.sink.send(art_event(key, decoded));
     }

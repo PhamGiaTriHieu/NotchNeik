@@ -206,7 +206,15 @@ pub fn main_entry() -> i32 {
 }
 
 fn run() -> Result<i32> {
-    window::register_classes(island_wndproc, helper_wndproc, settings_wndproc, capture_wndproc)?;
+    window::register_classes(
+        island_wndproc,
+        helper_wndproc,
+        settings_wndproc,
+        capture_wndproc,
+        musichub_wndproc,
+        yt_login_wndproc,
+        sp_login_wndproc,
+    )?;
     let hwnd = window::create_island_window()?;
     let helper = window::create_helper_window()?;
     // Khóa và mở khóa phiên được gửi tới cửa sổ phụ (dùng cho kính, D116).
@@ -410,6 +418,33 @@ unsafe extern "system" fn capture_wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
     }
 }
 
+/// Cửa sổ độc lập Music Hub (WebView2).
+unsafe extern "system" fn musichub_wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    if let Some(r) = crate::musichub_window::MusicHubWindow::pre_wndproc(hwnd, msg, wp, lp) {
+        return r;
+    }
+    match with_app(|app| app.handle_musichub(hwnd, msg, wp, lp)) {
+        Some(Some(r)) => r,
+        _ => DefWindowProcW(hwnd, msg, wp, lp),
+    }
+}
+
+/// Cửa sổ đăng nhập YouTube Music (WebView2).
+unsafe extern "system" fn yt_login_wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    match with_app(|app| app.handle_yt_login(hwnd, msg, wp, lp)) {
+        Some(Some(r)) => r,
+        _ => DefWindowProcW(hwnd, msg, wp, lp),
+    }
+}
+
+/// Cửa sổ đăng nhập Spotify (WebView2).
+unsafe extern "system" fn sp_login_wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    match with_app(|app| app.handle_sp_login(hwnd, msg, wp, lp)) {
+        Some(Some(r)) => r,
+        _ => DefWindowProcW(hwnd, msg, wp, lp),
+    }
+}
+
 fn run_deferred(d: Deferred) {
     match d {
         Deferred::DragOut(ids) => {
@@ -592,6 +627,26 @@ pub struct App {
     hud: Option<HudKind>,
     /// Cửa sổ cài đặt, khi đang mở (D106).
     settings_win: Option<crate::settings_window::SettingsWindow>,
+    /// Dịch vụ phát nhạc nội bộ & thư viện Music Hub (khởi tạo lười lần đầu khi người dùng mở Music Hub).
+    musichub: Option<services::musichub::MusicHubService>,
+    /// Cửa sổ giao diện WebView2 của Music Hub (ẩn để giữ ấm, giải phóng khi thoát app).
+    musichub_win: Option<crate::musichub_window::MusicHubWindow>,
+    /// Cửa sổ WebView2 đăng nhập tài khoản YouTube Music.
+    yt_login_win: Option<crate::musichub_window::yt_auth::YtLoginWindow>,
+    /// Cửa sổ WebView2 đăng nhập tài khoản Spotify.
+    sp_login_win: Option<crate::musichub_window::sp_auth::SpLoginWindow>,
+    /// Giao diện tối/sáng gần nhất của Music Hub.
+    musichub_dark: bool,
+    /// `true` khi thanh Notch đang hiển thị phiên phát nội bộ của Music Hub thay vì GSMTC bên ngoài.
+    hub_owns_media: bool,
+    /// Music Hub đang tải luồng phát cho bài mới (giữ quyền ưu tiên trên Notch).
+    hub_loading: bool,
+    /// Video ID YouTube hiện tại của Music Hub (phục vụ SponsorBlock & chuẩn hóa lời bài hát).
+    hub_video_id: Option<String>,
+    /// Bản lưu phiên GSMTC bên ngoài gần nhất để khôi phục khi Music Hub dừng.
+    ext_media: Option<state::MediaSession>,
+    /// Bản lưu phiên phát nội bộ gần nhất của Music Hub.
+    hub_media: Option<state::MediaSession>,
     /// Cửa sổ overlay trình chỉnh sửa ảnh chụp màn hình.
     capture_win: Option<crate::capture_window::CaptureWindow>,
     /// Có cần hiện lại Notch sau khi chụp/đóng trình chỉnh sửa hay không.
@@ -766,6 +821,16 @@ impl App {
             locked: false,
             hud: None,
             settings_win: None,
+            musichub: None,
+            musichub_win: None,
+            yt_login_win: None,
+            sp_login_win: None,
+            musichub_dark: true,
+            hub_owns_media: false,
+            hub_loading: false,
+            hub_video_id: None,
+            ext_media: None,
+            hub_media: None,
             capture_win: None,
             capture_restore_notch: false,
             glass_preview: None,
@@ -1006,6 +1071,10 @@ impl App {
             s.stop();
         }
         self.st.landrop = None;
+        self.yt_login_win = None;
+        self.sp_login_win = None;
+        self.musichub_win = None;
+        self.musichub = None;
         self.services = None;
         if let Some(t) = self.tray.take() {
             t.remove();

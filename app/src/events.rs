@@ -187,6 +187,32 @@ pub enum AppEvent {
     AppNotice(notchneik_core::app_notify::AppNotice),
     /// Kết quả nhận diện bài hát từ AudD.
     SongRecognized(Result<Option<notchneik_core::recognize::RecognizedTrack>, String>),
+    /// Phiên phát nhạc nội bộ từ Music Hub thay đổi.
+    HubMedia {
+        session: Option<MediaSession>,
+        video_id: Option<String>,
+        loading: bool,
+    },
+    /// Cập nhật dòng thời gian từ trình phát nội bộ Music Hub.
+    HubMediaTimeline {
+        track_key: String,
+        timeline: Timeline,
+    },
+    /// Ảnh bìa đã giải mã của trình phát nội bộ Music Hub.
+    HubMediaArt {
+        track_key: String,
+        art: Option<Image>,
+    },
+    /// Giao diện Music Hub điều khiển trình phát ngoài (Chrome/Edge/Spotify…) khi đang đồng bộ.
+    HubExternalMediaCmd(crate::commands::MediaCmd),
+    /// Giao diện Music Hub điều chỉnh âm lượng hệ thống (đồng bộ 2 chiều với Notch).
+    HubSetVolume(f32),
+    /// Giao diện Music Hub bật/tắt tiếng hệ thống (đồng bộ 2 chiều với Notch).
+    HubSetMute(bool),
+    /// Gói JSON đẩy sang giao diện WebView2 của cửa sổ Music Hub (nếu đang mở).
+    HubWebPush(String),
+    /// Thay đổi giao diện sáng/tối của thanh tiêu đề cửa sổ Music Hub.
+    HubThemeChanged(bool),
     /// Chỉ dùng trong kiểm thử (`NOTCHNEIK_SIMULATE`): câu hỏi khởi động cùng
     /// Windows của tiện ích bổ sung (D148), không kiểm tra khóa Run.
     SimAskAutostart,

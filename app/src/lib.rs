@@ -22,6 +22,7 @@ mod i18n_guard;
 mod icons;
 mod island;
 mod mascot;
+mod musichub_window;
 mod pages;
 mod services;
 mod settings_window;

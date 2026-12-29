@@ -1011,30 +1011,219 @@ impl App {
                 self.refresh_settings_window();
             }
             AppEvent::Media(session) => {
-                let changed = state::apply_media(&mut self.st, session);
-                self.check_rest();
-                // Không đánh thức GPU ở đây: bộ cân bằng âm thanh vẫn vẽ bằng phần
-                // mềm bình thường, và mở notch ra sẽ tự đánh thức GPU (D25).
-                if changed {
-                    self.request_lyrics();
+                let prev = self.ext_media.take();
+                self.ext_media = match (prev, session) {
+                    (Some(p), Some(mut next)) => {
+                        if p.track_key == next.track_key && next.art.is_none() {
+                            next.art = p.art;
+                            next.art_color = p.art_color;
+                        }
+                        Some(next)
+                    }
+                    (_, s) => s,
+                };
+                let ext_playing = self.ext_media.as_ref().is_some_and(|s| s.is_playing());
+                let hub_active = self.hub_loading || self.hub_media.as_ref().is_some_and(|s| s.is_playing());
+                if self.hub_owns_media && ext_playing && !hub_active {
+                    self.hub_owns_media = false;
+                }
+                if !self.hub_owns_media {
+                    if let Some(hub) = &self.musichub {
+                        hub.on_external_media(self.ext_media.clone());
+                    }
+                    let chosen = self.ext_media.clone().or_else(|| {
+                        if self.hub_media.is_some() {
+                            self.hub_owns_media = true;
+                        }
+                        self.hub_media.clone()
+                    });
+                    let changed = state::apply_media(&mut self.st, chosen);
+                    self.check_rest();
+                    self.schedule_lyrics_deadline();
+                    if changed {
+                        self.request_lyrics();
+                    }
                 }
             }
             AppEvent::MediaTimeline { track_key, timeline } => {
-                let mut duration_arrived = false;
-                if let Some(m) = self.st.media.as_mut().filter(|m| m.track_key == track_key) {
-                    duration_arrived = !m.timeline.has_duration() && timeline.has_duration();
-                    m.timeline = timeline;
+                if let Some(ext) = self.ext_media.as_mut().filter(|m| m.track_key == track_key) {
+                    ext.timeline = timeline;
                 }
-                // Các trình duyệt đôi khi gửi thời lượng chậm hơn một chút: có nó
-                // thì LRCLIB tìm được lời bài hát chính xác (và đồng bộ theo giờ).
-                let synced = self.st.lyrics.lyrics.as_ref().is_some_and(|l| l.synced);
-                if duration_arrived && !(self.st.lyrics.status == LyricsStatus::Found && synced) {
-                    self.request_lyrics();
+                let hub_active = self.hub_loading || self.hub_media.as_ref().is_some_and(|s| s.is_playing());
+                if self.hub_owns_media && timeline.playing && !hub_active {
+                    if let Some(ext) = self.ext_media.clone() {
+                        self.hub_owns_media = false;
+                        if state::apply_media(&mut self.st, Some(ext)) {
+                            self.request_lyrics();
+                        }
+                    }
                 }
-                self.check_rest();
+                if !self.hub_owns_media {
+                    if let Some(hub) = &self.musichub {
+                        hub.on_external_timeline(track_key.clone(), timeline);
+                    }
+                    let mut duration_arrived = false;
+                    if let Some(m) = self.st.media.as_mut().filter(|m| m.track_key == track_key) {
+                        duration_arrived = !m.timeline.has_duration() && timeline.has_duration();
+                        m.timeline = timeline;
+                    }
+                    let synced = self.st.lyrics.lyrics.as_ref().is_some_and(|l| l.synced);
+                    if duration_arrived && !(self.st.lyrics.status == LyricsStatus::Found && synced) {
+                        self.request_lyrics();
+                    }
+                    self.schedule_lyrics_deadline();
+                    self.check_rest();
+                }
             }
-            AppEvent::MediaArt { track_key, art } => state::apply_art(&mut self.st, &track_key, art),
+            AppEvent::MediaArt { track_key, art } => {
+                if let Some(ext) = self.ext_media.as_mut().filter(|m| m.track_key == track_key) {
+                    ext.art_color = art.as_ref().map(|i| i.accent_color());
+                    ext.art = art.clone();
+                }
+                if !self.hub_owns_media {
+                    if let Some(hub) = &self.musichub {
+                        hub.on_external_art(track_key.clone(), art.clone());
+                    }
+                    state::apply_art(&mut self.st, &track_key, art);
+                }
+            }
+            AppEvent::HubMedia {
+                session,
+                video_id,
+                loading,
+            } => {
+                let prev_vid = self.hub_video_id.replace(video_id.clone().unwrap_or_default());
+                self.hub_video_id = video_id.filter(|v| !v.is_empty());
+                self.hub_loading = loading;
+                let hub_starting = loading || session.as_ref().is_some_and(|s| s.is_playing());
+                if hub_starting && self.ext_media.as_ref().is_some_and(|s| s.is_playing()) {
+                    if let Some(ext) = self.ext_media.as_mut() {
+                        ext.timeline.playing = false;
+                    }
+                    if let Some(s) = &self.services {
+                        s.media_cmd(MediaCmd::PlayPause);
+                    }
+                }
+                let prev = self.hub_media.take();
+                self.hub_media = match (prev, session) {
+                    (Some(p), Some(mut next)) => {
+                        if p.track_key == next.track_key && next.art.is_none() {
+                            next.art = p.art;
+                            next.art_color = p.art_color;
+                        }
+                        Some(next)
+                    }
+                    (_, s) => s,
+                };
+                if self.hub_media.is_some() {
+                    self.hub_owns_media = true;
+                    let changed = state::apply_media(&mut self.st, self.hub_media.clone());
+                    let vid_changed = prev_vid != self.hub_video_id;
+                    self.check_rest();
+                    self.schedule_lyrics_deadline();
+                    if changed || (vid_changed && self.hub_video_id.is_some()) {
+                        self.request_lyrics();
+                    } else if let (Some(hub), Some(cur)) = (&self.musichub, &self.hub_media) {
+                        if self.st.lyrics.track_key == cur.track_key {
+                            if let Some(lyr) = &self.st.lyrics.lyrics {
+                                hub.on_lyrics(
+                                    cur.track_key.clone(),
+                                    crate::events::LyricsResult::Found {
+                                        lyrics: lyr.clone(),
+                                        source: self.st.lyrics.source.clone(),
+                                    },
+                                );
+                            }
+                        }
+                    }
+                } else if self.hub_owns_media {
+                    self.hub_owns_media = false;
+                    let changed = state::apply_media(&mut self.st, self.ext_media.clone());
+                    self.check_rest();
+                    self.schedule_lyrics_deadline();
+                    if changed {
+                        self.request_lyrics();
+                    }
+                }
+            }
+            AppEvent::HubMediaTimeline { track_key, timeline } => {
+                if let Some(hub) = self.hub_media.as_mut().filter(|m| m.track_key == track_key) {
+                    hub.timeline = timeline;
+                }
+                if !self.hub_owns_media && timeline.playing {
+                    if let Some(hub) = self.hub_media.clone() {
+                        self.hub_owns_media = true;
+                        if state::apply_media(&mut self.st, Some(hub)) {
+                            self.request_lyrics();
+                        }
+                    }
+                }
+                if self.hub_owns_media {
+                    let mut duration_arrived = false;
+                    if let Some(m) = self.st.media.as_mut().filter(|m| m.track_key == track_key) {
+                        duration_arrived = !m.timeline.has_duration() && timeline.has_duration();
+                        m.timeline = timeline;
+                    }
+                    let synced = self.st.lyrics.lyrics.as_ref().is_some_and(|l| l.synced);
+                    if duration_arrived && !(self.st.lyrics.status == LyricsStatus::Found && synced) {
+                        self.request_lyrics();
+                    }
+                    self.schedule_lyrics_deadline();
+                    self.check_rest();
+                }
+            }
+            AppEvent::HubMediaArt { track_key, art } => {
+                if let Some(hub) = self.hub_media.as_mut().filter(|m| m.track_key == track_key) {
+                    hub.art_color = art.as_ref().map(|i| i.accent_color());
+                    hub.art = art.clone();
+                }
+                if self.hub_owns_media {
+                    state::apply_art(&mut self.st, &track_key, art);
+                }
+            }
+            AppEvent::HubExternalMediaCmd(cmd) => {
+                if let Some(s) = &self.services {
+                    s.media_cmd(cmd);
+                }
+            }
+            AppEvent::HubSetVolume(level) => {
+                let level = level.clamp(0.0, 1.0);
+                self.st.volume.level = level;
+                self.st.volume.muted = false;
+                self.st.volume.known = true;
+                if let Some(s) = &self.services {
+                    s.set_volume(level);
+                    s.set_mute(false);
+                }
+                if let Some(hub) = &self.musichub {
+                    hub.on_system_volume(level, false);
+                }
+            }
+            AppEvent::HubSetMute(muted) => {
+                self.st.volume.muted = muted;
+                self.st.volume.known = true;
+                if let Some(s) = &self.services {
+                    s.set_mute(muted);
+                }
+                if let Some(hub) = &self.musichub {
+                    hub.on_system_volume(self.st.volume.level, muted);
+                }
+            }
+            AppEvent::HubWebPush(json_str) => {
+                if let Some(win) = self.musichub_win.as_mut() {
+                    win.post_json(&json_str);
+                }
+            }
+            AppEvent::HubThemeChanged(dark) => {
+                self.musichub_dark = dark;
+                if let Some(win) = self.musichub_win.as_mut() {
+                    win.set_dark(dark);
+                }
+            }
             AppEvent::Lyrics { track_key, result } => {
+                if let Some(hub) = &self.musichub {
+                    hub.on_lyrics(track_key.clone(), result.clone());
+                }
                 state::apply_lyrics(&mut self.st, &track_key, result);
                 self.schedule_lyrics_deadline();
             }
@@ -1183,6 +1372,9 @@ impl App {
                     self.volume_logged = level;
                 }
                 *v = state::VolumeState { level, muted, known: true };
+                if let Some(hub) = &self.musichub {
+                    hub.on_system_volume(level, muted);
+                }
                 // Giá trị đầu tiên và giá trị khi đổi sang thiết bị mới không bật HUD.
                 if user && known {
                     let level = (level * 100.0).round() as u8;
@@ -1317,7 +1509,8 @@ impl App {
             self.st.lyrics.status = LyricsStatus::NotFound;
             return;
         }
-        let taken = self.services.as_ref().is_some_and(|s| s.request_lyrics(m));
+        let vid = if self.hub_owns_media { self.hub_video_id.clone() } else { None };
+        let taken = self.services.as_ref().is_some_and(|s| s.request_lyrics(m, vid));
         self.st.lyrics.track_key = m.track_key.clone();
         if self.st.lyrics.status != LyricsStatus::Found || !taken {
             self.st.lyrics.status = if taken { LyricsStatus::Loading } else { LyricsStatus::NotFound };

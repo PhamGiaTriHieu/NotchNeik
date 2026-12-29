@@ -69,6 +69,46 @@ pub fn landrop_dir() -> PathBuf {
     cache_dir().join("landrop")
 }
 
+/// Thư viện, lịch sử nghe và playlist cá nhân của Music Hub.
+pub fn musichub_path() -> PathBuf {
+    data_dir().join("musichub.json")
+}
+
+/// Hồ sơ dữ liệu riêng của WebView2 cho cửa sổ Music Hub.
+pub fn webview2_dir() -> PathBuf {
+    cache_dir().join("webview2")
+}
+
+/// Hồ sơ WebView2 riêng cho cửa sổ đăng nhập YouTube Music.
+pub fn webview2_yt_auth_dir() -> PathBuf {
+    cache_dir().join("webview2_yt_auth")
+}
+
+/// Tệp lưu phiên đăng nhập YouTube Music đã mã hóa bằng Windows DPAPI.
+pub fn yt_auth_path() -> PathBuf {
+    data_dir().join("ytmusic_auth.bin")
+}
+
+/// Hồ sơ WebView2 riêng cho cửa sổ đăng nhập Spotify.
+pub fn webview2_sp_auth_dir() -> PathBuf {
+    cache_dir().join("webview2_sp_auth")
+}
+
+/// Tệp lưu phiên đăng nhập Spotify đã mã hóa bằng Windows DPAPI.
+pub fn sp_auth_path() -> PathBuf {
+    data_dir().join("spotify_auth.bin")
+}
+
+/// Thư mục chứa công cụ nhị phân phụ trợ tự quản lý (vd `yt-dlp.exe` dự phòng).
+pub fn bin_dir() -> PathBuf {
+    cache_dir().join("bin")
+}
+
+/// Thư mục lưu đệm tạm thời các tệp âm thanh giải mã qua `yt-dlp`.
+pub fn audio_cache_dir() -> PathBuf {
+    cache_dir().join("audio_cache")
+}
+
 /// Di chuyển `old` sang `new` nếu thư mục cũ tồn tại và thư mục mới chưa có; cho biết đã di chuyển chưa.
 fn migrate_dir(old: &std::path::Path, new: &std::path::Path) -> std::io::Result<bool> {
     if new.exists() || !old.is_dir() {
