@@ -389,6 +389,8 @@ pub struct AppState {
     pub weather: Option<notchneik_core::weather::WeatherInfo>,
     /// Số liệu giám sát hệ thống mới nhất (CPU/RAM/GPU/Mạng).
     pub telemetry: notchneik_core::telemetry::TelemetrySnapshot,
+    /// Dữ liệu hạn mức AI Agent mới nhất (Antigravity, Claude Code, DeepSeek).
+    pub agent_usage: notchneik_core::agent_usage::AgentUsageSnapshot,
     /// Trạng thái quay GIF màn hình (hiện viên thuốc ghi hình trên Notch đóng).
     pub recording: RecordingState,
     /// Trạng thái nhận diện bài hát hiện tại.
@@ -448,6 +450,7 @@ impl AppState {
             capture_helper_state: crate::services::capture_helper::CaptureHelperState::Off,
             weather: None,
             telemetry: Default::default(),
+            agent_usage: Default::default(),
             recording: RecordingState::default(),
             recognize: RecognizeState::default(),
         }

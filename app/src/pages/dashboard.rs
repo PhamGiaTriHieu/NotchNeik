@@ -7,6 +7,7 @@ use crate::gfx::{TextStyle, Weight};
 use crate::icons::Icon;
 use crate::state::AppState;
 use crate::ui::{wid, wid_n, CursorKind, Ui};
+use notchneik_core::agent_usage::{self, AgentProvider};
 use notchneik_core::datetime::{fmt_countdown, Date};
 use notchneik_core::geom::{palette, Color, Point, Rect};
 use notchneik_core::i18n::Text;
@@ -22,6 +23,7 @@ const POMO_TITLE: Text = Text::new("Pomodoro", "Pomodoro");
 const WATER_TITLE: Text = Text::new("Water", "Nước");
 const CAL_TITLE: Text = Text::new("Calendar", "Lịch");
 const DEV_TITLE: Text = Text::new("Devices", "Thiết bị");
+const AGENT_TITLE: Text = Text::new("Agent", "Agent");
 const LOADING: Text = Text::new("Loading…", "Đang tải…");
 const NO_DEVICES: Text = Text::new("No wireless devices", "Không có thiết bị");
 const LUNAR_SUFFIX: Text = Text::new("Lunar", "Âm lịch");
@@ -36,16 +38,18 @@ pub enum MiniWidget {
     Water,
     Calendar,
     Devices,
+    AgentUsage,
 }
 
 impl MiniWidget {
-    pub const ALL: [MiniWidget; 6] = [
+    pub const ALL: [MiniWidget; 7] = [
         MiniWidget::Weather,
         MiniWidget::Telemetry,
         MiniWidget::Pomodoro,
         MiniWidget::Water,
         MiniWidget::Calendar,
         MiniWidget::Devices,
+        MiniWidget::AgentUsage,
     ];
 
     fn title(self) -> &'static str {
@@ -56,6 +60,7 @@ impl MiniWidget {
             MiniWidget::Water => WATER_TITLE.get(),
             MiniWidget::Calendar => CAL_TITLE.get(),
             MiniWidget::Devices => DEV_TITLE.get(),
+            MiniWidget::AgentUsage => AGENT_TITLE.get(),
         }
     }
 
@@ -67,6 +72,7 @@ impl MiniWidget {
             MiniWidget::Water => (Icon::Drop, palette::WATER),
             MiniWidget::Calendar => (Icon::Calendar, palette::AURORA_VIOLET),
             MiniWidget::Devices => (Icon::Battery, palette::GREEN),
+            MiniWidget::AgentUsage => (Icon::Sparkle, palette::AURORA_CYAN),
         }
     }
 }
@@ -75,11 +81,16 @@ impl MiniWidget {
 pub struct DashboardUi {
     pub left: usize,
     pub right: usize,
+    pub agent_provider: AgentProvider,
 }
 
 impl Default for DashboardUi {
     fn default() -> Self {
-        Self { left: 0, right: 1 }
+        Self {
+            left: 6,
+            right: 1,
+            agent_provider: AgentProvider::Antigravity,
+        }
     }
 }
 
@@ -117,11 +128,30 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
         // Header mini: icon + tiêu đề + nút < > xoay vòng carousel.
         let (ico, col) = kind.icon();
         ui.c.icon(ico, Rect::new(rect.x + 10.0, rect.y + 9.0, 12.0, 12.0), col);
-        ui.c.text(
-            kind.title(),
-            Rect::new(rect.x + 26.0, rect.y + 6.0, rect.w - 72.0, 18.0),
-            &TextStyle::new(11.0).weight(Weight::Semibold).color(palette::TEXT_DIM),
-        );
+        let title_r = Rect::new(rect.x + 26.0, rect.y + 6.0, rect.w - 72.0, 18.0);
+        let header_title = if kind == MiniWidget::AgentUsage {
+            st.ui.dashboard.agent_provider.label()
+        } else {
+            kind.title()
+        };
+        if kind == MiniWidget::AgentUsage {
+            let resp = ui.interact(wid_n("dash.agent.provider", slot as u64), title_r, CursorKind::Hand);
+            let title_col = if resp.hovered { palette::TEXT } else { palette::TEXT_DIM };
+            ui.c.text(
+                header_title,
+                title_r,
+                &TextStyle::new(11.0).weight(Weight::Semibold).color(title_col),
+            );
+            if resp.clicked {
+                st.ui.dashboard.agent_provider = st.ui.dashboard.agent_provider.next();
+            }
+        } else {
+            ui.c.text(
+                header_title,
+                title_r,
+                &TextStyle::new(11.0).weight(Weight::Semibold).color(palette::TEXT_DIM),
+            );
+        }
         let prev_r = Rect::new(rect.right() - 40.0, rect.y + 6.0, 16.0, 16.0);
         let next_r = Rect::new(rect.right() - 22.0, rect.y + 6.0, 16.0, 16.0);
         if ui
@@ -155,6 +185,7 @@ pub fn draw(ui: &mut Ui, st: &mut AppState, body: Rect) {
             MiniWidget::Water => draw_water(ui, st, inner),
             MiniWidget::Calendar => draw_calendar(ui, st, inner, slot),
             MiniWidget::Devices => draw_devices(ui, st, inner),
+            MiniWidget::AgentUsage => draw_agent_usage(ui, st, inner, slot),
         }
 
         // Chấm chỉ báo vị trí carousel ở mép dưới thẻ.
@@ -424,16 +455,207 @@ fn draw_devices(ui: &mut Ui, st: &AppState, r: Rect) {
     }
 }
 
+fn draw_agent_usage(ui: &mut Ui, st: &mut AppState, r: Rect, slot: usize) {
+    let refresh_r = Rect::new(r.right() - 16.0, r.bottom() - 15.0, 16.0, 16.0);
+    if ui
+        .icon_button(
+            wid_n("dash.agent.refresh", slot as u64),
+            refresh_r,
+            Icon::Reset,
+            palette::TEXT_DIM,
+            10.5,
+        )
+        .clicked
+    {
+        st.cmds.push(Command::RefreshAgentUsage);
+    }
+
+    match st.ui.dashboard.agent_provider {
+        AgentProvider::Antigravity => draw_agent_antigravity(ui, st, r),
+        AgentProvider::Claude => draw_agent_claude(ui, st, r),
+        AgentProvider::DeepSeek => draw_agent_deepseek(ui, st, r),
+    }
+}
+
+fn draw_agent_antigravity(ui: &mut Ui, st: &AppState, r: Rect) {
+    let Some(ag) = st.agent_usage.antigravity.as_ref() else {
+        ui.c.text(&LOADING, r, &TextStyle::new(11.0).color(palette::TEXT_DIM).center());
+        return;
+    };
+    if let Some(err) = ag.error.as_deref() {
+        ui.c.text(err, r, &TextStyle::new(10.0).color(palette::TEXT_DIM).center());
+        return;
+    }
+
+    // Ưu tiên 3 thanh quan trọng nhất khớp View Usage: Gemini 5h, Gemini Weekly, 3P Weekly.
+    let mut picked = Vec::with_capacity(3);
+    for target_id in ["gemini-5h", "gemini-weekly", "3p-weekly", "3p-5h"] {
+        if picked.len() >= 3 {
+            break;
+        }
+        if let Some(b) = ag.buckets.iter().find(|b| b.id == target_id && (!b.disabled || target_id == "3p-weekly")) {
+            picked.push(b);
+        }
+    }
+    if picked.is_empty() {
+        picked.extend(ag.buckets.iter().take(3));
+    }
+
+    let now_unix = crate::clock::unix_now();
+    let palette_cols = [palette::AURORA_CYAN, palette::AURORA_VIOLET, palette::GREEN];
+    for (i, b) in picked.iter().enumerate() {
+        let base_col = palette_cols[i % palette_cols.len()];
+        let col = if b.remaining_pct <= 10.0 {
+            palette::RED
+        } else if b.remaining_pct <= 25.0 {
+            palette::ORANGE
+        } else {
+            base_col
+        };
+        let label = match b.id.as_str() {
+            "gemini-5h" => "G·5H",
+            "gemini-weekly" => "G·WK",
+            "3p-weekly" => "3P·W",
+            "3p-5h" => "3P·5",
+            _ => &b.label,
+        };
+        draw_bar_row(
+            ui,
+            label,
+            b.remaining_pct,
+            &format!("{:.0}%", b.remaining_pct),
+            Rect::new(r.x, r.y + i as f32 * 14.0, r.w, 12.0),
+            col,
+        );
+    }
+
+    // Dòng chân thẻ hiển thị đếm ngược thời gian làm mới (reset_time) theo thời gian thực.
+    let mut resets = Vec::new();
+    for b in picked.iter().take(2) {
+        let cd = agent_usage::fmt_reset_countdown(b.reset_unix, now_unix);
+        if !cd.is_empty() {
+            let tag = if b.id.contains("5h") { "5h" } else { "Wk" };
+            resets.push(format!("{tag} {cd}"));
+        }
+    }
+    let footer = if resets.is_empty() {
+        "View Usage".to_string()
+    } else {
+        format!("Reset: {}", resets.join(" · "))
+    };
+    ui.c.text(
+        &footer,
+        Rect::new(r.x, r.y + 42.0, (r.w - 20.0).max(40.0), 13.0),
+        &TextStyle::new(9.5).color(palette::TEXT_DIM).tabular(),
+    );
+}
+
+fn draw_agent_claude(ui: &mut Ui, st: &AppState, r: Rect) {
+    let Some(c) = st.agent_usage.claude.as_ref() else {
+        ui.c.text(
+            "No ~/.claude logs",
+            r,
+            &TextStyle::new(10.0).color(palette::TEXT_DIM).center(),
+        );
+        return;
+    };
+    let total = agent_usage::fmt_tokens(c.total_tokens());
+    ui.c.text(
+        &total,
+        Rect::new(r.x, r.y - 1.0, 68.0, 16.0),
+        &TextStyle::new(14.0).weight(Weight::Bold).tabular().color(palette::TEXT),
+    );
+    ui.c.text(
+        &format!("{} sessions", c.sessions),
+        Rect::new(r.x + 68.0, r.y + 2.0, (r.w - 68.0).max(20.0), 13.0),
+        &TextStyle::new(9.5).color(palette::TEXT_DIM).right().tabular(),
+    );
+
+    let io_sum = c.input_tokens.saturating_add(c.output_tokens).max(1) as f32;
+    let in_pct = (c.input_tokens as f32 / io_sum) * 100.0;
+    let out_pct = (c.output_tokens as f32 / io_sum) * 100.0;
+    draw_bar_row(
+        ui,
+        "IN",
+        in_pct,
+        &agent_usage::fmt_tokens(c.input_tokens),
+        Rect::new(r.x, r.y + 17.0, r.w, 12.0),
+        palette::AURORA_CYAN,
+    );
+    draw_bar_row(
+        ui,
+        "OUT",
+        out_pct,
+        &agent_usage::fmt_tokens(c.output_tokens),
+        Rect::new(r.x, r.y + 30.0, r.w, 12.0),
+        palette::AURORA_VIOLET,
+    );
+    let cache = format!("Cache: {}", agent_usage::fmt_tokens(c.cache_read_tokens));
+    ui.c.text(
+        &cache,
+        Rect::new(r.x, r.y + 43.0, (r.w - 20.0).max(40.0), 12.0),
+        &TextStyle::new(9.0).color(palette::TEXT_DIM).tabular(),
+    );
+}
+
+fn draw_agent_deepseek(ui: &mut Ui, st: &AppState, r: Rect) {
+    let Some(d) = st.agent_usage.deepseek.as_ref() else {
+        ui.c.text(
+            "Set DEEPSEEK_API_KEY",
+            r,
+            &TextStyle::new(10.0).color(palette::TEXT_DIM).center(),
+        );
+        return;
+    };
+    if let Some(err) = d.error.as_deref() {
+        ui.c.text(err, r, &TextStyle::new(10.0).color(palette::TEXT_DIM).center());
+        return;
+    }
+
+    let bal = format!("{:.2} {}", d.total_balance, d.currency);
+    ui.c.text(
+        &bal,
+        Rect::new(r.x, r.y - 1.0, r.w - 42.0, 16.0),
+        &TextStyle::new(14.0).weight(Weight::Bold).tabular().color(palette::TEXT),
+    );
+    let badge_col = if d.available { palette::GREEN } else { palette::RED };
+    ui.c.text(
+        if d.available { "ACTIVE" } else { "EMPTY" },
+        Rect::new(r.right() - 40.0, r.y + 2.0, 40.0, 12.0),
+        &TextStyle::new(9.0).weight(Weight::Semibold).right().color(badge_col),
+    );
+
+    let denom = d.total_balance.max(0.01);
+    let topup_pct = ((d.topped_up_balance / denom) * 100.0) as f32;
+    let grant_pct = ((d.granted_balance / denom) * 100.0) as f32;
+    draw_bar_row(
+        ui,
+        "TOP",
+        topup_pct,
+        &format!("{:.2}", d.topped_up_balance),
+        Rect::new(r.x, r.y + 19.0, r.w, 12.0),
+        palette::AURORA_CYAN,
+    );
+    draw_bar_row(
+        ui,
+        "GRT",
+        grant_pct,
+        &format!("{:.2}", d.granted_balance),
+        Rect::new(r.x, r.y + 33.0, r.w, 12.0),
+        palette::AURORA_VIOLET,
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn carousel_wraps_both_ways() {
-        assert_eq!(MiniWidget::ALL.len(), 6);
-        assert_eq!(cycle_index(0, -1, 6), 5);
-        assert_eq!(cycle_index(5, 1, 6), 0);
-        assert_eq!(cycle_index(2, 1, 6), 3);
+        assert_eq!(MiniWidget::ALL.len(), 7);
+        assert_eq!(cycle_index(0, -1, 7), 6);
+        assert_eq!(cycle_index(6, 1, 7), 0);
+        assert_eq!(cycle_index(2, 1, 7), 3);
         assert_eq!(cycle_index(0, 1, 0), 0);
     }
 }

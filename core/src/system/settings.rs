@@ -826,6 +826,12 @@ pub struct Settings {
     /// Bật giám sát hệ thống CPU / RAM / GPU VRAM / Mạng cho Dashboard.
     #[serde(deserialize_with = "or_bool::<_, true>")]
     pub telemetry_enabled: bool,
+    /// Bật widget theo dõi hạn mức AI Agent (Antigravity, Claude Code, DeepSeek).
+    #[serde(deserialize_with = "or_bool::<_, true>")]
+    pub agent_usage_enabled: bool,
+    /// Khóa API DeepSeek tùy chọn (rỗng = tự đọc từ biến môi trường `DEEPSEEK_API_KEY`).
+    #[serde(deserialize_with = "or_string")]
+    pub deepseek_api_key: String,
     /// Khóa API AudD tùy chọn làm nguồn dự phòng cho nhận diện bài hát (Shazam là mặc định, không cần khóa).
     #[serde(deserialize_with = "or_string")]
     pub audd_api_key: String,
@@ -894,6 +900,8 @@ impl Default for Settings {
             weather_enabled: true,
             weather_city: String::new(),
             telemetry_enabled: true,
+            agent_usage_enabled: true,
+            deepseek_api_key: String::new(),
             audd_api_key: String::new(),
             capture: CaptureSettings::default(),
         }
@@ -938,6 +946,8 @@ pub struct ServiceNeeds {
     pub weather: bool,
     /// Dịch vụ giám sát hệ thống CPU/RAM/GPU/Mạng (chỉ chạy khi bật cả công tắc và Dashboard).
     pub telemetry: bool,
+    /// Dịch vụ theo dõi hạn mức AI Agent (chỉ chạy khi bật cả công tắc và Dashboard).
+    pub agent_usage: bool,
     /// Theo dõi toast thông báo ứng dụng Windows qua UI Automation.
     pub app_notifications: bool,
 }
@@ -955,6 +965,7 @@ pub fn needs(s: &Settings) -> ServiceNeeds {
         clipboard: s.pages.clipboard,
         weather: s.weather_enabled && s.pages.dashboard,
         telemetry: s.telemetry_enabled && s.pages.dashboard,
+        agent_usage: s.agent_usage_enabled && s.pages.dashboard,
         app_notifications: s.notices.app_notifications,
     }
 }
@@ -1096,6 +1107,7 @@ impl Settings {
             self.pages.music = true;
         }
         self.weather_city = self.weather_city.chars().filter(|c| !c.is_control()).take(64).collect();
+        self.deepseek_api_key = self.deepseek_api_key.trim().chars().filter(|c| !c.is_control()).take(128).collect();
         self.audd_api_key = self.audd_api_key.trim().chars().filter(|c| !c.is_control()).take(128).collect();
         if !self.pages.is_on(self.default_page) {
             self.default_page = DefaultPage::Remember;
@@ -1513,6 +1525,7 @@ b	c"
             clipboard: true,
             weather: true,
             telemetry: true,
+            agent_usage: true,
             app_notifications: true,
         };
         assert_eq!(needs(&Settings::default()), all);

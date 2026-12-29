@@ -669,6 +669,7 @@ impl App {
                     );
                     let mut s = s;
                     s.set_weather_city(&self.st.settings.weather_city);
+                    s.set_deepseek_api_key(&self.st.settings.deepseek_api_key);
                     self.services = Some(s);
                 }
             }
@@ -1042,6 +1043,9 @@ impl App {
             }
             AppEvent::Telemetry(snap) => {
                 self.st.telemetry = snap;
+            }
+            AppEvent::AgentUsage(snap) => {
+                self.st.agent_usage = snap;
             }
             AppEvent::RecordTick { elapsed_s, paused } => {
                 self.st.recording.active = true;

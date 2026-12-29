@@ -1,6 +1,7 @@
 //! Các dịch vụ: mọi thành phần giao tiếp với Windows bên ngoài luồng UI hoặc
 //! qua thông điệp. Mỗi dịch vụ chỉ báo về app thông qua `EventSink`.
 
+pub mod agent_usage;
 pub mod audio;
 pub mod backdrop;
 pub mod bluetooth;
@@ -65,6 +66,10 @@ pub struct Services {
     weather_city: String,
     /// Dịch vụ giám sát hệ thống CPU / RAM / GPU VRAM / Mạng.
     telemetry: Option<telemetry::TelemetryService>,
+    /// Dịch vụ theo dõi hạn mức AI Agent (Antigravity, Claude Code, DeepSeek).
+    agent_usage: Option<agent_usage::AgentUsageService>,
+    /// Khóa API DeepSeek gần nhất đã gửi cho dịch vụ.
+    deepseek_api_key: String,
     /// Theo dõi toast thông báo ứng dụng Windows qua UI Automation.
     notifications: Option<notifications::NotificationService>,
 }
@@ -185,6 +190,14 @@ impl Services {
         toggle(&mut self.telemetry, needs.telemetry, "telemetry", || {
             try_start("telemetry", "telemetry disabled", telemetry::TelemetryService::start(sink.clone()))
         });
+        let ds_key = self.deepseek_api_key.clone();
+        toggle(&mut self.agent_usage, needs.agent_usage, "agent-usage", || {
+            try_start(
+                "agent-usage",
+                "agent usage disabled",
+                agent_usage::AgentUsageService::start(sink.clone(), ds_key),
+            )
+        });
         toggle(&mut self.notifications, needs.app_notifications, "notifications", || {
             try_start(
                 "notify",
@@ -232,6 +245,24 @@ impl Services {
     pub fn refresh_weather(&self) {
         if let Some(w) = &self.weather {
             w.refresh();
+        }
+    }
+
+    /// Cập nhật khóa API DeepSeek và báo dịch vụ AI Agent nếu đang chạy.
+    pub fn set_deepseek_api_key(&mut self, key: &str) {
+        let trimmed = key.trim().to_string();
+        if self.deepseek_api_key != trimmed {
+            self.deepseek_api_key = trimmed.clone();
+            if let Some(a) = &self.agent_usage {
+                a.set_deepseek_key(&trimmed);
+            }
+        }
+    }
+
+    /// Yêu cầu làm mới dữ liệu AI Agent ngay lập tức.
+    pub fn refresh_agent_usage(&self) {
+        if let Some(a) = &self.agent_usage {
+            a.refresh();
         }
     }
 

@@ -92,6 +92,8 @@ pub enum Command {
     RefreshDevices,
     /// Làm mới dữ liệu Thời tiết ngay lập tức.
     RefreshWeather,
+    /// Làm mới dữ liệu hạn mức AI Agent ngay lập tức.
+    RefreshAgentUsage,
     /// Tạm dừng / tiếp tục quay video màn hình.
     RecordTogglePause,
     /// Dừng quay video và lưu lên Kệ tệp.

@@ -94,6 +94,7 @@ impl App {
             s.reconcile(&n, &self.sink);
             s.set_lyrics_options(n.lyrics, new.lyrics_sponsorblock, new.lyrics_netease);
             s.set_weather_city(&new.weather_city);
+            s.set_deepseek_api_key(&new.deepseek_api_key);
         }
         self.sync_clip_listener();
         if old.keep_clipboard != new.keep_clipboard {
@@ -735,6 +736,11 @@ impl App {
                 Command::RefreshWeather => {
                     if let Some(s) = &self.services {
                         s.refresh_weather();
+                    }
+                }
+                Command::RefreshAgentUsage => {
+                    if let Some(s) = &self.services {
+                        s.refresh_agent_usage();
                     }
                 }
                 Command::RecordTogglePause => {

@@ -2,6 +2,7 @@
 
 pub mod activity;
 pub mod addon;
+pub mod agent_usage;
 pub mod alerts;
 pub mod app_notify;
 pub mod i18n;

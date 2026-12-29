@@ -168,6 +168,8 @@ pub enum AppEvent {
     Weather(notchneik_core::weather::WeatherInfo),
     /// Số liệu tài nguyên hệ thống (CPU, RAM, GPU VRAM, Mạng).
     Telemetry(notchneik_core::telemetry::TelemetrySnapshot),
+    /// Hạn mức & mức sử dụng AI Agent (Antigravity, Claude Code, DeepSeek).
+    AgentUsage(notchneik_core::agent_usage::AgentUsageSnapshot),
     /// Tiến độ quay video MP4 màn hình.
     RecordTick {
         elapsed_s: u32,
